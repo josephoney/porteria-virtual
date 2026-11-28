@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { resolveLeafLevel } from '@porteria/shared';
+import { pluralizeCount, resolveLeafLevel } from '@porteria/shared';
 import {
   RiAddLine,
   RiArrowDownSLine,
@@ -49,11 +49,7 @@ export function structureLevelName(structure: LocationStructureInfo, level: numb
   return `Nivel ${level}`;
 }
 
-function pluralizeLabel(label: string, count: number): string {
-  const lower = label.toLowerCase();
-  return `${count} ${count === 1 || lower.endsWith('s') ? lower : `${lower}s`}`;
-}
-
+/** Plural en español para los nombres de nivel que define el usuario. */
 interface LocationTreeTableProps {
   structure: LocationStructureInfo;
   nodes: LocationNode[];
@@ -128,7 +124,7 @@ const LEVEL_TEXT = ['font-semibold tracking-tight', 'font-normal', 'italic'];
   }, [nodes]);
 
   const roots = childrenByParent.get(null) ?? [];
-  const columnCount = (manage ? 4 : 3) + (showSelection ? 1 : 0);
+  const columnCount = (manage ? 5 : 4) + (showSelection ? 1 : 0);
 
   function isAncestor(ancestorId: string, nodeId: string): boolean {
     let current = parentById.get(nodeId) ?? null;
@@ -234,11 +230,15 @@ const LEVEL_TEXT = ['font-semibold tracking-tight', 'font-normal', 'italic'];
             >
               {node.name}
             </span>
-            {/* Se ocultan con `invisible` para que la columna no cambie de ancho. */}
+          </div>
+        </TableCell>
+        {/* Columna propia para que los badges queden alineados entre filas. */}
+        <TableCell>
+          <div className="grid grid-cols-[9rem_minmax(0,1fr)] items-center gap-2">
             <span
               aria-hidden={!showLevelBadge}
               className={
-                'rounded-full px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground' +
+                'min-w-0 truncate rounded-full px-1.5 py-0.5 text-center text-[10px] font-medium uppercase tracking-wide text-muted-foreground' +
                 (showLevelBadge ? '' : ' invisible')
               }
               style={{ backgroundColor: `color-mix(in oklab, ${levelColor} 18%, transparent)` }}
@@ -249,10 +249,10 @@ const LEVEL_TEXT = ['font-semibold tracking-tight', 'font-normal', 'italic'];
               <span
                 aria-hidden={!showChildCount}
                 className={
-                  'text-xs text-muted-foreground' + (showChildCount ? '' : ' invisible')
+                  'truncate text-xs text-muted-foreground' + (showChildCount ? '' : ' invisible')
                 }
               >
-                {pluralizeLabel(childLevelName ?? 'nivel', children.length)}
+                {pluralizeCount(childLevelName ?? 'nivel', children.length)}
               </span>
             ) : (
               <span aria-hidden className="invisible text-xs">
@@ -430,6 +430,7 @@ const LEVEL_TEXT = ['font-semibold tracking-tight', 'font-normal', 'italic'];
               </TableHead>
             )}
             <TableHead>Nombre</TableHead>
+            <TableHead className="w-64">Nivel</TableHead>
             <TableHead>Código</TableHead>
             <TableHead>Estado</TableHead>
             {manage && <TableHead>Acciones</TableHead>}

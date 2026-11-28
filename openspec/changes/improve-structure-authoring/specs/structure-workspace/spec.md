@@ -142,9 +142,24 @@ is readable at a glance.
 
 - **WHEN** the administrator unchecks "Mostrar nivel" or "Mostrar conteo"
 - **THEN** the level pill or the child count disappears from every row`n- **THEN** the column keeps its width, so the table does not move
+- **THEN** the level name and the count live in their own column, aligned between rows
 - **THEN** the preference applies to the whole tree in that view
 
 #### Scenario: Dark mode
 
 - **WHEN** the dashboard uses the dark theme
 - **THEN** the level colors follow the dark palette values
+### Requirement: Spanish plural in counts
+
+The tree SHALL pluralize the level name in Spanish instead of appending an `s`.
+
+#### Scenario: Terminaciones
+
+- **WHEN** el nivel se llama "Unidad", "Salón" o "Luz"
+- **THEN** el conteo dice "unidades", "salones" y "luces"
+- **THEN** con un solo elemento dice "1 unidad"
+
+#### Scenario: Invariables
+
+- **WHEN** el nivel se llama "Lunes" o "Crisis"
+- **THEN** el plural no cambia

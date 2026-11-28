@@ -196,6 +196,7 @@ export {
   withSlugSuffix,
 } from './utils/slug.js';
 export { createEventEnvelope } from './utils/event-envelope.js';
+export { pluralizeCount, pluralizeEs } from './utils/text.js';
 export type {
   GenerationErrorCode,
   GenerationSequence,
