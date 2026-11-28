@@ -1,9 +1,9 @@
 ## ADDED Requirements
 
-### Requirement: Shared usage kind
+### Requirement: Shared usage kind on terminal units
 
 The location hierarchy SHALL expose a `usageKind` for every unit and SHALL only allow
-`shared` on leaf units.
+`shared` on nodes without children, at any level.
 
 #### Scenario: Lectura del árbol
 
@@ -13,9 +13,15 @@ The location hierarchy SHALL expose a `usageKind` for every unit and SHALL only 
 
 #### Scenario: Alta con uso común
 
-- **WHEN** se crea una unidad hoja con `usageKind = 'shared'`
+- **WHEN** se crea un nodo sin hijos con `usageKind = 'shared'`
 - **THEN** se guarda como zona común
+- **THEN** puede estar en cualquier nivel de la rama
 - **THEN** no se le pueden asignar residentes
+
+#### Scenario: Hijos de una zona común
+
+- **WHEN** se intenta crear un nodo hijo bajo una zona común
+- **THEN** la respuesta es `400` con `code = shared_unit_cannot_have_children`
 
 #### Scenario: Invitaciones
 

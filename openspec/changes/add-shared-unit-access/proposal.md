@@ -17,8 +17,9 @@ acceso a su propia vivienda.
 
 ## What Changes
 
-- **Uso común en la estructura**: una unidad hoja puede marcarse como `shared`
-  (uso común). No tiene residentes y no recibe invitaciones de vivienda.
+- **Uso común en la estructura**: un nodo **terminal** (sin hijos, en cualquier nivel)
+  puede marcarse como `shared` (uso común). No tiene residentes y no recibe
+  invitaciones de vivienda.
 - **Alcance por niveles**: por defecto el alcance es la rama del padre de la
   unidad común. La administración puede ampliarlo, acotarlo o excluir ramas con
   reglas `allow`/`deny` por nodo.
@@ -37,7 +38,7 @@ acceso a su propia vivienda.
   `shared_access_restrictions`).
 - **API**: validación de alcance y restricciones al emitir un pase; endpoints de
   alcance y restricciones; el listado de destinos incluye las zonas comunes.
-- **Dashboard**: casilla "uso común" al crear o editar una hoja, distintivo en el
+- **Dashboard**: casilla "uso común" al crear o editar un nodo sin hijos, distintivo en el
   esquema y panel de alcance y restricciones.
 - **App de residentes**: las zonas comunes aparecen como destinos cuando el
   residente está en alcance; si está restringido, se explica el motivo.

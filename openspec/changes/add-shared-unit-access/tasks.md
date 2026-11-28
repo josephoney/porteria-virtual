@@ -9,10 +9,11 @@
 
 ## 2. Estructura
 
-- [ ] 2.1 Aceptar `usageKind` en el alta y la edición de nodos, validando que sea hoja.
+- [ ] 2.1 Aceptar `usageKind` en el alta y la edición de nodos, validando que no tenga hijos.
 - [ ] 2.2 Rechazar invitaciones y asignaciones de residentes a unidades comunes.
 - [ ] 2.3 Excluir las unidades comunes de los conteos de viviendas.
 - [ ] 2.4 Exponer `usageKind` en el árbol y en el listado de unidades.
+- [ ] 2.5 Rechazar el alta de hijos bajo una zona común (`shared_unit_cannot_have_children`).
 
 ## 3. Alcance
 
@@ -35,7 +36,7 @@
 
 ## 6. Dashboard
 
-- [ ] 6.1 Casilla "Uso común" en el diálogo de nodo, visible solo en hojas.
+- [ ] 6.1 Casilla "Uso común" en el diálogo de nodo, visible solo en nodos sin hijos.
 - [ ] 6.2 Distintivo "Común" en el esquema con color propio.
 - [ ] 6.3 Panel de alcance con alta y baja de reglas.
 - [ ] 6.4 Panel de restricciones con motivo y vigencia.
@@ -49,5 +50,5 @@
 
 - [ ] 8.1 Unitarias del cálculo de alcance y de la coincidencia de restricciones.
 - [ ] 8.2 Integración: autorización en alcance, fuera de alcance, restringido y override.
-- [ ] 8.3 E2E: marcar una hoja como común, restringir una membresía y comprobar el bloqueo.
+- [ ] 8.3 E2E: marcar un nodo sin hijos como común, restringir una membresía y comprobar el bloqueo.
 - [ ] 8.4 Actualizar `docs/` con el flujo de zonas comunes.

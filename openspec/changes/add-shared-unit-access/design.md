@@ -34,7 +34,9 @@ shared_access_restrictions
   created_by, created_at, revoked_by, revoked_at
 ```
 
-- `usage_kind` solo puede ser `shared` en una **hoja** de su rama.
+- `usage_kind` solo puede ser `shared` en un **nodo terminal** (sin hijos), sea o no la
+  hoja de la rama. Así una piscina de nivel 2 en una estructura de 3 niveles puede
+  ser zona común.
 - Una unidad común **no** admite residentes, invitaciones de vivienda ni
   asignación de membresías.
 - `shared_unit_scopes` y `shared_access_restrictions` son por unidad común; las
@@ -110,7 +112,7 @@ GET    /api/passes/destinations          → incluye zonas comunes en alcance co
 
 ## Dashboard
 
-- Diálogo del esquema: casilla **"Uso común"** visible solo en hojas; al marcarla
+- Diálogo del esquema: casilla **"Uso común"** visible solo en nodos sin hijos; al marcarla
   se ocultan las acciones de residentes e invitaciones.
 - Esquema: distintivo **"Común"** en la fila, con color propio.
 - Panel de la unidad común: alcance (lista de ramas con allow/deny) y
@@ -128,7 +130,8 @@ GET    /api/passes/destinations          → incluye zonas comunes en alcance co
 
 | Caso | Comportamiento |
 |---|---|
-| Marcar como común un nodo con hijos | `400`, solo hojas |
+| Marcar como común un nodo con hijos | `400`, solo nodos terminales |
+| Agregar un hijo a una zona común | `400 shared_unit_cannot_have_children`; primero se marca privada |
 | Marcar como común una unidad con residentes | `409`, primero hay que desvincularlos |
 | Cambiar a privada con pases vigentes | Permitido; los pases siguen válidos |
 | Unidad común archivada | Sin pases nuevos; revocación disponible |

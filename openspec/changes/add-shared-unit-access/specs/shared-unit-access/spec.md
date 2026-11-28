@@ -1,21 +1,28 @@
 ## ADDED Requirements
 
-### Requirement: Shared usage kind on leaf units
+### Requirement: Shared usage kind on terminal units
 
-The system SHALL let a leaf location unit be marked as shared (uso común) and SHALL
-keep the distinction in every read model.
+The system SHALL let a terminal location unit (a node without children, at any level) be
+marked as shared (uso común) and SHALL keep the distinction in every read model.
 
-#### Scenario: Marcar una hoja como uso común
+#### Scenario: Marcar un nodo terminal como uso común
 
-- **WHEN** un administrador marca una unidad hoja como `shared`
+- **WHEN** un administrador marca como `shared` un nodo sin hijos
 - **THEN** la unidad queda con `usageKind = 'shared'`
 - **THEN** deja de ofrecerse como vivienda para residentes e invitaciones
+- **THEN** puede ser destino de pases aunque no sea la hoja de la rama
 
-#### Scenario: Solo hojas
+#### Scenario: Solo nodos terminales
 
 - **WHEN** se intenta marcar como común un nodo con hijos
-- **THEN** la respuesta es `400` con `code = unit_not_leaf`
+- **THEN** la respuesta es `400` con `code = unit_has_children`
 - **THEN** el nodo queda sin cambios
+
+#### Scenario: Hijos de una zona común
+
+- **WHEN** se intenta crear un hijo bajo una zona común
+- **THEN** la respuesta es `400` con `code = shared_unit_cannot_have_children`
+- **THEN** se pide marcarla como privada primero
 
 #### Scenario: Unidad común con residentes
 

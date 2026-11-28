@@ -2,14 +2,19 @@
 
 ### Requirement: Shared unit management
 
-The dashboard SHALL let administrators mark a leaf unit as shared and manage its
-scope and restrictions.
+The dashboard SHALL let administrators mark a node without children as shared and manage
+its scope and restrictions.
 
 #### Scenario: Marcar uso común
 
-- **WHEN** el administrador crea o edita una hoja
+- **WHEN** el administrador crea o edita un nodo sin hijos
 - **THEN** ve la casilla "Uso común"
 - **THEN** al marcarla desaparecen las acciones de residentes e invitaciones
+
+#### Scenario: Nodo con hijos
+
+- **WHEN** el nodo tiene hijos
+- **THEN** la casilla "Uso común" no se ofrece
 
 #### Scenario: Distintivo en el esquema
 
