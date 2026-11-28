@@ -234,17 +234,29 @@ const LEVEL_TEXT = ['font-semibold tracking-tight', 'font-normal', 'italic'];
             >
               {node.name}
             </span>
-            {showLevelBadge && (
+            {/* Se ocultan con `invisible` para que la columna no cambie de ancho. */}
+            <span
+              aria-hidden={!showLevelBadge}
+              className={
+                'rounded-full px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground' +
+                (showLevelBadge ? '' : ' invisible')
+              }
+              style={{ backgroundColor: `color-mix(in oklab, ${levelColor} 18%, transparent)` }}
+            >
+              {structureLevelName(structure, node.levelPosition)}
+            </span>
+            {hasChildren ? (
               <span
-                className="rounded-full px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground"
-                style={{ backgroundColor: `color-mix(in oklab, ${levelColor} 18%, transparent)` }}
+                aria-hidden={!showChildCount}
+                className={
+                  'text-xs text-muted-foreground' + (showChildCount ? '' : ' invisible')
+                }
               >
-                {structureLevelName(structure, node.levelPosition)}
-              </span>
-            )}
-            {showChildCount && hasChildren && (
-              <span className="text-xs text-muted-foreground">
                 {pluralizeLabel(childLevelName ?? 'nivel', children.length)}
+              </span>
+            ) : (
+              <span aria-hidden className="invisible text-xs">
+                &nbsp;
               </span>
             )}
           </div>

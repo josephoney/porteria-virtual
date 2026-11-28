@@ -141,7 +141,7 @@ is readable at a glance.
 #### Scenario: Optional badges
 
 - **WHEN** the administrator unchecks "Mostrar nivel" or "Mostrar conteo"
-- **THEN** the level pill or the child count disappears from every row
+- **THEN** the level pill or the child count disappears from every row`n- **THEN** the column keeps its width, so the table does not move
 - **THEN** the preference applies to the whole tree in that view
 
 #### Scenario: Dark mode
