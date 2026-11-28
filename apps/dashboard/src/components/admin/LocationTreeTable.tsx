@@ -238,7 +238,7 @@ const LEVEL_TEXT = ['font-semibold tracking-tight', 'font-normal', 'italic'];
             <span
               aria-hidden={!showLevelBadge}
               className={
-                'min-w-0 truncate rounded-full px-1.5 py-0.5 text-center text-[10px] font-medium uppercase tracking-wide text-muted-foreground' +
+                'max-w-full justify-self-start truncate rounded-full px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground' +
                 (showLevelBadge ? '' : ' invisible')
               }
               style={{ backgroundColor: `color-mix(in oklab, ${levelColor} 18%, transparent)` }}
