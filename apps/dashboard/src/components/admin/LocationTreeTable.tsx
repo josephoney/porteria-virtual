@@ -199,7 +199,7 @@ const LEVEL_TEXT = ['font-semibold tracking-tight', 'font-normal', 'italic'];
           </TableCell>
         )}
         <TableCell>
-          <div className="flex items-center gap-2" style={{ paddingLeft: depth * 24 }}>
+          <div className="flex min-w-0 items-center gap-2" style={{ paddingLeft: depth * 24 }}>
             <span
               aria-hidden
               className="size-2 shrink-0 rounded-full"
@@ -224,6 +224,7 @@ const LEVEL_TEXT = ['font-semibold tracking-tight', 'font-normal', 'italic'];
             )}
             <span
               className={
+                'truncate ' +
                 LEVEL_TEXT[(node.levelPosition - 1) % LEVEL_TEXT.length] +
                 (isArchived ? ' text-muted-foreground line-through' : '')
               }
@@ -233,7 +234,7 @@ const LEVEL_TEXT = ['font-semibold tracking-tight', 'font-normal', 'italic'];
           </div>
         </TableCell>
         {/* Columna propia para que los badges queden alineados entre filas. */}
-        <TableCell>
+        <TableCell className="overflow-hidden">
           <div className="flex items-center gap-2 whitespace-nowrap">
             <span
               aria-hidden={!showLevelBadge}
@@ -261,9 +262,9 @@ const LEVEL_TEXT = ['font-semibold tracking-tight', 'font-normal', 'italic'];
             )}
           </div>
         </TableCell>
-        <TableCell className="font-mono text-xs">{node.code ?? '—'}</TableCell>
+        <TableCell className="truncate font-mono text-xs">{node.code ?? '—'}</TableCell>
         <TableCell>
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             <Badge variant="outline">{node.status}</Badge>
             {(node.nodeType ?? node.sectionType) && (
               <Badge variant="secondary">
@@ -421,7 +422,7 @@ const LEVEL_TEXT = ['font-semibold tracking-tight', 'font-normal', 'italic'];
         </div>
       )}
       <div className="overflow-x-auto">
-      <Table>
+      <Table className="table-fixed">
         <TableHeader>
           <TableRow>
             {showSelection && (
@@ -429,11 +430,13 @@ const LEVEL_TEXT = ['font-semibold tracking-tight', 'font-normal', 'italic'];
                 <span className="sr-only">Seleccionar</span>
               </TableHead>
             )}
-            <TableHead>Nombre</TableHead>
-            <TableHead className="w-0 whitespace-nowrap">Nivel</TableHead>
-            <TableHead>Código</TableHead>
-            <TableHead>Estado</TableHead>
-            {manage && <TableHead>Acciones</TableHead>}
+            <TableHead className={manage ? 'w-[38%]' : 'w-[48%]'}>Nombre</TableHead>
+            <TableHead className={manage ? 'w-[14%] whitespace-nowrap' : 'w-[18%] whitespace-nowrap'}>
+              Nivel
+            </TableHead>
+            <TableHead className={manage ? 'w-[11%]' : 'w-[14%]'}>Código</TableHead>
+            <TableHead className={manage ? 'w-[16%]' : 'w-[20%]'}>Estado</TableHead>
+            {manage && <TableHead className="w-[21%]">Acciones</TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
