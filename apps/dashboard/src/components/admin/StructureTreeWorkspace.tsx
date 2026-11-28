@@ -112,6 +112,7 @@ export function StructureTreeWorkspace({
     {
       enabled: boolean;
       count: string;
+      start: string;
       prefix: string;
       sequence: 'numbers' | 'letters';
       padding: string;
@@ -248,6 +249,7 @@ export function StructureTreeWorkspace({
       Array.from({ length: total }, (_, index) => ({
         enabled: index === 0,
         count: '1',
+        start: '1',
         prefix: structure ? structureLevelName(structure, level + index) : '',
         sequence: 'numbers' as const,
         padding: index === total - 1 && total > 1 ? '1' : '',
@@ -348,6 +350,7 @@ export function StructureTreeWorkspace({
       levels: bulkContiguous.map((row, index) => ({
         enabled: true,
         count: Number(row.count) || 0,
+        start: Number(row.start) || 1,
         // El primer nivel usa el Nombre del formulario como prefijo.
         prefix: index === 0 ? nodeName.trim() || row.prefix : row.prefix || undefined,
         sequence: row.sequence,
@@ -786,7 +789,7 @@ export function StructureTreeWorkspace({
                           </label>
                         </div>
                         {enabled && (
-                          <div className="grid grid-cols-[5rem_minmax(0,1fr)_minmax(0,1fr)_5rem] gap-2">
+                          <div className="grid grid-cols-[4.5rem_4.5rem_minmax(0,1fr)_minmax(0,1fr)_4.5rem] gap-2">
                             <div className="space-y-1">
                               <Label htmlFor={`bulk-count-${index}`}>Cantidad</Label>
                               <Input
@@ -798,6 +801,23 @@ export function StructureTreeWorkspace({
                                   setBulkRows((current) =>
                                     current.map((item, position) =>
                                       position === index ? { ...item, count: event.target.value } : item,
+                                    ),
+                                  );
+                                  setPreview(null);
+                                }}
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <Label htmlFor={`bulk-start-${index}`}>Desde</Label>
+                              <Input
+                                id={`bulk-start-${index}`}
+                                type="number"
+                                min={1}
+                                value={row.start}
+                                onChange={(event) => {
+                                  setBulkRows((current) =>
+                                    current.map((item, position) =>
+                                      position === index ? { ...item, start: event.target.value } : item,
                                     ),
                                   );
                                   setPreview(null);
@@ -916,7 +936,8 @@ export function StructureTreeWorkspace({
                       </p>
                       {preview.conflicts.length > 0 && (
                         <p className="text-xs text-destructive">
-                          Ya existen: {preview.conflicts.join(', ')}
+                          Ya existen: {preview.conflicts.join(', ')}. Ajusta «Desde» para
+                          empezar después de los existentes.
                         </p>
                       )}
                     </div>

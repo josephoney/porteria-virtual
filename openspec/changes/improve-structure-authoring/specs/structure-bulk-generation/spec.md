@@ -58,6 +58,12 @@ Each level SHALL number its nodes with numbers or letters.
 - **THEN** the padding is the count of leading zeros: `0` produces `1, 2, … 10, 11`,
   `1` produces `01, 02, …` and `2` produces `001, 002, …`
 
+#### Scenario: Start index
+
+- **WHEN** a level starts at an index greater than one
+- **THEN** the names begin at that index
+- **THEN** existing nodes with lower numbers can be skipped without conflicts
+
 #### Scenario: Letters
 
 - **WHEN** a level uses letters
@@ -96,6 +102,12 @@ The request SHALL be able to replace the composed names with a compact code.
 - **WHEN** only some levels are marked as simplified
 - **THEN** those levels take the composite name and the rest keep their prefix and number
 - **THEN** a level that has no children yet does not keep the trailing separator: `1-` becomes `1`
+
+#### Scenario: Start index
+
+- **WHEN** a level starts at an index greater than one
+- **THEN** the names begin at that index
+- **THEN** existing nodes with lower numbers can be skipped without conflicts
 
 #### Scenario: Letters in the composite
 

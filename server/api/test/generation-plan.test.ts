@@ -37,6 +37,37 @@ describe('planNestedGeneration sequential', () => {
     );
   });
 
+  it('starts at the given index', () => {
+    const plan = planNestedGeneration({
+      anchorLevel: 3,
+      leafLevel: 3,
+      levels: [{ count: 3, prefix: 'Apto', start: 103 }],
+      levelNames,
+    });
+    assert.equal(plan.ok, true);
+    if (!plan.ok) return;
+    assert.deepEqual(
+      plan.nodes.map((node) => node.name),
+      ['Apto 103', 'Apto 104', 'Apto 105'],
+    );
+  });
+
+  it('starts at the given index in a simplified template', () => {
+    const plan = planNestedGeneration({
+      anchorLevel: 3,
+      leafLevel: 3,
+      levels: [{ count: 2, prefix: '', start: 3, padding: 1, simplified: true }],
+      levelNames,
+      template: '1{1}',
+    });
+    assert.equal(plan.ok, true);
+    if (!plan.ok) return;
+    assert.deepEqual(
+      plan.nodes.map((node) => node.name),
+      ['103', '104'],
+    );
+  });
+
   it('applies leading zeros', () => {
     const oneZero = planNestedGeneration({
       anchorLevel: 3,

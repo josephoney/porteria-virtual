@@ -201,6 +201,18 @@ describe('structure generation integration', () => {
       (parse(preview).nodes as Json[]).map((node) => node.name),
       ['Cuarto 1', 'Cuarto 2', 'Cuarto 3'],
     );
+
+    // Con índice inicial se pueden agregar después de los existentes.
+    const created = await request('POST', '/api/location-units/generate', {
+      communityId,
+      parentId: house.id,
+      levels: [{ count: 2, prefix: 'Cuarto', start: 10 }],
+    });
+    assert.equal(created.statusCode, 201, created.body);
+    assert.deepEqual(
+      (parse(created).nodes as Json[]).map((node) => node.name),
+      ['Cuarto 10', 'Cuarto 11'],
+    );
   });
 
   it('generates several intermediate nodes sequentially', async () => {

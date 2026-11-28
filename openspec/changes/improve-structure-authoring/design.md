@@ -120,6 +120,10 @@ servidor, y la numeración se prueba sin base de datos.
 Cada nivel numera con números o letras y aplica su propio prefijo y relleno. La lista de
 niveles es contigua: si se habilita el tercero, el segundo también.
 
+Cada nivel tiene además un **índice inicial** (`start`), para agregar después de lo que ya
+existe sin chocar: con `start = 3` y relleno 1, la plantilla `1{1}` produce `103, 104…`.
+Sin plantilla, `{1}` con `start = 103` produce `103, 104…`.
+
 **Nomenclatura simplificada:** opcional. Con `simplified` los nodos toman un nombre
 compuesto por los segmentos de su ruta (`{1}`, `{2}`, `{3}`), con plantilla por defecto
 `{1}-{2}{3}`. El código del nodo se llena con el mismo valor para poder buscarlo.
