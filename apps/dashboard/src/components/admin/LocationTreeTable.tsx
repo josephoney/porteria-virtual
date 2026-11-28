@@ -234,11 +234,11 @@ const LEVEL_TEXT = ['font-semibold tracking-tight', 'font-normal', 'italic'];
         </TableCell>
         {/* Columna propia para que los badges queden alineados entre filas. */}
         <TableCell>
-          <div className="grid grid-cols-[9rem_minmax(0,1fr)] items-center gap-2">
+          <div className="flex items-center gap-2 whitespace-nowrap">
             <span
               aria-hidden={!showLevelBadge}
               className={
-                'max-w-full justify-self-start truncate rounded-full px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground' +
+                'rounded-full px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground' +
                 (showLevelBadge ? '' : ' invisible')
               }
               style={{ backgroundColor: `color-mix(in oklab, ${levelColor} 18%, transparent)` }}
@@ -249,7 +249,7 @@ const LEVEL_TEXT = ['font-semibold tracking-tight', 'font-normal', 'italic'];
               <span
                 aria-hidden={!showChildCount}
                 className={
-                  'truncate text-xs text-muted-foreground' + (showChildCount ? '' : ' invisible')
+                  'text-xs text-muted-foreground' + (showChildCount ? '' : ' invisible')
                 }
               >
                 {pluralizeCount(childLevelName ?? 'nivel', children.length)}
@@ -430,7 +430,7 @@ const LEVEL_TEXT = ['font-semibold tracking-tight', 'font-normal', 'italic'];
               </TableHead>
             )}
             <TableHead>Nombre</TableHead>
-            <TableHead className="w-64">Nivel</TableHead>
+            <TableHead className="w-0 whitespace-nowrap">Nivel</TableHead>
             <TableHead>Código</TableHead>
             <TableHead>Estado</TableHead>
             {manage && <TableHead>Acciones</TableHead>}
