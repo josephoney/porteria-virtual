@@ -122,6 +122,61 @@ function applyTemplate(template: string, path: string[], prefixes: string[]): st
 }
 
 /**
+ * Sugiere el índice inicial para crear después de lo existente.
+ *
+ * Prueba candidatos desde 1 con el mismo planificador y devuelve el primero
+ * cuyos nombres del primer nivel no existan y queden por encima del mayor
+ * número ya usado. Así funciona con plantillas (`1{1}`) y sin ellas (`{1}`).
+ */
+export function suggestNextStartIndex(input: {
+  levels: GenerationLevelSpec[];
+  anchorLevel: number;
+  leafLevel: number;
+  levelNames: string[];
+  template?: string;
+  existingNames: string[];
+}): number | null {
+  if (input.levels.length === 0) return null;
+
+  const existing = new Set(input.existingNames.map((name) => name.trim().toLowerCase()));
+  let maxSuffix = 0;
+  for (const name of existing) {
+    const match = /(\d+)\s*$/.exec(name);
+    if (match) maxSuffix = Math.max(maxSuffix, Number(match[1]));
+  }
+
+  const base = input.levels.map((level) => ({ ...level }));
+
+  for (let candidate = 1; candidate <= 9999; candidate += 1) {
+    base[0] = { ...base[0], start: candidate };
+    const plan = planNestedGeneration({
+      anchorLevel: input.anchorLevel,
+      leafLevel: input.leafLevel,
+      levels: base,
+      levelNames: input.levelNames,
+      template: input.template,
+    });
+
+    if (!plan.ok) return null;
+
+    const firstLevel = plan.nodes.filter((node) => node.levelPosition === input.anchorLevel);
+    if (firstLevel.length === 0) return null;
+
+    const first = firstLevel[0].name.trim().toLowerCase();
+    if (existing.has(first)) continue;
+    if (maxSuffix > 0) {
+      const match = /(\d+)\s*$/.exec(first);
+      if (!match || Number(match[1]) <= maxSuffix) continue;
+    }
+    if (firstLevel.some((node) => existing.has(node.name.trim().toLowerCase()))) continue;
+
+    return candidate;
+  }
+
+  return null;
+}
+
+/**
  * Planifica la creación.
  *
  * `anchorLevel` es el nivel del formulario y `leafLevel` el último de la rama:

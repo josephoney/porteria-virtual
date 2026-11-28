@@ -124,6 +124,11 @@ Cada nivel tiene además un **índice inicial** (`start`), para agregar después
 existe sin chocar: con `start = 3` y relleno 1, la plantilla `1{1}` produce `103, 104…`.
 Sin plantilla, `{1}` con `start = 103` produce `103, 104…`.
 
+Cuando la vista previa encuentra nombres existentes ofrece **"Empezar después del último
+existente"**: prueba índices desde 1 con el mismo planificador y elige el primero cuyos
+nombres del primer nivel superen el mayor número ya usado, respetando los huecos (si
+existen 101 y 105, empieza en 106).
+
 **Nomenclatura simplificada:** opcional. Con `simplified` los nodos toman un nombre
 compuesto por los segmentos de su ruta (`{1}`, `{2}`, `{3}`), con plantilla por defecto
 `{1}-{2}{3}`. El código del nodo se llena con el mismo valor para poder buscarlo.

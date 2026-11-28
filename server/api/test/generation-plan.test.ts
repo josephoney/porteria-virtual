@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { defaultSimplifiedTemplate, planNestedGeneration } from '@porteria/shared';
+import { defaultSimplifiedTemplate, planNestedGeneration, suggestNextStartIndex } from '@porteria/shared';
 
 const levelNames = ['Sector', 'Casa', 'Cuarto'];
 
@@ -185,6 +185,75 @@ describe('planNestedGeneration by levels', () => {
     assert.equal(plan.ok, false);
     if (plan.ok) return;
     assert.equal(plan.code, 'limit_exceeded');
+  });
+});
+
+describe('suggestNextStartIndex', () => {
+  it('returns 1 when there is nothing created', () => {
+    assert.equal(
+      suggestNextStartIndex({
+        levels: [{ count: 2, prefix: 'Apto' }],
+        anchorLevel: 3,
+        leafLevel: 3,
+        levelNames,
+        existingNames: [],
+      }),
+      1,
+    );
+  });
+
+  it('continues after the last existing number', () => {
+    assert.equal(
+      suggestNextStartIndex({
+        levels: [{ count: 2, prefix: '', padding: 1, simplified: true }],
+        anchorLevel: 3,
+        leafLevel: 3,
+        levelNames,
+        template: '1{1}',
+        existingNames: ['101', '102'],
+      }),
+      3,
+    );
+  });
+
+  it('works without a template and with sparse numbers', () => {
+    assert.equal(
+      suggestNextStartIndex({
+        levels: [{ count: 2, prefix: '', simplified: true }],
+        anchorLevel: 3,
+        leafLevel: 3,
+        levelNames,
+        template: '{1}',
+        existingNames: ['101', '105'],
+      }),
+      106,
+    );
+  });
+
+  it('follows the letters when the level uses them', () => {
+    assert.equal(
+      suggestNextStartIndex({
+        levels: [{ count: 2, prefix: 'Casa', sequence: 'letters' }],
+        anchorLevel: 2,
+        leafLevel: 3,
+        levelNames,
+        existingNames: ['Casa A', 'Casa B'],
+      }),
+      3,
+    );
+  });
+
+  it('returns null when the level cannot be planned', () => {
+    assert.equal(
+      suggestNextStartIndex({
+        levels: [{ count: 2, prefix: 'Apto' }],
+        anchorLevel: 3,
+        leafLevel: 2,
+        levelNames,
+        existingNames: [],
+      }),
+      null,
+    );
   });
 });
 

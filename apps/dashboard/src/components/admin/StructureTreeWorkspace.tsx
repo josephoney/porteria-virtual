@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { defaultSimplifiedTemplate } from '@porteria/shared';
+import { defaultSimplifiedTemplate, suggestNextStartIndex } from '@porteria/shared';
 import { RiFileUploadLine } from '@remixicon/react';
 import { get, del, patch, post } from '../../lib/apiClient';
 import { Button } from '../ui/button';
@@ -336,7 +336,20 @@ export function StructureTreeWorkspace({
     }
   }
 
-  function generationPayload(dryRun: boolean) {
+  function currentLevels(startOverride?: string) {
+    return bulkContiguous.map((row, index) => ({
+      enabled: true,
+      count: Number(row.count) || 0,
+      start: index === 0 && startOverride ? Number(startOverride) : Number(row.start) || 1,
+      // El primer nivel usa el Nombre del formulario como prefijo.
+      prefix: index === 0 ? nodeName.trim() || row.prefix : row.prefix || undefined,
+      sequence: row.sequence,
+      padding: Number(row.padding) || 0,
+      simplified: row.simplified,
+    }));
+  }
+
+  function generationPayload(dryRun: boolean, startOverride?: string) {
     if (!nodeDialog || nodeDialog.mode !== 'create') return null;
     const isRoot = !nodeDialog.parent;
     const hasType = nodeSectionType !== '' && nodeSectionType !== NO_TYPE;
@@ -347,23 +360,38 @@ export function StructureTreeWorkspace({
         ? { structureId: structure?.id, branchLevelCount: plannedBranch }
         : { parentId: nodeDialog.parent?.id }),
       ...(hasType ? { nodeType: nodeSectionType } : {}),
-      levels: bulkContiguous.map((row, index) => ({
-        enabled: true,
-        count: Number(row.count) || 0,
-        start: Number(row.start) || 1,
-        // El primer nivel usa el Nombre del formulario como prefijo.
-        prefix: index === 0 ? nodeName.trim() || row.prefix : row.prefix || undefined,
-        sequence: row.sequence,
-        padding: Number(row.padding) || 0,
-        simplified: row.simplified,
-      })),
+      levels: currentLevels(startOverride),
       ...(bulkTemplate.trim() ? { template: bulkTemplate.trim() } : {}),
       dryRun,
     };
   }
 
-  async function previewGeneration() {
-    const payload = generationPayload(true);
+  async function applySuggestedStart() {
+    const parentId = nodeDialog?.mode === 'create' ? (nodeDialog.parent?.id ?? null) : null;
+    const suggested = suggestNextStartIndex({
+      levels: currentLevels(),
+      anchorLevel: dialogLevel,
+      leafLevel: helperLeafLevel,
+      levelNames: [
+        structure?.level1Name ?? 'Nivel 1',
+        structure?.level2Name ?? 'Nivel 2',
+        structure?.level3Name ?? 'Nivel 3',
+      ],
+      template: bulkTemplate.trim() || undefined,
+      existingNames: nodes
+        .filter((node) => (node.parentId ?? null) === parentId)
+        .map((node) => node.name),
+    });
+    if (suggested === null) return;
+
+    setBulkRows((current) =>
+      current.map((row, index) => (index === 0 ? { ...row, start: String(suggested) } : row)),
+    );
+    await previewGeneration(String(suggested));
+  }
+
+  async function previewGeneration(startOverride?: string) {
+    const payload = generationPayload(true, startOverride);
     if (!payload) return;
     setPreviewing(true);
     setPreview(null);
@@ -935,10 +963,20 @@ export function StructureTreeWorkspace({
                           : ''}
                       </p>
                       {preview.conflicts.length > 0 && (
-                        <p className="text-xs text-destructive">
-                          Ya existen: {preview.conflicts.join(', ')}. Ajusta «Desde» para
-                          empezar después de los existentes.
-                        </p>
+                        <div className="space-y-1">
+                          <p className="text-xs text-destructive">
+                            Ya existen: {preview.conflicts.join(', ')}
+                          </p>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="h-7 rounded-full text-xs"
+                            onClick={() => void applySuggestedStart()}
+                          >
+                            Empezar después del último existente
+                          </Button>
+                        </div>
                       )}
                     </div>
                   )}

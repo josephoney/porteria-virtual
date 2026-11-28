@@ -126,6 +126,13 @@ The API SHALL return the plan without writing when `dryRun` is true.
 - **THEN** it contains the total and the template used
 - **THEN** no node and no audit event are written
 
+#### Scenario: Suggested start
+
+- **WHEN** the planned names collide with existing siblings
+- **THEN** the preview offers to start after the last existing one
+- **THEN** it picks the index whose generated names are greater than the highest number in use
+- **THEN** sparse existing numbers are respected, so a later number is used
+
 #### Scenario: Conflicts
 
 - **WHEN** a planned name of the first level already exists among its siblings

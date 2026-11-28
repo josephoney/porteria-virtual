@@ -207,6 +207,7 @@ export {
   GENERATION_LIMITS,
   defaultSimplifiedTemplate,
   planNestedGeneration,
+  suggestNextStartIndex,
 } from './utils/generation.js';
 export type { CreateEventEnvelopeInput } from './utils/event-envelope.js';
 export { PERMANENT_PASS_UNTIL, isPermanentPass } from './utils/pass-validity.js';
