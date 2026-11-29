@@ -154,31 +154,38 @@ export function StructureTreeWorkspace({
     [communities, communityId],
   );
 
-  const load = useCallback(async () => {
-    if (!communityId) {
-      setStructure(null);
-      setNodes([]);
-      setLoading(false);
-      return;
-    }
+  /**
+   * `silent` evita el estado de carga: al refrescar después de guardar, el árbol
+   * no debe desmontarse porque perdería la rama expandida.
+   */
+  const load = useCallback(
+    async (silent = false) => {
+      if (!communityId) {
+        setStructure(null);
+        setNodes([]);
+        setLoading(false);
+        return;
+      }
 
-    setLoading(true);
-    setError('');
-    try {
-      const [structureResult, nodesResult] = await Promise.all([
-        get<StructureRow[]>(
-          `/api/location-structures?communityId=${encodeURIComponent(communityId)}`,
-        ),
-        get<LocationNode[]>(`/api/location-units?communityId=${encodeURIComponent(communityId)}`),
-      ]);
-      setStructure(structureResult.data[0] ?? null);
-      setNodes(nodesResult.data);
-    } catch {
-      setError('No se pudo cargar la estructura de la comunidad.');
-    } finally {
-      setLoading(false);
-    }
-  }, [communityId]);
+      if (!silent) setLoading(true);
+      setError('');
+      try {
+        const [structureResult, nodesResult] = await Promise.all([
+          get<StructureRow[]>(
+            `/api/location-structures?communityId=${encodeURIComponent(communityId)}`,
+          ),
+          get<LocationNode[]>(`/api/location-units?communityId=${encodeURIComponent(communityId)}`),
+        ]);
+        setStructure(structureResult.data[0] ?? null);
+        setNodes(nodesResult.data);
+      } catch {
+        setError('No se pudo cargar la estructura de la comunidad.');
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [communityId],
+  );
 
   useEffect(() => {
     void load();
@@ -207,7 +214,7 @@ export function StructureTreeWorkspace({
   }, [communities, communityId]);
 
   const refreshAll = useCallback(async () => {
-    await load();
+    await load(true);
     onStructureChanged?.();
   }, [load, onStructureChanged]);
 
@@ -306,7 +313,8 @@ export function StructureTreeWorkspace({
         await patch(`/api/location-units/${nodeDialog.node.id}`, {
           name: nodeName,
           code: nodeCode || null,
-          ...typeFields,
+          // "Sin tipo" debe limpiar el tipo anterior: el API acepta null.
+          ...(hasType ? typeFields : { nodeType: null }),
           ...branchFields,
         });
       } else if (nodeDialog.parent) {

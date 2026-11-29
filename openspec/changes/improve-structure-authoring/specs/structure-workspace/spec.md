@@ -110,6 +110,12 @@ add button, the one for the level the administrator is standing on.
 - **THEN** solo el nodo expandido muestra su botón de agregar
 - **THEN** el botón de agregar de un ancestro expandido tampoco se muestra
 
+#### Scenario: Guardar una edición
+
+- **WHEN** se guarda la edición de un nodo
+- **THEN** el árbol conserva la rama abierta y el nodo sigue a la vista
+- **THEN** no se muestra el estado de carga de la página completa
+
 #### Scenario: Colapsar
 
 - **WHEN** se vuelve a hacer click en el nodo expandido
