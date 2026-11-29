@@ -112,3 +112,19 @@ The dashboard SHALL show the evidence in the bitácora detail.
 
 - **WHEN** la entrada no tiene fotos
 - **THEN** no se muestra la sección
+### Requirement: Capture controls
+
+The capture screen SHALL offer flash and silent toggles and SHALL keep the decision
+actions on one screen.
+
+#### Scenario: Flash y silencio
+
+- **WHEN** el guardia abre la cámara de evidencia
+- **THEN** puede alternar el flash y el modo silencio
+- **THEN** la captura usa la configuración elegida
+
+#### Scenario: Sin desplazamiento
+
+- **WHEN** el guardia ve la pantalla de decisión
+- **THEN** las dos fotos y los botones de registrar y denegar caben sin desplazar
+- **THEN** las fotos se ofrecen en una sola línea con etiquetas cortas

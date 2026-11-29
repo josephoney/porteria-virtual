@@ -591,14 +591,14 @@ export default function GuardScanScreen() {
                             token={session?.accessToken ?? ''}
                             scanId={scanResult.scanId}
                             kind="person"
-                            label="Foto de la persona"
+                            label="Foto persona"
                           />
                           {scanResult.vehiclePlate ? (
                             <EvidenceCapture
                               token={session?.accessToken ?? ''}
                               scanId={scanResult.scanId}
                               kind="vehicle"
-                              label="Foto del vehículo"
+                              label="Foto vehículo"
                             />
                           ) : null}
                         </View>
@@ -795,7 +795,7 @@ const styles = StyleSheet.create({
   },
   evidenceRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    alignItems: 'flex-start',
     gap: spacing.sm,
   },
   companions: {

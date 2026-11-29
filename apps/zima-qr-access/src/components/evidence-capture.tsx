@@ -1,15 +1,18 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRef, useState } from 'react';
-import { Modal, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { uploadScanPhoto } from '@/api/access';
 import { Button, ui } from '@/components/ui';
-import { colors, radius, spacing } from '@/theme';
+import { colors, radius, spacing, typography } from '@/theme';
 
 /**
  * Captura opcional de evidencia para un escaneo. Si no hay permiso de cámara o
  * falla la subida, el ingreso sigue su curso: la foto es un extra, no un paso
  * obligatorio en la puerta.
+ *
+ * El disparador es compacto para que, junto al otro tipo de foto, quepa en una
+ * sola línea y los botones de decisión no bajen de la pantalla.
  */
 export function EvidenceCapture({
   token,
@@ -26,6 +29,8 @@ export function EvidenceCapture({
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<'idle' | 'saving' | 'done' | 'error'>('idle');
   const [message, setMessage] = useState('');
+  const [flash, setFlash] = useState(false);
+  const [muted, setMuted] = useState(false);
   const cameraRef = useRef<CameraView>(null);
 
   async function openCamera() {
@@ -33,7 +38,7 @@ export function EvidenceCapture({
       const next = await requestPermission();
       if (!next.granted) {
         setState('error');
-        setMessage('Sin permiso de cámara.');
+        setMessage('sin permiso de cámara');
         return;
       }
     }
@@ -56,15 +61,29 @@ export function EvidenceCapture({
     }
   }
 
+  const done = state === 'done';
+
   return (
     <View style={styles.wrap}>
-      <Button
-        label={state === 'done' ? `${label} · lista` : label}
-        variant={state === 'error' ? 'danger' : 'secondary'}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
         onPress={() => void openCamera()}
-      />
+        style={({ pressed }) => [
+          styles.trigger,
+          done && styles.triggerDone,
+          state === 'error' && styles.triggerError,
+          pressed && styles.triggerPressed,
+        ]}
+      >
+        <Text style={styles.triggerText} numberOfLines={1}>
+          {done ? `${label} ✓` : label}
+        </Text>
+      </Pressable>
       {state === 'error' ? (
-        <Text style={ui.error}>No se pudo guardar la foto ({message}); el ingreso continúa.</Text>
+        <Text style={styles.error} numberOfLines={1}>
+          {message}
+        </Text>
       ) : null}
 
       <Modal
@@ -75,7 +94,31 @@ export function EvidenceCapture({
       >
         <View style={styles.backdrop}>
           <View style={styles.card}>
-            <CameraView ref={cameraRef} style={styles.camera} facing="back" />
+            <CameraView
+              ref={cameraRef}
+              style={styles.camera}
+              facing="back"
+              flash={flash ? 'on' : 'off'}
+              mute={muted}
+            />
+            <View style={styles.controls}>
+              <Pressable
+                accessibilityRole="switch"
+                accessibilityState={{ checked: flash }}
+                onPress={() => setFlash((value) => !value)}
+                style={[styles.control, flash && styles.controlOn]}
+              >
+                <Text style={styles.controlText}>Flash {flash ? 'on' : 'off'}</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="switch"
+                accessibilityState={{ checked: muted }}
+                onPress={() => setMuted((value) => !value)}
+                style={[styles.control, muted && styles.controlOn]}
+              >
+                <Text style={styles.controlText}>Sonido {muted ? 'off' : 'on'}</Text>
+              </Pressable>
+            </View>
             <View style={styles.actions}>
               <Button label="Cancelar" variant="secondary" onPress={() => setOpen(false)} />
               <Button
@@ -93,7 +136,37 @@ export function EvidenceCapture({
 
 const styles = StyleSheet.create({
   wrap: {
+    flex: 1,
+    minWidth: 0,
     gap: spacing.xs,
+  },
+  trigger: {
+    minHeight: 36,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceElevated,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.sm,
+  },
+  triggerPressed: {
+    opacity: 0.75,
+  },
+  triggerDone: {
+    borderColor: colors.success,
+  },
+  triggerError: {
+    borderColor: colors.danger,
+  },
+  triggerText: {
+    color: colors.text,
+    fontSize: typography.small,
+    fontWeight: '600',
+  },
+  error: {
+    color: colors.danger,
+    fontSize: typography.tiny,
   },
   backdrop: {
     flex: 1,
@@ -107,8 +180,29 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   camera: {
-    height: 420,
+    height: 380,
     width: '100%',
+  },
+  controls: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
+  },
+  control: {
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  controlOn: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primary,
+  },
+  controlText: {
+    color: colors.text,
+    fontSize: typography.small,
   },
   actions: {
     flexDirection: 'row',
