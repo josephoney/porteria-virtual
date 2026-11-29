@@ -105,7 +105,7 @@ export function ScanEvidence({
               <img
                 src={photo.url}
                 alt={KIND_LABEL[photo.kind]}
-                className="h-24 w-32 object-cover"
+                className="h-20 w-28 object-cover"
               />
               <span className="block px-2 py-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                 {KIND_LABEL[photo.kind]}

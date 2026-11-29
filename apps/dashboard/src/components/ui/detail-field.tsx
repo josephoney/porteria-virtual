@@ -31,7 +31,7 @@ export function DetailField({
     return (
       <div
         className={cn(
-          'flex min-w-0 flex-wrap items-baseline gap-x-1',
+          'flex min-w-0 flex-wrap items-baseline gap-x-1 leading-tight',
           span === 'full' && 'sm:col-span-2',
           className,
         )}

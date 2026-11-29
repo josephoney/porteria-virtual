@@ -1087,7 +1087,7 @@ export function AccessBitacoraView({
       </div>
 
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="flex max-h-[85vh] flex-col gap-4 overflow-hidden sm:max-w-3xl">
+        <DialogContent className="flex max-h-[85vh] flex-col gap-3 overflow-hidden sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>Detalle del movimiento</DialogTitle>
             <DialogDescription>
@@ -1099,7 +1099,7 @@ export function AccessBitacoraView({
             <Skeleton className="h-40 w-full" />
           ) : (
             <div className="flex min-h-0 flex-1 flex-col gap-4">
-              <section className="flex flex-wrap items-start justify-between gap-3 rounded-3xl border border-border bg-muted/30 px-4 py-3">
+              <section className="flex flex-wrap items-start justify-between gap-2 rounded-3xl border border-border bg-muted/30 px-3 py-2">
                 <div className="min-w-0 space-y-1">
                   <p className="truncate text-base font-semibold">
                     {selectedVisitorName ?? 'Visitante sin registrar'}
@@ -1132,10 +1132,10 @@ export function AccessBitacoraView({
 
                 <TabsContent
                   value="details"
-                  className="mt-3 min-h-0 space-y-4 overflow-y-auto pr-1"
+                  className="mt-2 min-h-0 space-y-2 overflow-y-auto pr-1"
                 >
                   {selected.alertId ? (
-                    <section className="space-y-2 rounded-3xl border border-warning/40 bg-warning/10 px-4 py-3">
+                    <section className="space-y-1.5 rounded-3xl border border-warning/40 bg-warning/10 px-3 py-2">
                       <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                         Salida pendiente
                       </h3>
@@ -1167,11 +1167,11 @@ export function AccessBitacoraView({
                     </section>
                   ) : null}
 
-                  <section className="space-y-2 rounded-3xl border border-border p-4">
+                  <section className="space-y-1.5 rounded-3xl border border-border p-3">
                     <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                       Acceso
                     </h3>
-                    <DetailGrid>
+                    <DetailGrid className="gap-x-4 gap-y-2">
                       <InlineField label="Comunidad" value={selected.communityName ?? '—'} />
                       <InlineField label="Acceso" value={selected.accessPointName} />
                       <InlineField label="Fecha" value={formatDate(selected.createdAt)} />
@@ -1184,11 +1184,11 @@ export function AccessBitacoraView({
                     </DetailGrid>
                   </section>
 
-                  <section className="space-y-2 rounded-3xl border border-border p-4">
+                  <section className="space-y-1.5 rounded-3xl border border-border p-3">
                     <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                       Autorizador
                     </h3>
-                    <DetailGrid>
+                    <DetailGrid className="gap-x-4 gap-y-2">
                       <InlineField label="Nombre" value={selected.authorizedByName ?? '—'} />
                       <InlineField label="Unidad" value={selected.authorizedByUnitPath ?? '—'} />
                       <InlineField label="Documento" value={selected.authorizedByDocument ?? '—'} />
@@ -1196,11 +1196,11 @@ export function AccessBitacoraView({
                     </DetailGrid>
                   </section>
 
-                  <section className="space-y-2 rounded-3xl border border-border p-4">
+                  <section className="space-y-1.5 rounded-3xl border border-border p-3">
                     <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                       Visitante
                     </h3>
-                    <DetailGrid>
+                    <DetailGrid className="gap-x-4 gap-y-2">
                       <InlineField label="Nombre" value={selectedVisitorName ?? '—'} />
                       <InlineField label="Documento" value={selectedVisitorDocument ?? '—'} />
                       <InlineField label="Vehículo" value={selectedVehicle ?? '—'} />
@@ -1208,18 +1208,18 @@ export function AccessBitacoraView({
                     </DetailGrid>
                   </section>
 
-                  <section className="space-y-2 rounded-3xl border border-border p-4">
+                  <section className="space-y-1.5 rounded-3xl border border-border p-3">
                     <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                       Evidencia
                     </h3>
                     <ScanEvidence scanId={selected.passScanId} showTitle={false} />
                   </section>
 
-                  <section className="space-y-2 rounded-3xl border border-border p-4">
+                  <section className="space-y-1.5 rounded-3xl border border-border p-3">
                     <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                       Reglas y resultado
                     </h3>
-                    <DetailGrid>
+                    <DetailGrid className="gap-x-4 gap-y-2">
                       <InlineField label="Guardia" value={selected.guardName ?? '—'} />
                       <InlineField
                         label="Destino"
@@ -1231,7 +1231,7 @@ export function AccessBitacoraView({
                     </DetailGrid>
                   </section>
 
-                  <p className="rounded-3xl bg-muted/50 px-4 py-3 text-sm">{selected.summary}</p>
+                  <p className="rounded-3xl bg-muted/50 px-3 py-2 text-sm">{selected.summary}</p>
 
                   <details className="rounded-3xl border border-border">
                     <summary className="cursor-pointer px-4 py-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -1243,7 +1243,7 @@ export function AccessBitacoraView({
                   </details>
                 </TabsContent>
 
-                <TabsContent value="notes" className="mt-3 min-h-0 space-y-4 overflow-y-auto pr-1">
+                <TabsContent value="notes" className="mt-2 min-h-0 space-y-2 overflow-y-auto pr-1">
                   <section className="space-y-1 rounded-3xl border border-border bg-muted/30 px-4 py-3">
                     <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                       Novedad del guardia
