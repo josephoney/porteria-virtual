@@ -20,6 +20,7 @@ export interface BitacoraEntryDto {
   authorizedByUnitPath: string | null;
   authorizedByDocument: string | null;
   authorizedByPhone: string | null;
+  authorizedByEmail: string | null;
   shiftId: string | null;
   type: BitacoraEntryType;
   /** Resultado legible derivado del tipo y del motivo. */

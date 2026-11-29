@@ -12,7 +12,7 @@
 - [x] 2.2 Mostrar los campos en una línea (`Campo: valor`) con la rejilla de dos columnas.
 - [x] 2.3 Mantener la alerta de salida pendiente arriba de Detalle.
 - [x] 2.4 Mover novedad, comentarios y formulario a su pestaña.
-- [x] 2.5 Poner la sección de Evidencia después de Visitante, antes de Reglas, con estados de carga, vacío y error.`n- [x] 2.6 Enmarcar cada sección (Acceso, Autorizador, Visitante, Evidencia y Reglas) en un rectángulo redondeado.`n- [x] 2.7 Reemplazar el turno por «Tipo de turno» y «Usos» en Acceso; el id de turno queda en los detalles técnicos.
+- [x] 2.5 Poner la sección de Evidencia después de Visitante, antes de Reglas, con estados de carga, vacío y error.`n- [x] 2.6 Enmarcar cada sección (Acceso, Autorizador, Visitante, Evidencia y Reglas) en un rectángulo redondeado.`n- [x] 2.7 Reemplazar el turno por «Tipo de turno» y «Horario y usos»; el id de turno queda en los detalles técnicos.`n- [x] 2.8 Reordenar Acceso (Fecha/Comunidad, Acceso/Destino, Tipo de turno/Horario y usos, Acción), agregar correo al autorizador, renombrar a «Punto de control» y quitar el resumen.
 
 ## 3. Pruebas
 

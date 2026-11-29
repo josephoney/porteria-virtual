@@ -67,3 +67,14 @@ SHALL show the evidence inside the detail tab before the technical details.
 - **THEN** «Usos» muestra los usos consumidos y el máximo (`1 de 2`)
 - **THEN** el identificador del turno del guardia no aparece en la lectura rápida
   y queda en los detalles técnicos
+#### Scenario: Punto de control
+
+- **WHEN** el detalle muestra el punto de control
+- **THEN** incluye guardia, acción («Ingreso aprobado», «Salida registrada» o
+  «Ingreso rechazado» según el caso) y motivo
+- **THEN** el resumen repetido del movimiento no se muestra en el detalle
+
+#### Scenario: Autorizador con contacto
+
+- **WHEN** el autorizador tiene datos de contacto
+- **THEN** la sección Autorizador muestra nombre, unidad, teléfono y correo

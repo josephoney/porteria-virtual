@@ -164,6 +164,7 @@ interface AuthorizerContext {
   unitPath: string | null;
   document: string | null;
   phone: string | null;
+  email: string | null;
 }
 
 /**
@@ -175,7 +176,11 @@ async function resolveAuthorizerContext(
   communityId: string,
 ): Promise<AuthorizerContext> {
   const [person] = await db
-    .select({ documentNumber: people.documentNumber, phone: people.phone })
+    .select({
+      documentNumber: people.documentNumber,
+      phone: people.phone,
+      contactEmail: people.contactEmail,
+    })
     .from(people)
     .where(eq(people.id, personId))
     .limit(1);
@@ -198,10 +203,23 @@ async function resolveAuthorizerContext(
     ? ((await buildLocationPath(membership.locationUnitId)) ?? null)
     : null;
 
+  // El correo puede vivir en la persona o en su cuenta; se usa el primero que
+  // exista para que el detalle siempre muestre un contacto.
+  let email = person?.contactEmail ?? null;
+  if (!email) {
+    const [account] = await db
+      .select({ email: accounts.email })
+      .from(accounts)
+      .where(eq(accounts.personId, personId))
+      .limit(1);
+    email = account?.email ?? null;
+  }
+
   return {
     unitPath,
     document: person?.documentNumber ?? null,
     phone: person?.phone ?? null,
+    email,
   };
 }
 
@@ -330,6 +348,7 @@ function toEntryDto(
     authorizedByDocument:
       row.authorizedByDocument ?? authorizerContext?.document ?? null,
     authorizedByPhone: row.authorizedByPhone ?? authorizerContext?.phone ?? null,
+    authorizedByEmail: authorizerContext?.email ?? null,
     shiftId: row.shiftId,
     type: row.type,
     result: resolveEntryResult(row.type, row.details),
@@ -713,10 +732,9 @@ export async function getBitacoraEntry(
     createdAt: row.comment.createdAt.toISOString(),
   }));
 
-  const detailContext =
-    !entry.authorizedByUnitPath && entry.authorizedByPersonId
-      ? await resolveAuthorizerContext(entry.authorizedByPersonId, entry.communityId)
-      : null;
+  const detailContext = entry.authorizedByPersonId
+    ? await resolveAuthorizerContext(entry.authorizedByPersonId, entry.communityId)
+    : null;
   const [detailPhotos] = entry.passScanId
     ? await db
         .select({ value: count() })

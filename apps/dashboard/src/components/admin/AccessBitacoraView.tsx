@@ -54,6 +54,7 @@ interface BitacoraEntryRow {
   authorizedByUnitPath: string | null;
   authorizedByDocument: string | null;
   authorizedByPhone: string | null;
+  authorizedByEmail: string | null;
   shiftId: string | null;
   type: string;
   result: BitacoraResultValue;
@@ -126,6 +127,30 @@ const typeLabels: Record<string, string> = {
   shift_end: 'Fin de turno',
   manual: 'Manual',
 };
+
+const MOVE_ACTION_LABEL: Record<string, string> = {
+  pass_entry: 'Ingresó',
+  pass_exit: 'Salió',
+  pass_rejected: 'Denegado',
+  scan_denied: 'Denegado',
+  manual: 'Novedad',
+  shift_start: 'Inicio de turno',
+  shift_end: 'Fin de turno',
+};
+
+function controlActionLabel(entry: { type: string; result: BitacoraResultValue }): string {
+  if (entry.type === 'pass_entry') {
+    return entry.result === 'authorized' ? 'Ingreso aprobado' : 'Ingreso rechazado';
+  }
+  if (entry.type === 'pass_exit') {
+    return entry.result === 'authorized' ? 'Salida registrada' : 'Salida rechazada';
+  }
+  if (entry.type === 'pass_rejected' || entry.type === 'scan_denied') {
+    return 'Ingreso rechazado';
+  }
+  if (entry.type === 'manual') return 'Novedad registrada';
+  return 'Turno registrado';
+}
 
 const PASS_TYPE_LABEL: Record<string, string> = {
   entry_only: 'Solo entrada',
@@ -618,9 +643,6 @@ export function AccessBitacoraView({
       .filter(Boolean)
       .join(' ') || null;
   const selectedVisitorDocument = readText(selectedVisitor?.document);
-  const selectedAction = readText(selectedDetails?.action);
-  const selectedActionLabel =
-    selectedAction === 'entry' ? 'Ingresó' : selectedAction === 'exit' ? 'Salió' : null;
   const selectedDetailDestination = readText(selectedDetails?.destinationName);
   const selectedReason = readText(selectedDetails?.reason);
   const selectedGuardNote = readText(selectedDetails?.note);
@@ -630,6 +652,11 @@ export function AccessBitacoraView({
       : (reasonLabels[selectedReason] ?? selectedReason)
     : null;
   const selectedRule = readText(selectedDetails?.rule);
+  const selectedUsage = selected?.passUsage ?? null;
+  const selectedScheduleUsage =
+    [selectedRule, selectedUsage ? `${selectedUsage.used} de ${selectedUsage.max} usados` : null]
+      .filter(Boolean)
+      .join(' · ') || '—';
   const selectedVehicle = readText(selectedDetails?.vehiclePlate);
   // El consentimiento se guarda en el pase: la entrada sólo dice a cuál
   // pertenece. Sin él no se puede probar quién autorizó el tratamiento.
@@ -1180,10 +1207,13 @@ export function AccessBitacoraView({
                       Acceso
                     </h3>
                     <DetailGrid className="gap-x-4 gap-y-2">
+                      <InlineField label="Fecha" value={formatDate(selected.createdAt)} />
                       <InlineField label="Comunidad" value={selected.communityName ?? '—'} />
                       <InlineField label="Acceso" value={selected.accessPointName} />
-                      <InlineField label="Fecha" value={formatDate(selected.createdAt)} />
-                      <InlineField label="Origen" value={selected.source} />
+                      <InlineField
+                        label="Destino"
+                        value={selectedDetailDestination ?? selected.destinationPath ?? '—'}
+                      />
                       <InlineField
                         label="Tipo de turno"
                         value={
@@ -1192,17 +1222,10 @@ export function AccessBitacoraView({
                             : '—'
                         }
                       />
+                      <InlineField label="Horario y usos" value={selectedScheduleUsage} />
                       <InlineField
-                        label="Usos"
-                        value={
-                          selected.passUsage
-                            ? `${selected.passUsage.used} de ${selected.passUsage.max}`
-                            : '—'
-                        }
-                      />
-                      <InlineField
-                        label="Tipo"
-                        value={typeLabels[selected.type] ?? selected.type}
+                        label="Acción"
+                        value={MOVE_ACTION_LABEL[selected.type] ?? selected.type}
                       />
                     </DetailGrid>
                   </section>
@@ -1214,8 +1237,8 @@ export function AccessBitacoraView({
                     <DetailGrid className="gap-x-4 gap-y-2">
                       <InlineField label="Nombre" value={selected.authorizedByName ?? '—'} />
                       <InlineField label="Unidad" value={selected.authorizedByUnitPath ?? '—'} />
-                      <InlineField label="Documento" value={selected.authorizedByDocument ?? '—'} />
                       <InlineField label="Teléfono" value={selected.authorizedByPhone ?? '—'} />
+                      <InlineField label="Correo" value={selected.authorizedByEmail ?? '—'} />
                     </DetailGrid>
                   </section>
 
@@ -1240,21 +1263,14 @@ export function AccessBitacoraView({
 
                   <section className="space-y-1.5 rounded-3xl border border-border p-3">
                     <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                      Reglas y resultado
+                      Punto de control
                     </h3>
                     <DetailGrid className="gap-x-4 gap-y-2">
                       <InlineField label="Guardia" value={selected.guardName ?? '—'} />
-                      <InlineField
-                        label="Destino"
-                        value={selectedDetailDestination ?? selected.destinationPath ?? '—'}
-                      />
-                      <InlineField label="Acción" value={selectedActionLabel ?? '—'} />
-                      <InlineField label="Motivo" value={selectedReasonLabel ?? '—'} />
-                      <InlineField label="Regla" value={selectedRule ?? '—'} span="full" />
+                      <InlineField label="Acción" value={controlActionLabel(selected)} />
+                      <InlineField label="Motivo" value={selectedReasonLabel ?? '—'} span="full" />
                     </DetailGrid>
                   </section>
-
-                  <p className="rounded-3xl bg-muted/50 px-3 py-2 text-sm">{selected.summary}</p>
 
                   <details className="rounded-3xl border border-border">
                     <summary className="cursor-pointer px-4 py-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
