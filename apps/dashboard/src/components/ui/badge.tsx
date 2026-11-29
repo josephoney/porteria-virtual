@@ -14,7 +14,7 @@ const badgeVariants = cva(
       'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 [a]:hover:bg-emerald-500/20',
         info: 'bg-sky-500/10 text-sky-700 dark:text-sky-400 [a]:hover:bg-sky-500/20',
     destructive:
-          'bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20',
+          'bg-red-500/10 text-red-600 dark:text-red-400 [a]:hover:bg-red-500/20',
         outline: 'border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground',
         warning:
           'bg-warning-bg text-warning-foreground focus-visible:ring-warning/20 dark:focus-visible:ring-warning/40 [a]:hover:bg-warning-bg/80',

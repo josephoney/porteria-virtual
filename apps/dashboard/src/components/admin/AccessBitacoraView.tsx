@@ -246,7 +246,7 @@ function NoteCounters({ entry }: { entry: BitacoraEntryRow }) {
     `${value} ${value === 1 ? singular : plural}`;
 
   return (
-    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
       <span
         className="inline-flex items-center gap-1"
         title={label(entry.commentCount, 'comentario', 'comentarios')}
@@ -919,21 +919,21 @@ export function AccessBitacoraView({
         </div>
       ) : (
         <div className="max-h-[55vh] overflow-auto panel">
-          <Table>
-            <TableHeader className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-card">
+          <Table className="w-full table-fixed text-xs [&_td]:px-2 [&_th]:px-2">
+            <TableHeader className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:whitespace-nowrap [&_th]:bg-card [&_th]:text-[11px]">
               <TableRow>
-                <TableHead>Fecha</TableHead>
-                <TableHead>Hora</TableHead>
-                <TableHead>Resultado</TableHead>
+                <TableHead className="w-[68px]">Fecha</TableHead>
+                <TableHead className="w-[46px]">Hora</TableHead>
+                <TableHead className="w-[104px]">Resultado</TableHead>
                 <TableHead>Persona</TableHead>
-                <TableHead>Vehículo</TableHead>
+                <TableHead className="w-[58px]">Vehículo</TableHead>
                 <TableHead>Guardia</TableHead>
-                <TableHead>Autorizó</TableHead>
+                <TableHead className="w-[15%]">Autorizó</TableHead>
                 <TableHead>Destino</TableHead>
                 <TableHead>Acceso</TableHead>
                 {showCommunity && <TableHead>Comunidad</TableHead>}
                 <TableHead>Observación</TableHead>
-                <TableHead>Notas</TableHead>
+                <TableHead className="w-[96px]">Notas</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -953,29 +953,50 @@ export function AccessBitacoraView({
                       ) : null}
                     </div>
                   </TableCell>
-                  <TableCell>{entryVisitorName(entry) ?? '—'}</TableCell>
-                  <TableCell>{entryVehicle(entry) ?? '—'}</TableCell>
-                  <TableCell>{entry.guardName ?? '—'}</TableCell>
+                  <TableCell className="truncate" title={entryVisitorName(entry) ?? '—'}>
+                    {entryVisitorName(entry) ?? '—'}
+                  </TableCell>
+                  <TableCell className="truncate">{entryVehicle(entry) ?? '—'}</TableCell>
+                  <TableCell className="truncate" title={entry.guardName ?? '—'}>
+                    {entry.guardName ?? '—'}
+                  </TableCell>
                   <TableCell>
-                    <p>{entry.authorizedByName ?? '—'}</p>
+                    <p className="truncate" title={entry.authorizedByName ?? '—'}>
+                      {entry.authorizedByName ?? '—'}
+                    </p>
                     {entry.authorizedByUnitPath ? (
-                      <p className="text-xs text-muted-foreground">{entry.authorizedByUnitPath}</p>
+                      <p
+                        className="truncate text-[11px] text-muted-foreground"
+                        title={entry.authorizedByUnitPath}
+                      >
+                        {entry.authorizedByUnitPath}
+                      </p>
                     ) : null}
                   </TableCell>
-                  <TableCell>{entry.destinationPath ?? '—'}</TableCell>
-                  <TableCell>{entry.accessPointName}</TableCell>
-                  {showCommunity && <TableCell>{entry.communityName ?? '—'}</TableCell>}
-                  <TableCell className="max-w-md whitespace-normal">
+                  <TableCell className="truncate" title={entry.destinationPath ?? '—'}>
+                    {entry.destinationPath ?? '—'}
+                  </TableCell>
+                  <TableCell className="truncate" title={entry.accessPointName}>
+                    {entry.accessPointName}
+                  </TableCell>
+                  {showCommunity && (
+                    <TableCell className="truncate" title={entry.communityName ?? '—'}>
+                      {entry.communityName ?? '—'}
+                    </TableCell>
+                  )}
+                  <TableCell>
                     <div className="flex flex-col items-start gap-1">
                       {actionBadge(entry.type) ? (
                         <Badge variant={actionBadge(entry.type)!.variant}>
                           {actionBadge(entry.type)!.label}
                         </Badge>
                       ) : null}
-                      <span>{entry.summary}</span>
+                      <span className="w-full truncate" title={entry.summary}>
+                        {entry.summary}
+                      </span>
                     </div>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="whitespace-nowrap">
                     <NoteCounters entry={entry} />
                   </TableCell>
                 </TableRow>
