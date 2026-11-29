@@ -1,6 +1,6 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useRef, useState, type ElementRef } from 'react';
+import { useCallback, useEffect, useRef, useState, type ElementRef } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -91,6 +91,7 @@ export default function GuardScanScreen() {
   const [mode, setMode] = useState<'idle' | 'change'>('idle');
   const [pickedAccessPointId, setPickedAccessPointId] = useState<string | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [popup, setPopup] = useState('');
   const [scanResult, setScanResult] = useState<ScanPassResponse | null>(null);
   const [decision, setDecision] = useState<ScanDecisionResponse | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
@@ -262,6 +263,19 @@ export default function GuardScanScreen() {
     setNote('');
   };
 
+  const closePopup = () => {
+    setPopup('');
+    resetScan();
+  };
+
+  // Un QR o una cédula sin registro avisan en una ventana que se cierra sola y
+  // devuelve la pantalla al menú de las tres opciones.
+  useEffect(() => {
+    if (!popup) return;
+    const timer = setTimeout(closePopup, 4000);
+    return () => clearTimeout(timer);
+  }, [popup]);
+
   /**
    * The camera asks for its permission here, not when the shift starts: a guard
    * that is not scanning should not have the camera running.
@@ -294,7 +308,8 @@ export default function GuardScanScreen() {
       const result = await scanPass(request, value);
       setScanResult(result);
     } catch (scanFailure) {
-      setScanError(errorMessage(scanFailure));
+      setScanError(null);
+      setPopup(errorMessage(scanFailure));
     } finally {
       setBusy(false);
       setCameraOpen(false);
@@ -532,6 +547,21 @@ export default function GuardScanScreen() {
                 <Button label="Cancelar" variant="ghost" onPress={() => setCameraOpen(false)} />
               </View>
             </View>
+          </Modal>
+
+          <Modal
+            visible={Boolean(popup)}
+            transparent
+            animationType="fade"
+            onRequestClose={closePopup}
+          >
+            <Pressable style={styles.modalBackdrop} onPress={closePopup}>
+              <View style={styles.modalCard}>
+                <Text style={styles.cameraTitle}>Sin registro</Text>
+                <Text style={ui.error}>{popup}</Text>
+                <Text style={ui.muted}>Puedes intentar de nuevo con otro QR o con la cédula.</Text>
+              </View>
+            </Pressable>
           </Modal>
 
           <Modal
@@ -791,7 +821,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
   },
   modalBackdrop: {
-    backgroundColor: 'rgba(0,0,0,0.7)',
+    backgroundColor: 'rgba(0,0,0,0.85)',
     flex: 1,
     justifyContent: 'center',
     padding: spacing.lg,
@@ -852,7 +882,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   cameraBackdrop: {
-    backgroundColor: 'rgba(0,0,0,0.7)',
+    backgroundColor: 'rgba(0,0,0,0.85)',
     flex: 1,
     justifyContent: 'center',
     padding: spacing.lg,
