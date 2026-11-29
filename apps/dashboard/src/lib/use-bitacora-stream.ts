@@ -42,7 +42,7 @@ export function useBitacoraStream(options: {
   }, []);
 
   useEffect(() => {
-    if (!enabled || !communityId) return;
+    if (!enabled) return;
 
     let cancelled = false;
     let controller: AbortController | null = null;
@@ -60,7 +60,7 @@ export function useBitacoraStream(options: {
       controller = new AbortController();
       try {
         const response = await fetch(
-          `${apiBaseUrl()}${STREAM_PATH}?communityId=${encodeURIComponent(communityId as string)}`,
+          `${apiBaseUrl()}${STREAM_PATH}${communityId ? `?communityId=${encodeURIComponent(communityId)}` : ''}`,
           {
             headers: {
               Accept: 'text/event-stream',

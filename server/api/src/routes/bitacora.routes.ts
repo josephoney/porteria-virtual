@@ -1,4 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { eq } from 'drizzle-orm';
+import { createDb } from '@porteria/database';
+import { communities } from '@porteria/database/schema';
 import config from '../config.js';
 import type {
   BitacoraEntryType,
@@ -6,6 +9,8 @@ import type {
   CreateBitacoraEntryDto,
 } from '@porteria/shared';
 import { requireRole } from '../middlewares/rbac.js';
+
+const db = createDb();
 import { onBitacoraEvent } from '../lib/bitacora-bus.js';
 import {
   bitacoraGuardsQuerySchema,
@@ -120,24 +125,50 @@ export async function bitacoraRoutes(app: FastifyInstance) {
     async (request, reply) => {
       const query = request.query as { communityId?: string };
       const requester = getRequester(request);
-      const communityId = query.communityId ?? requester.communityId;
+      const requested = query.communityId ?? requester.communityId ?? null;
 
-      if (!communityId) {
+      // Sin comunidad: solo la administración puede escuchar el consolidado.
+      // El admin de organización recibe únicamente las comunidades de su org.
+      let includes: (communityId: string) => boolean;
+
+      if (requested) {
+        if (!requester.isPlatformAdmin) {
+          if (requester.role === 'org_admin') {
+            const [community] = await db
+              .select({ organizationId: communities.organizationId })
+              .from(communities)
+              .where(eq(communities.id, requested))
+              .limit(1);
+            if (!community || community.organizationId !== requester.orgId) {
+              return reply.status(403).send({
+                statusCode: 403,
+                error: 'Forbidden',
+                message: 'forbidden',
+              });
+            }
+          } else if (requester.communityId && requester.communityId !== requested) {
+            return reply.status(403).send({
+              statusCode: 403,
+              error: 'Forbidden',
+              message: 'forbidden',
+            });
+          }
+        }
+        includes = (communityId) => communityId === requested;
+      } else if (requester.isPlatformAdmin) {
+        includes = () => true;
+      } else if (requester.role === 'org_admin') {
+        const rows = await db
+          .select({ id: communities.id })
+          .from(communities)
+          .where(eq(communities.organizationId, requester.orgId));
+        const allowed = new Set(rows.map((row) => row.id));
+        includes = (communityId) => allowed.has(communityId);
+      } else {
         return reply.status(400).send({
           statusCode: 400,
           error: 'Bad Request',
           message: 'communityId is required',
-        });
-      }
-      if (
-        !requester.isPlatformAdmin &&
-        requester.communityId &&
-        requester.communityId !== communityId
-      ) {
-        return reply.status(403).send({
-          statusCode: 403,
-          error: 'Forbidden',
-          message: 'forbidden',
         });
       }
 
@@ -155,7 +186,7 @@ export async function bitacoraRoutes(app: FastifyInstance) {
       reply.raw.write(': connected\n\n');
 
       const unsubscribe = onBitacoraEvent((event) => {
-        if (event.communityId !== communityId) return;
+        if (!includes(event.communityId)) return;
         reply.raw.write(`event: entry\ndata: ${JSON.stringify(event)}\n\n`);
       });
 
