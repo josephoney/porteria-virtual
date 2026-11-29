@@ -306,3 +306,20 @@ Incluye `id`, `communityId`, `locationUnitId`, `structureId`, `createdByPersonId
 - 401 en rutas protegidas sin token.
 - 404 en rutas inexistentes.
 - Que los prefijos críticos (`/api/passes`, `/api/access`, `/api/bitacora`, `/api/guard`) existan.
+
+## 10. Evidencia fotográfica y pausa del QR
+
+Endpoints agregados (no rompen los existentes):
+
+| Método | Ruta | Rol | Notas |
+|---|---|---|---|
+| POST | `/api/access/scans/:id/photos?kind=person\|vehicle` | guardia | multipart o JSON base64; ≤ 1 MB; sólo el escaneo propio y reciente |
+| GET | `/api/access/scans/:id/photos` | admin, operador, guardia | metadatos, sin claves de almacenamiento |
+| GET | `/api/scan-photos/:id/content` | admin, operador, guardia | imagen autenticada, sin URL pública |
+| POST | `/api/passes/:id/resume` | dueño del pase | limpia la pausa del QR tras una denegación |
+
+Campos nuevos:
+
+- `qrPausedAt` (y `qrPausedReason`) en el pase y en `PassListItem`.
+- `qrPausedAt` en `PublicPassPreview` y `PassStatusResponse` (público).
+- Códigos de error nuevos: `pass_paused` (409) y `evidence_disabled` (409).

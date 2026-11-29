@@ -96,3 +96,28 @@ Developer Program (99 USD/año) y registrar cada dispositivo.
   componentes nuevos que deben seguir la misma regla (mantener el rol `row`).
 - Tests del camino por documento en la app: cubiertos a nivel API, sin
   automatización de la interfaz porque vive en Expo.
+
+## Pendientes de la última entrega
+
+### Zonas comunes
+
+- El spec `add-shared-unit-access` está escrito y validado, **sin implementar**:
+  uso común en nodos terminales, alcance por ramas y restricciones administrativas.
+- Hueco detectado: hoy una hoja dentro de una rama con `section_type = 'common_area'`
+  puede recibir residentes e invitaciones porque sólo se valida «hoja + activa».
+  Cerrarlo es un cambio pequeño e independiente del spec grande.
+
+### Estructura
+
+- E2E pendientes: generar 5×6 desde la interfaz (6.1) y comprobar el renombre de la
+  pestaña y «Tipo de {nivel}» (6.2).
+- Extender `schema-migration.integration.test.ts` con las columnas nuevas (1.5) y
+  actualizar `docs/` del flujo de estructura (6.4).
+
+### Almacenamiento y operación
+
+- Migrar la evidencia fotográfica a S3 + lifecycle cuando termine el piloto local.
+- El dashboard no actualiza en vivo Usuarios, Unidades, Puntos de acceso ni el
+  resumen de comunidad; sólo la bitácora y los pases del residente.
+- La app móvil no mantiene streams: recarga al enfocar la pantalla.
+- `communities.evidence_mode` todavía no tiene pantalla de configuración.

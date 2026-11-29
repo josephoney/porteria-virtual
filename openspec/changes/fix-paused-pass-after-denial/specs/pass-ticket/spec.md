@@ -41,6 +41,18 @@ The system SHALL let the resident reactivate a paused pass.
 
 - **WHEN** otra persona intenta reactivar el pase
 - **THEN** la respuesta es `403` o `404`
+
+#### Scenario: Desde la app del residente
+
+- **WHEN** el residente abre un pase pausado en la app móvil
+- **THEN** el detalle no genera el QR y muestra el botón Reactivar QR
+- **THEN** al reactivarlo el QR vuelve y el estado pasa a pendiente de ingreso
+
+#### Scenario: El dashboard abierto se entera
+
+- **WHEN** el residente reactiva desde la app y el dashboard está abierto
+- **THEN** el dashboard recibe el evento del stream de pases
+- **THEN** la fila deja de mostrar «Pausada» sin recargar la página
 ### Requirement: Status badge coherence
 
 The pass status badges SHALL use the same tone on the resident app, the guard app and the

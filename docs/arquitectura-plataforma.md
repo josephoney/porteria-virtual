@@ -51,7 +51,7 @@ flowchart LR
   subgraph Clientes
     K["Kiosk React (RPi)"]
     D["Dashboard React"]
-    R["Resident (stub)"]
+    R["Resident (Expo, modo residente)"]
   end
   K <-->|WebRTC / Socket.io| SIG["Signaling :3001"]
   D <-->|WebRTC / Socket.io| SIG

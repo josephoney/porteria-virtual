@@ -34,6 +34,7 @@ terceros ajenos a esa finalidad.
 | Fecha y hora de ingreso y salida            | bitácora, escaneos      | registrar el movimiento                 |
 | Nombre del guardia o residente que autorizó | bitácora                | responder quién permitió la entrada     |
 | IP y agente del navegador                   | pase (consentimiento)   | probar cuándo y desde dónde se autorizó |
+| Fotografía de la persona y del vehículo     | almacenamiento de assets | evidencia del ingreso                   |
 
 No se capturan datos sensibles. En particular, **no se escanea el código QR de la
 cédula**: el documento se transcribe a mano y se guarda como texto.
@@ -78,6 +79,19 @@ El **nombre del guardia o residente que autorizó se conserva siempre**.
 
 Las exportaciones de reportes no incluyen identidad: sólo agregados por período,
 portería, método, resultado y turno.
+
+## Evidencia fotográfica
+
+Los ingresos pueden llevar una foto de la persona y otra del vehículo como
+evidencia de auditoría. **No** se usa reconocimiento facial ni biometría.
+
+- **Finalidad**: demostrar quién entró y con qué vehículo ante una reclamación.
+- **Conservación**: 30 días por defecto; la purga diaria borra la imagen y su
+  registro.
+- **Acceso**: administradores y operadores de la comunidad; el guardia sólo sus
+  escaneos. No hay URL pública: la imagen se sirve con sesión autenticada.
+- **Derechos**: la persona puede pedir el borrado anticipado; se atiende
+  eliminando el registro y el objeto del almacenamiento.
 
 ## Preservación por incidente
 

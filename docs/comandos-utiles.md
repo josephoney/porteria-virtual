@@ -442,3 +442,24 @@ próximo `git add -A`. En el servidor eso importa el doble, porque ahí viven `.
 | `authorized_keys` con `^M` o líneas sueltas       | Pegado desde Windows, comandos o contraseñas escritos por error | Sección 1, diagnóstico               |
 | Metro imprime `localhost`                         | Túnel no levantado                                              | Sección 9                            |
 | `npm install` falla con `matches`                 | npm no entiende el workspace                                    | Usar `pnpm`                          |
+
+## Levantar el stack local
+
+```bash
+pnpm dev:full
+# signaling :3001 · api :3000 · mqtt :3002 · dashboard :5174 · pass-web :5176
+```
+
+La app Expo va aparte, en modo residente (`/home`) o guardia (`/scan`):
+
+```powershell
+cd apps/zima-qr-access
+$env:REACT_NATIVE_PACKAGER_HOSTNAME='<IP-LAN>'   # la del equipo, ej. 192.168.0.4
+npx expo start --lan --clear
+```
+
+- El `.env` de la app apunta al API local: `EXPO_PUBLIC_API_URL=http://<IP-LAN>:3000`.
+- `pnpm install --ignore-scripts` después de quitar o agregar un paquete del
+  workspace; evita que corran `prebuild` de Expo.
+- `apps/resident` ya no existe: el residente usa la app Expo en modo residente.
+
