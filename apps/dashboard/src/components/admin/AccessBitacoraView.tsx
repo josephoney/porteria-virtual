@@ -923,8 +923,8 @@ export function AccessBitacoraView({
             <TableHeader className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:whitespace-nowrap [&_th]:bg-card [&_th]:text-[11px]">
               <TableRow>
                 <TableHead className="w-[76px]">Fecha</TableHead>
-                <TableHead className="w-[64px]">Hora</TableHead>
-                <TableHead className="w-[14%] border-l border-border/60 pl-4">Persona</TableHead>
+                <TableHead className="w-[72px]">Hora</TableHead>
+                <TableHead className="w-[14%]" style={{ paddingLeft: '1.75rem' }}>Persona</TableHead>
                 <TableHead>Vehículo</TableHead>
                 <TableHead>Guardia</TableHead>
                 <TableHead className="w-[15%]">Autorizó</TableHead>
@@ -945,7 +945,8 @@ export function AccessBitacoraView({
                   <TableCell className="whitespace-nowrap">{formatDay(entry.createdAt)}</TableCell>
                   <TableCell className="whitespace-nowrap">{formatTime(entry.createdAt)}</TableCell>
                   <TableCell
-                    className="truncate border-l border-border/60 pl-4"
+                    className="truncate"
+                    style={{ paddingLeft: '1.75rem' }}
                     title={entryVisitorName(entry) ?? '—'}
                   >
                     {entryVisitorName(entry) ?? '—'}
