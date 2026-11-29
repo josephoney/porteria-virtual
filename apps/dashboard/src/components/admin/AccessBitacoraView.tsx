@@ -67,6 +67,8 @@ interface BitacoraEntryRow {
   missingExitAlert?: boolean;
   details: Record<string, unknown>;
   commentCount: number;
+  passType?: string | null;
+  passUsage?: { used: number; max: number } | null;
   newsCount: number;
   photoCount: number;
   createdAt: string;
@@ -123,6 +125,12 @@ const typeLabels: Record<string, string> = {
   shift_start: 'Inicio de turno',
   shift_end: 'Fin de turno',
   manual: 'Manual',
+};
+
+const PASS_TYPE_LABEL: Record<string, string> = {
+  entry_only: 'Solo entrada',
+  entry_exit: 'Entrada y salida',
+  entry_exit_recurring: 'Entrada y salida recurrente',
 };
 
 /**
@@ -1176,7 +1184,22 @@ export function AccessBitacoraView({
                       <InlineField label="Acceso" value={selected.accessPointName} />
                       <InlineField label="Fecha" value={formatDate(selected.createdAt)} />
                       <InlineField label="Origen" value={selected.source} />
-                      <InlineField label="Turno" value={selected.shiftId ?? '—'} />
+                      <InlineField
+                        label="Tipo de turno"
+                        value={
+                          selected.passType
+                            ? (PASS_TYPE_LABEL[selected.passType] ?? selected.passType)
+                            : '—'
+                        }
+                      />
+                      <InlineField
+                        label="Usos"
+                        value={
+                          selected.passUsage
+                            ? `${selected.passUsage.used} de ${selected.passUsage.max}`
+                            : '—'
+                        }
+                      />
                       <InlineField
                         label="Tipo"
                         value={typeLabels[selected.type] ?? selected.type}

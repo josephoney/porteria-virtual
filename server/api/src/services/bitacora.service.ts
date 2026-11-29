@@ -16,6 +16,7 @@ import {
   scanPhotos,
 } from '@porteria/database/schema';
 import { buildLocationPath } from './location-path.service.js';
+import { countDailyUses } from './pass-schedule.service.js';
 import type {
   BitacoraCommentDto,
   BitacoraEntryDetailDto,
@@ -637,10 +638,31 @@ export async function getBitacoraEntry(
   if (!(await canReadEntry(requester, entry))) return { ok: false, code: 'forbidden' };
 
   const [community] = await db
-    .select({ name: communities.name })
+    .select({ name: communities.name, timezone: communities.timezone })
     .from(communities)
     .where(eq(communities.id, entry.communityId))
     .limit(1);
+
+  // Tipo de pase y usos al momento del movimiento. El turno del guardia sigue en
+  // el JSON técnico: en la lectura rápida no aporta.
+  let passType: (typeof accessPasses.$inferSelect)['type'] | null = null;
+  let passUsage: { used: number; max: number } | null = null;
+  if (entry.passId) {
+    const [pass] = await db
+      .select()
+      .from(accessPasses)
+      .where(eq(accessPasses.id, entry.passId))
+      .limit(1);
+    if (pass) {
+      const max = pass.type === 'entry_only' ? 1 : pass.maxUses;
+      const used =
+        pass.recurrence === 'once' && pass.type !== 'entry_only'
+          ? pass.exitCount
+          : await countDailyUses(pass, community?.timezone ?? 'UTC', entry.createdAt);
+      passType = pass.type;
+      passUsage = { used: Math.min(used, max), max };
+    }
+  }
 
   const author = await loadAuthor(entry);
 
@@ -715,6 +737,8 @@ export async function getBitacoraEntry(
         detailContext,
         Number(detailPhotos?.value ?? 0),
       ),
+      passType,
+      passUsage,
       comments: commentDtos,
       consent: consent
         ? {

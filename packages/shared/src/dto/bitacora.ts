@@ -1,4 +1,9 @@
-import type { BitacoraEntryType, BitacoraResult, BitacoraSource } from '../enums/index.js';
+import type {
+  BitacoraEntryType,
+  BitacoraResult,
+  BitacoraSource,
+  PassType,
+} from '../enums/index.js';
 
 export interface BitacoraEntryDto {
   id: string;
@@ -33,6 +38,10 @@ export interface BitacoraEntryDto {
   newsCount: number;
   /** Fotos del escaneo asociado. */
   photoCount: number;
+  /** Tipo de pase del movimiento (solo en el detalle). */
+  passType?: PassType | null;
+  /** Usos consumidos del pase al momento del movimiento (solo en el detalle). */
+  passUsage?: { used: number; max: number } | null;
   /** True when the visitor never left and the pass window already ended. */
   missingExitAlert: boolean;
   createdAt: string;

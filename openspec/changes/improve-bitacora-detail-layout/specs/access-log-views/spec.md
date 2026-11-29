@@ -59,3 +59,11 @@ SHALL show the evidence inside the detail tab before the technical details.
 - **WHEN** el diálogo se abre en una pantalla angosta
 - **THEN** ocupa el ancho disponible y las pestañas se pueden deslizar
 - **THEN** el contenido se apila en una columna sin cortar textos
+#### Scenario: Tipo de turno y usos
+
+- **WHEN** el movimiento pertenece a un pase
+- **THEN** «Tipo de turno» muestra «Solo entrada» o «Entrada y salida» (con
+  «recurrente» cuando aplica)
+- **THEN** «Usos» muestra los usos consumidos y el máximo (`1 de 2`)
+- **THEN** el identificador del turno del guardia no aparece en la lectura rápida
+  y queda en los detalles técnicos
