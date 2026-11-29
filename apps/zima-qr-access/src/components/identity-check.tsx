@@ -1,5 +1,5 @@
 import { CameraView } from 'expo-camera';
-import { useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Keyboard, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { KeyboardAvoidingView, Platform } from 'react-native';
 import { isPermanentPass } from '@porteria/shared';
@@ -60,7 +60,15 @@ export function IdentityCheck({
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [popup, setPopup] = useState('');
   const documentInput = useRef<ComponentRef<typeof TextInput>>(null);
+
+  // El aviso de "sin autorizaciones" se muestra unos segundos y se cierra solo.
+  useEffect(() => {
+    if (!popup) return;
+    const timer = setTimeout(() => setPopup(''), 4000);
+    return () => clearTimeout(timer);
+  }, [popup]);
 
   function reset() {
     setCandidates(null);
@@ -81,7 +89,9 @@ export function IdentityCheck({
       const result = await searchAuthorizations(request, clean);
       setCandidates(result);
       if (result.length === 0) {
-        setError('No hay autorizaciones vigentes para ese documento.');
+        // Aviso emergente: se cierra solo y deja la pantalla lista para
+        // escanear otro QR o probar con otra cédula.
+        setPopup('No hay autorizaciones vigentes para ese documento.');
       }
     } catch (err) {
       const code = (err as { body?: { message?: string } })?.body?.message;
@@ -346,6 +356,21 @@ export function IdentityCheck({
           </View>
         </View>
       </Modal>
+
+      <Modal
+        visible={Boolean(popup)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPopup('')}
+      >
+        <Pressable style={styles.popupBackdrop} onPress={() => setPopup('')}>
+          <View style={styles.popupCard}>
+            <Text style={styles.popupTitle}>Sin autorizaciones</Text>
+            <Text style={ui.body}>{popup}</Text>
+            <Text style={ui.muted}>Puedes escanear el QR o intentar con otra cédula.</Text>
+          </View>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -385,6 +410,25 @@ const styles = StyleSheet.create({
     fontSize: typography.body,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
+  },
+  popupBackdrop: {
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    flex: 1,
+    justifyContent: 'center',
+    padding: spacing.lg,
+  },
+  popupCard: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    gap: spacing.sm,
+    padding: spacing.lg,
+  },
+  popupTitle: {
+    color: colors.text,
+    fontSize: typography.heading,
+    fontWeight: '700',
   },
   notice: {
     color: colors.success,

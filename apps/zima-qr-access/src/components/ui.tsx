@@ -25,6 +25,7 @@ export function Screen({ children, scroll = true }: { children: ReactNode; scrol
         <ScrollView
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
           showsVerticalScrollIndicator={false}
         >
           {children}
@@ -108,6 +109,7 @@ export function Field({
   autoCapitalize = 'sentences',
   multiline,
   maxLength,
+  onFocus,
 }: {
   label: string;
   value: string;
@@ -118,6 +120,7 @@ export function Field({
   autoCapitalize?: TextInputProps['autoCapitalize'];
   multiline?: boolean;
   maxLength?: number;
+  onFocus?: () => void;
 }) {
   return (
     <View style={styles.field}>
@@ -132,6 +135,7 @@ export function Field({
         autoCapitalize={autoCapitalize}
         multiline={multiline}
         maxLength={maxLength}
+        onFocus={onFocus}
         style={[styles.input, multiline && styles.inputMultiline]}
       />
     </View>

@@ -1,7 +1,17 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useRef, useState, type ElementRef } from 'react';
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import {
   isPermanentPass,
   type AccessPoint,
@@ -86,6 +96,7 @@ export default function GuardScanScreen() {
   const [scanError, setScanError] = useState<string | null>(null);
   const [scanned, setScanned] = useState(false);
   const [note, setNote] = useState('');
+  const modalScrollRef = useRef<ElementRef<typeof ScrollView>>(null);
 
   /**
    * The activity only exists while a shift is open: it is the bitacora filtered
@@ -523,132 +534,149 @@ export default function GuardScanScreen() {
             onRequestClose={resetScan}
           >
             <View style={styles.modalBackdrop}>
-              <View style={styles.modalCard}>
-                <Pressable
-                  style={styles.modalClose}
-                  onPress={resetScan}
-                  accessibilityRole="button"
-                  accessibilityLabel="Cerrar"
-                >
-                  <Text style={styles.modalCloseText}>X</Text>
-                </Pressable>
-                {/* The result can carry up to ten companions and the note field:
+              <KeyboardAvoidingView
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                style={styles.modalKeyboard}
+              >
+                <View style={styles.modalCard}>
+                  <Pressable
+                    style={styles.modalClose}
+                    onPress={resetScan}
+                    accessibilityRole="button"
+                    accessibilityLabel="Cerrar"
+                  >
+                    <Text style={styles.modalCloseText}>X</Text>
+                  </Pressable>
+                  {/* The result can carry up to ten companions and the note field:
                     the sheet scrolls instead of pushing the actions off screen. */}
-                <ScrollView
-                  style={styles.modalScroll}
-                  contentContainerStyle={styles.modalScrollContent}
-                  keyboardShouldPersistTaps="handled"
-                >
-                  {scanResult ? (
-                    <Card>
-                      <Row>
-                        <Badge
-                          label={scanResult.authorized ? 'Autorizado' : 'Denegado'}
-                          tone={scanResult.authorized ? 'success' : 'danger'}
-                        />
-                        <Badge label={actionLabel(scanResult.action)} tone="info" />
-                      </Row>
-                      <Text style={ui.heading}>
-                        {scanResult.visitor.firstName} {scanResult.visitor.lastName}
-                      </Text>
-                      <DetailTable>
-                        <DetailRow label="Documento" value={scanResult.visitor.document} />
-                        {scanResult.vehiclePlate ? (
-                          <DetailRow label="Vehículo" value={scanResult.vehiclePlate} />
-                        ) : null}
-                        <DetailRow label="Destino" value={scanResult.locationPath} />
-                        <DetailRow label="Acceso" value={scanResult.accessPointName} />
-                        <DetailRow label="Autoriza" value={scanResult.authorizedByName} />
-                        <DetailRow
-                          label="Vigencia"
-                          value={`${formatDateTime(scanResult.schedule.validFrom)} – ${
-                            isPermanentPass(scanResult.schedule.validUntil)
-                              ? 'sin fecha de fin'
-                              : formatDateTime(scanResult.schedule.validUntil)
-                          }`}
-                        />
-                      </DetailTable>
-                      {scanResult.companions.length > 0 ? (
-                        <View style={styles.companions}>
-                          <Text style={styles.companionsTitle}>
-                            {scanResult.companions.length === 1
-                              ? 'Acompañante'
-                              : `Acompañantes (${scanResult.companions.length})`}
-                          </Text>
-                          {scanResult.companions.map((companion, index) => (
-                            <Text
-                              key={`${companion.document}-${index}`}
-                              style={styles.companionLine}
-                            >
-                              {companion.firstName} {companion.lastName} · Doc. {companion.document}
-                            </Text>
-                          ))}
-                        </View>
-                      ) : null}
-                      {scanResult.authorized && scanResult.scanId && !decision ? (
-                        <View style={styles.evidenceRow}>
-                          <EvidenceCapture
-                            token={session?.accessToken ?? ''}
-                            scanId={scanResult.scanId}
-                            kind="person"
-                            label="Foto persona"
+                  <ScrollView
+                    ref={modalScrollRef}
+                    style={styles.modalScroll}
+                    contentContainerStyle={styles.modalScrollContent}
+                    keyboardShouldPersistTaps="handled"
+                    automaticallyAdjustKeyboardInsets
+                  >
+                    {scanResult ? (
+                      <Card>
+                        <Row>
+                          <Badge
+                            label={scanResult.authorized ? 'Autorizado' : 'Denegado'}
+                            tone={scanResult.authorized ? 'success' : 'danger'}
                           />
+                          <Badge label={actionLabel(scanResult.action)} tone="info" />
+                        </Row>
+                        <Text style={ui.heading}>
+                          {scanResult.visitor.firstName} {scanResult.visitor.lastName}
+                        </Text>
+                        <DetailTable>
+                          <DetailRow label="Documento" value={scanResult.visitor.document} />
                           {scanResult.vehiclePlate ? (
+                            <DetailRow label="Vehículo" value={scanResult.vehiclePlate} />
+                          ) : null}
+                          <DetailRow label="Destino" value={scanResult.locationPath} />
+                          <DetailRow label="Acceso" value={scanResult.accessPointName} />
+                          <DetailRow label="Autoriza" value={scanResult.authorizedByName} />
+                          <DetailRow
+                            label="Vigencia"
+                            value={`${formatDateTime(scanResult.schedule.validFrom)} – ${
+                              isPermanentPass(scanResult.schedule.validUntil)
+                                ? 'sin fecha de fin'
+                                : formatDateTime(scanResult.schedule.validUntil)
+                            }`}
+                          />
+                        </DetailTable>
+                        {scanResult.companions.length > 0 ? (
+                          <View style={styles.companions}>
+                            <Text style={styles.companionsTitle}>
+                              {scanResult.companions.length === 1
+                                ? 'Acompañante'
+                                : `Acompañantes (${scanResult.companions.length})`}
+                            </Text>
+                            {scanResult.companions.map((companion, index) => (
+                              <Text
+                                key={`${companion.document}-${index}`}
+                                style={styles.companionLine}
+                              >
+                                {companion.firstName} {companion.lastName} · Doc.{' '}
+                                {companion.document}
+                              </Text>
+                            ))}
+                          </View>
+                        ) : null}
+                        {scanResult.authorized && scanResult.scanId && !decision ? (
+                          <View style={styles.evidenceRow}>
                             <EvidenceCapture
                               token={session?.accessToken ?? ''}
                               scanId={scanResult.scanId}
-                              kind="vehicle"
-                              label="Foto vehículo"
+                              kind="person"
+                              label="Foto persona"
                             />
-                          ) : null}
-                        </View>
-                      ) : null}
-                      {scanResult.reason ? (
-                        <Text style={ui.error}>{reasonText(scanResult.reason)}</Text>
-                      ) : null}
+                            {scanResult.vehiclePlate ? (
+                              <EvidenceCapture
+                                token={session?.accessToken ?? ''}
+                                scanId={scanResult.scanId}
+                                kind="vehicle"
+                                label="Foto vehículo"
+                              />
+                            ) : null}
+                          </View>
+                        ) : null}
+                        {scanResult.reason ? (
+                          <Text style={ui.error}>{reasonText(scanResult.reason)}</Text>
+                        ) : null}
 
-                      {scanResult.authorized && scanResult.scanId && !decision ? (
-                        <>
-                          <Field
-                            label="Novedad / observación (opcional)"
-                            value={note}
-                            onChangeText={setNote}
-                            placeholder="Ej.: ingresa con equipaje, el documento no coincide…"
-                            multiline
-                            maxLength={500}
-                          />
-                          <Text style={ui.muted}>{note.length}/500</Text>
-                          <Row>
-                            <Button
-                              label={
-                                scanResult.action === 'exit'
-                                  ? 'Registrar salida'
-                                  : 'Registrar entrada'
-                              }
-                              onPress={() => void onConfirm()}
-                              loading={busy}
+                        {scanResult.authorized && scanResult.scanId && !decision ? (
+                          <>
+                            <Field
+                              label="Novedad / observación (opcional)"
+                              value={note}
+                              onChangeText={setNote}
+                              placeholder="Ej.: ingresa con equipaje, el documento no coincide…"
+                              multiline
+                              maxLength={500}
+                              onFocus={() => {
+                                // El campo vive al final de una hoja con scroll: al
+                                // abrir el teclado hay que bajar hasta él para que el
+                                // guardia vea lo que escribe.
+                                setTimeout(
+                                  () => modalScrollRef.current?.scrollToEnd({ animated: true }),
+                                  250,
+                                );
+                              }}
                             />
-                            <Button
-                              label="Denegar"
-                              variant="danger"
-                              onPress={() => void onReject()}
-                              loading={busy}
-                            />
-                          </Row>
-                        </>
-                      ) : null}
+                            <Text style={ui.muted}>{note.length}/500</Text>
+                            <Row>
+                              <Button
+                                label={
+                                  scanResult.action === 'exit'
+                                    ? 'Registrar salida'
+                                    : 'Registrar entrada'
+                                }
+                                onPress={() => void onConfirm()}
+                                loading={busy}
+                              />
+                              <Button
+                                label="Denegar"
+                                variant="danger"
+                                onPress={() => void onReject()}
+                                loading={busy}
+                              />
+                            </Row>
+                          </>
+                        ) : null}
 
-                      {decision ? (
-                        <Text style={ui.body}>
-                          {decision.status === 'confirmed'
-                            ? 'Acceso confirmado. La bitácora quedó actualizada.'
-                            : 'Acceso rechazado. La bitácora quedó actualizada.'}
-                        </Text>
-                      ) : null}
-                    </Card>
-                  ) : null}
-                </ScrollView>
-              </View>
+                        {decision ? (
+                          <Text style={ui.body}>
+                            {decision.status === 'confirmed'
+                              ? 'Acceso confirmado. La bitácora quedó actualizada.'
+                              : 'Acceso rechazado. La bitácora quedó actualizada.'}
+                          </Text>
+                        ) : null}
+                      </Card>
+                    ) : null}
+                  </ScrollView>
+                </View>
+              </KeyboardAvoidingView>
             </View>
           </Modal>
 
@@ -772,6 +800,10 @@ const styles = StyleSheet.create({
     // su marco visible, sin que el borde inferior quede fuera de pantalla.
     maxHeight: '92%',
     overflow: 'hidden',
+  },
+  modalKeyboard: {
+    flex: 1,
+    justifyContent: 'center',
   },
   modalScroll: {
     flexShrink: 1,
