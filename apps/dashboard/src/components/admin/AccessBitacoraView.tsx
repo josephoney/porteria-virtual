@@ -937,7 +937,7 @@ export function AccessBitacoraView({
           }
         >
           <Table className="w-full table-fixed text-xs [&_td]:px-2.5 [&_td]:py-2.5 [&_td]:align-middle [&_th]:px-2.5">
-            <TableHeader className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:whitespace-nowrap [&_th]:bg-card [&_th]:text-[13px] [&_th]:font-semibold">
+            <TableHeader className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:whitespace-nowrap [&_th]:text-[13px] [&_th]:font-semibold">
               <TableRow>
                 <TableHead className="w-[7%]">Fecha</TableHead>
                 <TableHead className="w-[5.5%]">Hora</TableHead>

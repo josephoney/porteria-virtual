@@ -456,14 +456,14 @@ export function MyOrganizationPage() {
         ) : (
           <div className="mb-4 overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="text-xs uppercase tracking-wider text-muted-foreground">
+              <thead className="bg-muted text-xs uppercase tracking-wider text-muted-foreground">
                 <tr>
-                  <th className="pb-2 text-left font-medium">Desde</th>
-                  <th className="pb-2 text-left font-medium">Hasta</th>
-                  <th className="pb-2 text-left font-medium">Motivo</th>
-                  <th className="pb-2 text-left font-medium">Vence</th>
-                  <th className="pb-2 text-left font-medium">Estado</th>
-                  <th className="pb-2 text-right font-medium" />
+                  <th className="pb-2 text-left font-semibold">Desde</th>
+                  <th className="pb-2 text-left font-semibold">Hasta</th>
+                  <th className="pb-2 text-left font-semibold">Motivo</th>
+                  <th className="pb-2 text-left font-semibold">Vence</th>
+                  <th className="pb-2 text-left font-semibold">Estado</th>
+                  <th className="pb-2 text-right font-semibold" />
                 </tr>
               </thead>
               <tbody>
@@ -602,14 +602,14 @@ export function MyOrganizationPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="text-xs uppercase tracking-wider text-muted-foreground">
+              <thead className="bg-muted text-xs uppercase tracking-wider text-muted-foreground">
                 <tr>
-                  <th className="pb-2 text-left font-medium">Fecha</th>
-                  <th className="pb-2 text-right font-medium">Días</th>
-                  <th className="pb-2 text-left font-medium">Modo</th>
-                  <th className="pb-2 text-right font-medium">Pases</th>
-                  <th className="pb-2 text-right font-medium">Escaneos</th>
-                  <th className="pb-2 text-right font-medium">Bitácora</th>
+                  <th className="pb-2 text-left font-semibold">Fecha</th>
+                  <th className="pb-2 text-right font-semibold">Días</th>
+                  <th className="pb-2 text-left font-semibold">Modo</th>
+                  <th className="pb-2 text-right font-semibold">Pases</th>
+                  <th className="pb-2 text-right font-semibold">Escaneos</th>
+                  <th className="pb-2 text-right font-semibold">Bitácora</th>
                 </tr>
               </thead>
               <tbody>

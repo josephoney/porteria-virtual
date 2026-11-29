@@ -767,7 +767,7 @@ export function GuardPanel() {
           ) : (
             <div className="max-h-[55vh] overflow-auto panel">
               <Table>
-                <TableHeader className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-card">
+                <TableHeader className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10">
                   <TableRow>
                     <TableHead>Inicio</TableHead>
                     <TableHead>Fin</TableHead>
