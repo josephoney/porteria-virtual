@@ -404,7 +404,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'flex-start',
     padding: spacing.lg,
-    paddingTop: 140,
+    paddingTop: 200,
     backgroundColor: 'rgba(0,0,0,0.85)',
   },
   manualBox: {
