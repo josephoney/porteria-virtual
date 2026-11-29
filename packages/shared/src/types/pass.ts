@@ -74,6 +74,9 @@ export interface AccessPass {
   timeTo: string | null;
   status: PassStatus;
   presenceState: PresenceState;
+  /** Denegación de entrada: el QR queda pausado hasta que el residente lo reactive. */
+  qrPausedAt: Date | null;
+  qrPausedReason?: string | null;
   linkExpiresAt: Date;
   pinEnabled: boolean;
   boundAt: Date | null;

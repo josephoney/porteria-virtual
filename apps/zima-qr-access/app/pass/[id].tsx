@@ -87,12 +87,13 @@ export default function PassDetailScreen() {
   );
 
   const isActive = pass?.status === 'active';
+  const paused = Boolean(pass?.qrPausedAt);
   // Vencimiento medido con el reloj del dispositivo: el TTL llega como
   // duración, así el desfase entre celular y servidor no altera el conteo.
   const qrDeadlineRef = useRef(0);
 
   const loadQr = useCallback(async () => {
-    if (!passId || !isActive) return;
+    if (!passId || !isActive || paused) return;
     try {
       const next = await request<PassQrResponse>(`/api/passes/${passId}/qr`);
       qrDeadlineRef.current = Date.now() + next.expiresInSeconds * 1000;
@@ -106,10 +107,10 @@ export default function PassDetailScreen() {
       }
       setQrError(errorMessage(loadError));
     }
-  }, [request, passId, isActive, loadPass]);
+  }, [request, passId, isActive, paused, loadPass]);
 
   useEffect(() => {
-    if (!isActive) {
+    if (!isActive || paused) {
       setQr(null);
       return;
     }
@@ -119,7 +120,7 @@ export default function PassDetailScreen() {
       void loadPass();
     }, 20_000);
     return () => clearInterval(timer);
-  }, [isActive, loadQr, loadPass]);
+  }, [isActive, paused, loadQr, loadPass]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -132,6 +133,19 @@ export default function PassDetailScreen() {
     }, 1_000);
     return () => clearInterval(timer);
   }, [loadQr]);
+
+  const reactivate = useCallback(async () => {
+    if (!passId) return;
+    setActing(true);
+    try {
+      await request(`/api/passes/${passId}/resume`, { method: 'POST' });
+      await loadPass();
+    } catch (reactivateError) {
+      Alert.alert('No se pudo reactivar el QR', errorMessage(reactivateError));
+    } finally {
+      setActing(false);
+    }
+  }, [request, passId, loadPass]);
 
   if (!session) {
     return <Redirect href="/" />;
@@ -327,7 +341,19 @@ export default function PassDetailScreen() {
         </View>
       </View>
 
-      {isActive ? (
+      {paused ? (
+        <Card>
+          <Text style={ui.sectionTitle}>QR pausado</Text>
+          <Text style={ui.muted}>
+            El guardia denegó el ingreso. Reactívalo para permitir un nuevo intento.
+          </Text>
+          <Button
+            label="Reactivar QR"
+            onPress={() => void reactivate()}
+            loading={acting}
+          />
+        </Card>
+      ) : isActive ? (
         <Card>
           {qr ? (
             <>
