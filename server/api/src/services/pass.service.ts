@@ -877,6 +877,16 @@ export async function resumePassQr(
 
   await enqueuePassEvent(requester, 'pass.qr_resumed', owned.data.communityId, { passId });
 
+  // El residente puede haber reactivado desde la app: el dashboard abierto en
+  // otra pestaña debe dejar de mostrar el pase en pausa sin recargar.
+  if (owned.data.createdByPersonId) {
+    publishPassEvent({
+      personId: owned.data.createdByPersonId,
+      passId,
+      status: owned.data.status,
+    });
+  }
+
   return { ok: true, data: { id: passId, resumed: true } };
 }
 
