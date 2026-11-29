@@ -49,7 +49,12 @@ export function EvidenceCapture({
     setState('saving');
     setMessage('');
     try {
-      const picture = await cameraRef.current?.takePictureAsync({ quality: 0.35, base64: true });
+      const picture = await cameraRef.current?.takePictureAsync({
+        quality: 0.35,
+        base64: true,
+        // `mute` solo aplica a video; el obturador se controla por opción.
+        shutterSound: !muted,
+      });
       if (!picture?.base64) throw new Error('no_photo');
       await uploadScanPhoto(token, scanId, kind, picture.base64);
       setState('done');
@@ -99,7 +104,6 @@ export function EvidenceCapture({
               style={styles.camera}
               facing="back"
               flash={flash ? 'on' : 'off'}
-              mute={muted}
             />
             <View style={styles.controls}>
               <Pressable
