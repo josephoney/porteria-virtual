@@ -91,6 +91,8 @@ export default function GuardScanScreen() {
   const [mode, setMode] = useState<'idle' | 'change'>('idle');
   const [pickedAccessPointId, setPickedAccessPointId] = useState<string | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
+  // Cambiar este contador cierra la cámara y la hoja de cédula del otro flujo.
+  const [identityCloseKey, setIdentityCloseKey] = useState(0);
   const [scanResult, setScanResult] = useState<ScanPassResponse | null>(null);
   const [decision, setDecision] = useState<ScanDecisionResponse | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
@@ -267,6 +269,7 @@ export default function GuardScanScreen() {
    * that is not scanning should not have the camera running.
    */
   const openCamera = async () => {
+    setIdentityCloseKey((key) => key + 1);
     setScanned(false);
     setScanError(null);
     if (!permission?.granted) {
@@ -511,7 +514,12 @@ export default function GuardScanScreen() {
                 disabled={busy}
               />
             )}
-            <IdentityCheck request={request} onConfirmed={() => void refresh()} />
+            <IdentityCheck
+              request={request}
+              onConfirmed={() => void refresh()}
+              closeSignal={identityCloseKey}
+              onOpen={() => setCameraOpen(false)}
+            />
           </Card>
 
           {flash ? (
@@ -784,7 +792,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
   },
   modalBackdrop: {
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: 'rgba(0,0,0,0.7)',
     flex: 1,
     justifyContent: 'center',
     padding: spacing.lg,

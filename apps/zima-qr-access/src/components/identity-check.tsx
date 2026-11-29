@@ -48,9 +48,15 @@ const ENTRY_ERRORS: Record<string, string> = {
 export function IdentityCheck({
   request,
   onConfirmed,
+  closeSignal,
+  onOpen,
 }: {
   request: RequestFn;
   onConfirmed: () => void;
+  /** Al cambiar, cierra la cámara y la hoja de cédula (otro flujo tomó el foco). */
+  closeSignal?: number;
+  /** Avisa que este flujo se abrió, para cerrar el escáner de QR. */
+  onOpen?: () => void;
 }) {
   const [cameraOpen, setCameraOpen] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
@@ -69,6 +75,14 @@ export function IdentityCheck({
     const timer = setTimeout(() => setPopup(''), 4000);
     return () => clearTimeout(timer);
   }, [popup]);
+
+  // Escanear QR y verificar por cédula son excluyentes: si el otro flujo se
+  // abre, este se cierra.
+  useEffect(() => {
+    if (closeSignal === undefined) return;
+    setCameraOpen(false);
+    setManualOpen(false);
+  }, [closeSignal]);
 
   function reset() {
     setCandidates(null);
@@ -177,7 +191,10 @@ export function IdentityCheck({
         variant="secondary"
         onPress={() => {
           reset();
-          setCameraOpen((open) => !open);
+          setManualOpen(false);
+          const next = !cameraOpen;
+          setCameraOpen(next);
+          if (next) onOpen?.();
         }}
         disabled={searching}
       />
@@ -244,7 +261,9 @@ export function IdentityCheck({
           variant="ghost"
           onPress={() => {
             reset();
+            setCameraOpen(false);
             setManualOpen(true);
+            onOpen?.();
           }}
           disabled={searching}
         />
@@ -366,7 +385,7 @@ export function IdentityCheck({
         <Pressable style={styles.popupBackdrop} onPress={() => setPopup('')}>
           <View style={styles.popupCard}>
             <Text style={styles.popupTitle}>Sin autorizaciones</Text>
-            <Text style={ui.body}>{popup}</Text>
+            <Text style={ui.error}>{popup}</Text>
             <Text style={ui.muted}>Puedes escanear el QR o intentar con otra cédula.</Text>
           </View>
         </Pressable>
@@ -391,7 +410,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     padding: spacing.lg,
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    backgroundColor: 'rgba(0,0,0,0.7)',
   },
   manualBox: {
     gap: spacing.sm,
@@ -412,7 +431,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   popupBackdrop: {
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: 'rgba(0,0,0,0.7)',
     flex: 1,
     justifyContent: 'center',
     padding: spacing.lg,
@@ -426,7 +445,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   popupTitle: {
-    color: colors.text,
+    color: colors.danger,
     fontSize: typography.heading,
     fontWeight: '700',
   },
@@ -439,7 +458,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   modalBackdrop: {
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: 'rgba(0,0,0,0.7)',
     flex: 1,
     justifyContent: 'center',
     padding: spacing.lg,
