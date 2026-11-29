@@ -281,22 +281,23 @@ export function ResidentAuthorizationsPage() {
     [stopQrTimer],
   );
 
-  const resumeQr = useCallback(async () => {
-    if (!qrPass) return;
+  const resumePass = useCallback(async (pass: ResidentPass) => {
     setResuming(true);
     try {
-      await post(`/api/passes/${qrPass.id}/resume`);
+      await post(`/api/passes/${pass.id}/resume`);
       setPasses((current) =>
-        current.map((pass) => (pass.id === qrPass.id ? { ...pass, qrPausedAt: null } : pass)),
+        current.map((item) => (item.id === pass.id ? { ...item, qrPausedAt: null } : item)),
       );
-      setQrPass({ ...qrPass, qrPausedAt: null });
+      setQrPass((current) =>
+        current && current.id === pass.id ? { ...current, qrPausedAt: null } : current,
+      );
       setNotice('QR reactivado. Ya se puede volver a escanear.');
     } catch {
       setQrError('No se pudo reactivar el QR. Intenta de nuevo.');
     } finally {
       setResuming(false);
     }
-  }, [qrPass]);
+  }, []);
   useEffect(() => {
     if (!qrPass) {
       stopQrTimer();
@@ -870,11 +871,24 @@ export function ResidentAuthorizationsPage() {
                                 size="icon-xs"
                                 title="Ver QR"
                                 aria-label={`Ver QR de ${name}`}
-                                disabled={!isActive}
+                                disabled={!isActive && state !== 'paused'}
                                 onClick={() => setQrPass(pass)}
                               >
                                 <RiQrCodeLine />
                               </Button>
+                              {state === 'paused' ? (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon-xs"
+                                  title="Reactivar QR"
+                                  aria-label={`Reactivar QR de ${name}`}
+                                  disabled={resuming}
+                                  onClick={() => void resumePass(pass)}
+                                >
+                                  <RiRefreshLine />
+                                </Button>
+                              ) : null}
                               <Button
                                 type="button"
                                 variant="ghost"
@@ -1024,7 +1038,7 @@ export function ResidentAuthorizationsPage() {
                 <Button
                   type="button"
                   className="w-full"
-                  onClick={() => void resumeQr()}
+                  onClick={() => { if (qrPass) void resumePass(qrPass); }}
                   disabled={resuming}
                 >
                   {resuming ? 'Reactivando…' : 'Reactivar QR'}
