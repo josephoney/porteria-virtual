@@ -5,6 +5,7 @@ import { ApiError, get, post } from '../../lib/apiClient';
 import { useBitacoraStream } from '../../lib/use-bitacora-stream';
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import {
@@ -392,6 +393,7 @@ export function AccessBitacoraView({
   const [alertError, setAlertError] = useState('');
   const [resolvingAlert, setResolvingAlert] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
+  const [detailTab, setDetailTab] = useState('details');
   const [detailLoading, setDetailLoading] = useState(false);
   const [comment, setComment] = useState('');
   const [commenting, setCommenting] = useState(false);
@@ -650,6 +652,7 @@ export function AccessBitacoraView({
   }
 
   async function openDetail(entry: BitacoraEntryRow) {
+    setDetailTab('details');
     setDetailOpen(true);
     setDetailLoading(true);
     setSelected(null);
@@ -1067,135 +1070,216 @@ export function AccessBitacoraView({
       </div>
 
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="flex max-h-[85vh] flex-col gap-4 overflow-hidden sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>Detalle del movimiento</DialogTitle>
             <DialogDescription>
-              La entrada original no se puede editar. Puedes agregar un comentario.
+              La entrada original no se puede editar. Las novedades y los comentarios viven en su
+              propia pestaña.
             </DialogDescription>
           </DialogHeader>
           {detailLoading || !selected ? (
             <Skeleton className="h-40 w-full" />
           ) : (
-            <div className="space-y-4">
-              <DetailGrid>
-                <DetailField label="Resultado" value={<ResultBadge result={selected.result} />} />
-                <DetailField label="Comunidad" value={selected.communityName ?? '—'} />
-                <DetailField label="Acceso" value={selected.accessPointName} />
-                <DetailField label="Tipo" value={typeLabels[selected.type] ?? selected.type} />
-                <DetailField label="Guardia" value={selected.guardName ?? '—'} />
-                <DetailField label="Autorizó" value={selected.authorizedByName ?? '—'} />
-                <DetailField
-                  label="Unidad del autorizador"
-                  value={selected.authorizedByUnitPath ?? '—'}
-                />
-                <DetailField
-                  label="Documento del autorizador"
-                  value={selected.authorizedByDocument ?? '—'}
-                />
-                <DetailField
-                  label="Teléfono del autorizador"
-                  value={selected.authorizedByPhone ?? '—'}
-                />
-                <DetailField label="Fecha" value={formatDate(selected.createdAt)} />
-                <DetailField label="Origen" value={selected.source} />
-                <DetailField label="Turno" value={selected.shiftId ?? '—'} />
-                <DetailField
-                  label="Destino"
-                  value={selectedDetailDestination ?? selected.destinationPath ?? '—'}
-                />
-                <DetailField label="Visitante" value={selectedVisitorName ?? '—'} />
-                <DetailField label="Documento" value={selectedVisitorDocument ?? '—'} />
-                <DetailField label="Vehículo" value={selectedVehicle ?? '—'} />
-                <DetailField label="Consentimiento" value={selectedConsentDetail} />
-                <DetailField label="Acción" value={selectedActionLabel ?? '—'} />
-                <DetailField label="Motivo" value={selectedReasonLabel ?? '—'} />
-                <DetailField label="Regla" value={selectedRule ?? '—'} span="full" />
-              </DetailGrid>
-              <ScanEvidence scanId={selected.passScanId} />
-              <p className="rounded-3xl bg-muted/50 px-4 py-3 text-sm">{selected.summary}</p>
-              {selected.alertId ? (
-                <section className="space-y-2 rounded-3xl border border-warning/40 bg-warning/10 px-4 py-3">
-                  <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    Salida pendiente
-                  </h3>
-                  <p className="text-sm">
-                    La alerta sigue abierta porque el visitante nunca registró su salida. Cerrarla
-                    no registra una salida: deja constancia de quién la cerró y por qué.
+            <div className="flex min-h-0 flex-1 flex-col gap-4">
+              <section className="flex flex-wrap items-start justify-between gap-3 rounded-3xl border border-border bg-muted/30 px-4 py-3">
+                <div className="min-w-0 space-y-1">
+                  <p className="truncate text-base font-semibold">
+                    {selectedVisitorName ?? 'Visitante sin registrar'}
                   </p>
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <Input
-                      aria-label="Motivo de cierre"
-                      value={alertNote}
-                      onChange={(event) => setAlertNote(event.target.value)}
-                      placeholder="Ej.: el guardia confirmó la salida por radio"
-                    />
-                    <Button
-                      type="button"
-                      onClick={resolveMissingExit}
-                      disabled={resolvingAlert || alertNote.trim().length < 5}
-                    >
-                      {resolvingAlert ? 'Cerrando…' : 'Marcar salida resuelta'}
-                    </Button>
+                  <p className="text-xs text-muted-foreground">
+                    {formatDate(selected.createdAt)} · {selected.accessPointName}
+                    {selected.communityName ? ` · ${selected.communityName}` : ''}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-1">
+                  {actionBadge(selected.type) ? (
+                    <Badge variant={actionBadge(selected.type)!.variant}>
+                      {actionBadge(selected.type)!.label}
+                    </Badge>
+                  ) : null}
+                  <ResultBadge result={selected.result} />
+                  {selected.missingExitAlert ? (
+                    <Badge variant="destructive">Sin salida</Badge>
+                  ) : null}
+                </div>
+              </section>
+
+              <Tabs value={detailTab} onValueChange={setDetailTab} className="min-h-0 flex-1">
+                <TabsList className="w-full justify-start overflow-x-auto">
+                  <TabsTrigger value="details">Detalles</TabsTrigger>
+                  <TabsTrigger value="notes">
+                    Novedades y comentarios ({selected.newsCount + selected.commentCount})
+                  </TabsTrigger>
+                  <TabsTrigger value="evidence">Evidencia ({selected.photoCount})</TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="details" className="mt-3 min-h-0 space-y-4 overflow-y-auto pr-1">
+                  {selected.alertId ? (
+                    <section className="space-y-2 rounded-3xl border border-warning/40 bg-warning/10 px-4 py-3">
+                      <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                        Salida pendiente
+                      </h3>
+                      <p className="text-sm">
+                        La alerta sigue abierta porque el visitante nunca registró su salida.
+                        Cerrarla no registra una salida: deja constancia de quién la cerró y por
+                        qué.
+                      </p>
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <Input
+                          aria-label="Motivo de cierre"
+                          value={alertNote}
+                          onChange={(event) => setAlertNote(event.target.value)}
+                          placeholder="Ej.: el guardia confirmó la salida por radio"
+                        />
+                        <Button
+                          type="button"
+                          onClick={resolveMissingExit}
+                          disabled={resolvingAlert || alertNote.trim().length < 5}
+                        >
+                          {resolvingAlert ? 'Cerrando…' : 'Marcar salida resuelta'}
+                        </Button>
+                      </div>
+                      {alertError && (
+                        <p role="alert" className="text-sm text-destructive">
+                          {alertError}
+                        </p>
+                      )}
+                    </section>
+                  ) : null}
+
+                  <section className="space-y-2">
+                    <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Acceso
+                    </h3>
+                    <DetailGrid>
+                      <DetailField label="Comunidad" value={selected.communityName ?? '—'} />
+                      <DetailField label="Acceso" value={selected.accessPointName} />
+                      <DetailField label="Fecha" value={formatDate(selected.createdAt)} />
+                      <DetailField label="Origen" value={selected.source} />
+                      <DetailField label="Turno" value={selected.shiftId ?? '—'} />
+                      <DetailField
+                        label="Tipo"
+                        value={typeLabels[selected.type] ?? selected.type}
+                      />
+                    </DetailGrid>
+                  </section>
+
+                  <section className="space-y-2">
+                    <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Autorizador
+                    </h3>
+                    <DetailGrid>
+                      <DetailField label="Nombre" value={selected.authorizedByName ?? '—'} />
+                      <DetailField
+                        label="Unidad"
+                        value={selected.authorizedByUnitPath ?? '—'}
+                      />
+                      <DetailField
+                        label="Documento"
+                        value={selected.authorizedByDocument ?? '—'}
+                      />
+                      <DetailField label="Teléfono" value={selected.authorizedByPhone ?? '—'} />
+                    </DetailGrid>
+                  </section>
+
+                  <section className="space-y-2">
+                    <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Visitante
+                    </h3>
+                    <DetailGrid>
+                      <DetailField label="Nombre" value={selectedVisitorName ?? '—'} />
+                      <DetailField label="Documento" value={selectedVisitorDocument ?? '—'} />
+                      <DetailField label="Vehículo" value={selectedVehicle ?? '—'} />
+                      <DetailField label="Consentimiento" value={selectedConsentDetail} />
+                    </DetailGrid>
+                  </section>
+
+                  <section className="space-y-2">
+                    <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Reglas y resultado
+                    </h3>
+                    <DetailGrid>
+                      <DetailField label="Guardia" value={selected.guardName ?? '—'} />
+                      <DetailField
+                        label="Destino"
+                        value={selectedDetailDestination ?? selected.destinationPath ?? '—'}
+                      />
+                      <DetailField label="Acción" value={selectedActionLabel ?? '—'} />
+                      <DetailField label="Motivo" value={selectedReasonLabel ?? '—'} />
+                      <DetailField label="Regla" value={selectedRule ?? '—'} span="full" />
+                    </DetailGrid>
+                  </section>
+
+                  <p className="rounded-3xl bg-muted/50 px-4 py-3 text-sm">{selected.summary}</p>
+
+                  <details className="rounded-3xl border border-border">
+                    <summary className="cursor-pointer px-4 py-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Detalles técnicos
+                    </summary>
+                    <pre className="max-h-56 overflow-auto border-t border-border bg-muted/30 p-4 text-xs">
+                      {technicalJson(selected.details)}
+                    </pre>
+                  </details>
+                </TabsContent>
+
+                <TabsContent value="notes" className="mt-3 min-h-0 space-y-4 overflow-y-auto pr-1">
+                  <section className="space-y-1 rounded-3xl border border-border bg-muted/30 px-4 py-3">
+                    <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Novedad del guardia
+                    </h3>
+                    {selectedGuardNote ? (
+                      <p className="whitespace-pre-wrap text-sm">{selectedGuardNote}</p>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        Sin novedad registrada para este movimiento.
+                      </p>
+                    )}
+                  </section>
+
+                  <div className="space-y-2">
+                    <p className="text-xs font-medium text-muted-foreground">
+                      COMENTARIOS ({selected.comments.length})
+                    </p>
+                    {selected.comments.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">Sin comentarios.</p>
+                    ) : (
+                      selected.comments.map((item) => (
+                        <div key={item.id} className="rounded-3xl border border-border px-4 py-3">
+                          <p className="text-sm">{item.body}</p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {item.authorName ?? 'Sistema'} · {formatDate(item.createdAt)}
+                          </p>
+                        </div>
+                      ))
+                    )}
+                    <div className="flex gap-2">
+                      <Input
+                        value={comment}
+                        onChange={(event) => setComment(event.target.value)}
+                        placeholder="Agregar comentario"
+                      />
+                      <Button
+                        type="button"
+                        onClick={addComment}
+                        disabled={commenting || !comment.trim()}
+                      >
+                        {commenting ? 'Enviando…' : 'Comentar'}
+                      </Button>
+                    </div>
                   </div>
-                  {alertError && (
-                    <p role="alert" className="text-sm text-destructive">
-                      {alertError}
+                </TabsContent>
+
+                <TabsContent value="evidence" className="mt-3 min-h-0 overflow-y-auto pr-1">
+                  {selected.photoCount > 0 ? (
+                    <ScanEvidence scanId={selected.passScanId} showTitle={false} />
+                  ) : (
+                    <p className="rounded-3xl border border-border px-4 py-8 text-center text-sm text-muted-foreground">
+                      Sin evidencia fotográfica para este movimiento.
                     </p>
                   )}
-                </section>
-              ) : null}
-              <section className="space-y-1 rounded-3xl border border-border bg-muted/30 px-4 py-3">
-                <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  Novedad del guardia
-                </h3>
-                {selectedGuardNote ? (
-                  <p className="whitespace-pre-wrap text-sm">{selectedGuardNote}</p>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    Sin novedad registrada para este movimiento.
-                  </p>
-                )}
-              </section>
-              <div className="space-y-2">
-                <p className="text-xs font-medium text-muted-foreground">
-                  COMENTARIOS ({selected.comments.length})
-                </p>
-                {selected.comments.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Sin comentarios.</p>
-                ) : (
-                  selected.comments.map((item) => (
-                    <div key={item.id} className="rounded-3xl border border-border px-4 py-3">
-                      <p className="text-sm">{item.body}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {item.authorName ?? 'Sistema'} · {formatDate(item.createdAt)}
-                      </p>
-                    </div>
-                  ))
-                )}
-                <div className="flex gap-2">
-                  <Input
-                    value={comment}
-                    onChange={(event) => setComment(event.target.value)}
-                    placeholder="Agregar comentario"
-                  />
-                  <Button
-                    type="button"
-                    onClick={addComment}
-                    disabled={commenting || !comment.trim()}
-                  >
-                    {commenting ? 'Enviando…' : 'Comentar'}
-                  </Button>
-                </div>
-              </div>
-              <details className="rounded-3xl border border-border">
-                <summary className="cursor-pointer px-4 py-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  Detalles técnicos
-                </summary>
-                <pre className="max-h-56 overflow-auto border-t border-border bg-muted/30 p-4 text-xs">
-                  {technicalJson(selected.details)}
-                </pre>
-              </details>
+                </TabsContent>
+              </Tabs>
             </div>
           )}
         </DialogContent>

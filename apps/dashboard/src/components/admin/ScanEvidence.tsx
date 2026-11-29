@@ -20,7 +20,14 @@ const KIND_LABEL: Record<ScanPhotoRow['kind'], string> = {
  * Evidencia fotográfica del detalle de la bitácora. Las imágenes se piden con
  * el token de la sesión y se muestran desde un object URL: no hay URL pública.
  */
-export function ScanEvidence({ scanId }: { scanId: string | null }) {
+export function ScanEvidence({
+  scanId,
+  showTitle = true,
+}: {
+  scanId: string | null;
+  /** La pestaña de evidencia ya rotula la sección. */
+  showTitle?: boolean;
+}) {
   const [photos, setPhotos] = useState<LoadedPhoto[]>([]);
   const [open, setOpen] = useState<LoadedPhoto | null>(null);
 
@@ -63,9 +70,11 @@ export function ScanEvidence({ scanId }: { scanId: string | null }) {
 
   return (
     <section className="space-y-2">
-      <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        Evidencia
-      </h3>
+      {showTitle ? (
+        <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          Evidencia
+        </h3>
+      ) : null}
       <div className="flex flex-wrap gap-2">
         {photos.map((photo) => (
           <button
