@@ -246,7 +246,7 @@ function NoteCounters({ entry }: { entry: BitacoraEntryRow }) {
     `${value} ${value === 1 ? singular : plural}`;
 
   return (
-    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+    <div className="flex items-center justify-end gap-2 text-[11px] text-muted-foreground">
       <span
         className="inline-flex items-center gap-1"
         title={label(entry.commentCount, 'comentario', 'comentarios')}
@@ -919,21 +919,20 @@ export function AccessBitacoraView({
         </div>
       ) : (
         <div className="max-h-[55vh] overflow-auto panel">
-          <Table className="w-full table-fixed text-xs [&_td]:px-2 [&_th]:px-2">
+          <Table className="w-full table-fixed text-xs [&_td]:px-3 [&_td]:py-2.5 [&_td]:align-middle [&_th]:px-3">
             <TableHeader className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:whitespace-nowrap [&_th]:bg-card [&_th]:text-[11px]">
               <TableRow>
-                <TableHead className="w-[68px]">Fecha</TableHead>
-                <TableHead className="w-[46px]">Hora</TableHead>
-                <TableHead className="w-[104px]">Resultado</TableHead>
-                <TableHead>Persona</TableHead>
-                <TableHead className="w-[58px]">Vehículo</TableHead>
+                <TableHead className="w-[76px]">Fecha</TableHead>
+                <TableHead className="w-[58px]">Hora</TableHead>
+                <TableHead className="w-[14%]">Persona</TableHead>
+                <TableHead>Vehículo</TableHead>
                 <TableHead>Guardia</TableHead>
                 <TableHead className="w-[15%]">Autorizó</TableHead>
-                <TableHead>Destino</TableHead>
+                <TableHead className="w-[12%]">Destino</TableHead>
                 <TableHead>Acceso</TableHead>
                 {showCommunity && <TableHead>Comunidad</TableHead>}
-                <TableHead>Observación</TableHead>
-                <TableHead className="w-[96px]">Notas</TableHead>
+                <TableHead className="w-[17%]">Observación</TableHead>
+                <TableHead className="w-[100px] text-right">Notas</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -945,14 +944,6 @@ export function AccessBitacoraView({
                 >
                   <TableCell className="whitespace-nowrap">{formatDay(entry.createdAt)}</TableCell>
                   <TableCell className="whitespace-nowrap">{formatTime(entry.createdAt)}</TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    <div className="flex flex-wrap gap-1">
-                      <ResultBadge result={entry.result} />
-                      {entry.missingExitAlert ? (
-                        <Badge variant="destructive">Sin salida</Badge>
-                      ) : null}
-                    </div>
-                  </TableCell>
                   <TableCell className="truncate" title={entryVisitorName(entry) ?? '—'}>
                     {entryVisitorName(entry) ?? '—'}
                   </TableCell>
@@ -985,18 +976,21 @@ export function AccessBitacoraView({
                     </TableCell>
                   )}
                   <TableCell>
-                    <div className="flex flex-col items-start gap-1">
+                    <div className="flex flex-wrap items-center gap-1">
                       {actionBadge(entry.type) ? (
                         <Badge variant={actionBadge(entry.type)!.variant}>
                           {actionBadge(entry.type)!.label}
                         </Badge>
                       ) : null}
-                      <span className="w-full truncate" title={entry.summary}>
-                        {entry.summary}
-                      </span>
+                      {entry.missingExitAlert ? (
+                        <Badge variant="destructive">Sin salida</Badge>
+                      ) : null}
                     </div>
+                    <p className="mt-1 truncate text-[11px] text-muted-foreground" title={entry.summary}>
+                      {entry.summary}
+                    </p>
                   </TableCell>
-                  <TableCell className="whitespace-nowrap">
+                  <TableCell className="text-right">
                     <NoteCounters entry={entry} />
                   </TableCell>
                 </TableRow>
