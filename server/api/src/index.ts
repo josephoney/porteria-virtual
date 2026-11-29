@@ -239,6 +239,9 @@ export async function buildApp() {
   const { accessRoutes } = await import('./routes/access.routes.js');
   await app.register(accessRoutes, { prefix: '/api/access' });
 
+  const { scanPhotoRoutes } = await import('./routes/scan-photos.routes.js');
+  await app.register(scanPhotoRoutes);
+
   const { accessPointRoutes } = await import('./routes/access-point.routes.js');
   await app.register(accessPointRoutes, { prefix: '/api/communities' });
 

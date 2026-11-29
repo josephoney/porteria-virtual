@@ -1,6 +1,7 @@
 export { people, personStatusEnum } from './people';
 export { accounts } from './accounts';
 export { assets, assetKindEnum } from './assets';
+export { scanPhotos, scanPhotoKindEnum } from './scan-photos';
 export { organizations } from './organizations';
 export { communities, communityStatusEnum, communityTypeEnum } from './communities';
 export { buildings } from './buildings';

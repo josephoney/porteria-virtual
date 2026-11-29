@@ -287,3 +287,12 @@ export async function upload<T>(path: string, formData: FormData): Promise<ApiRe
   const data = await res.json();
   return { data, status: res.status };
 }
+/** Miniatura autenticada de la evidencia de un escaneo. */
+export async function scanPhotoObjectUrl(id: string): Promise<string | null> {
+  const token = getToken();
+  const response = await fetch(`${CONFIG.API_URL}/api/scan-photos/${id}/content`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!response.ok) return null;
+  return URL.createObjectURL(await response.blob());
+}

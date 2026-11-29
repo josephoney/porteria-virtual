@@ -1,4 +1,6 @@
 import { anonymizeAllOrganizations } from '../services/retention.service.js';
+import { purgeScanPhotos } from '../services/scan-photo.service.js';
+import config from '../config.js';
 
 /** Data retention is a daily job; an hour of drift does not matter. */
 const INTERVAL_MS =
@@ -37,6 +39,19 @@ export async function sweepRetention() {
       `${totals.scans} scan(s), ${totals.entries} bitacora entry(ies), ` +
       `${totals.preserved} row(s) kept by an active hold`,
   );
+
+  // La evidencia fotográfica tiene su propio interruptor: el barrido de datos
+  // puede seguir simulando mientras las fotos ya se purgan (o al contrario).
+  if (config.photos.retentionEnabled) {
+    try {
+      const purged = await purgeScanPhotos(config.photos.retentionDays);
+      console.log(
+        `[retention] ${purged} scan photo(s) older than ${config.photos.retentionDays} day(s) purged`,
+      );
+    } catch (error) {
+      console.error('[retention] scan photo purge failed', error);
+    }
+  }
 }
 
 let timer: NodeJS.Timeout | null = null;

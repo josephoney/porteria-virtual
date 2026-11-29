@@ -19,6 +19,7 @@ import { Skeleton } from '../ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { DetailField, DetailGrid } from '../ui/detail-field';
 import { accessReasonLabels } from '../../lib/access-reasons';
+import { ScanEvidence } from './ScanEvidence';
 
 interface CommunityOption {
   id: string;
@@ -1001,6 +1002,7 @@ export function AccessBitacoraView({
                 <DetailField label="Motivo" value={selectedReasonLabel ?? '—'} />
                 <DetailField label="Regla" value={selectedRule ?? '—'} span="full" />
               </DetailGrid>
+              <ScanEvidence scanId={selected.passScanId} />
               <p className="rounded-3xl bg-muted/50 px-4 py-3 text-sm">{selected.summary}</p>
               {selected.alertId ? (
                 <section className="space-y-2 rounded-3xl border border-warning/40 bg-warning/10 px-4 py-3">

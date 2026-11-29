@@ -37,6 +37,7 @@ import {
   Screen,
   ui,
 } from '@/components/ui';
+import { EvidenceCapture } from '@/components/evidence-capture';
 import { IdentityCheck } from '@/components/identity-check';
 import { DetailRow, DetailTable } from '@/components/detail-table';
 import { ZimaLogo } from '@/components/zima-logo';
@@ -584,6 +585,24 @@ export default function GuardScanScreen() {
                           ))}
                         </View>
                       ) : null}
+                      {scanResult.authorized && scanResult.scanId && !decision ? (
+                        <View style={styles.evidenceRow}>
+                          <EvidenceCapture
+                            token={session?.accessToken ?? ''}
+                            scanId={scanResult.scanId}
+                            kind="person"
+                            label="Foto de la persona"
+                          />
+                          {scanResult.vehiclePlate ? (
+                            <EvidenceCapture
+                              token={session?.accessToken ?? ''}
+                              scanId={scanResult.scanId}
+                              kind="vehicle"
+                              label="Foto del vehículo"
+                            />
+                          ) : null}
+                        </View>
+                      ) : null}
                       {scanResult.reason ? (
                         <Text style={ui.error}>{reasonText(scanResult.reason)}</Text>
                       ) : null}
@@ -773,6 +792,11 @@ const styles = StyleSheet.create({
     color: colors.success,
     fontSize: 16,
     fontWeight: '600',
+  },
+  evidenceRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
   },
   companions: {
     gap: 2,

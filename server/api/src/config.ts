@@ -88,6 +88,11 @@ const config = {
   guardShifts: {
     maxHours: parseInt(process.env.GUARD_SHIFT_MAX_HOURS || '16', 10),
   },
+  photos: {
+    maxBytes: parseInt(process.env.PHOTO_MAX_BYTES || '1048576', 10),
+    retentionDays: parseInt(process.env.PHOTO_RETENTION_DAYS || '30', 10),
+    retentionEnabled: process.env.PHOTO_RETENTION_ENABLED !== 'false',
+  },
   outbox: {
     workerEnabled: process.env.OUTBOX_WORKER_ENABLED !== 'false',
     batchSize: parseInt(process.env.OUTBOX_BATCH_SIZE || '50', 10),

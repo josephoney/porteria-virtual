@@ -55,6 +55,11 @@ export const communities = pgTable('communities', {
    * feature off everywhere without touching what each community decided.
    */
   dynamicQrEnabled: boolean('dynamic_qr_enabled').notNull().default(true),
+  /**
+   * Evidencia fotográfica de los ingresos: apagada, sugerida u obligatoria.
+   * En equired la app recomienda capturar, pero el ingreso nunca se bloquea.
+   */
+  evidenceMode: varchar('evidence_mode', { length: 20 }).notNull().default('suggested'),
   status: communityStatusEnum('status').notNull().default('active'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
