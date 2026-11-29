@@ -28,4 +28,4 @@
 
 - [x] 5.1 Unitarias de validación y corte de retención.
 - [x] 5.2 Integración: subida, autorización, reemplazo, entrega y purga.
-- [ ] 5.3 Manual en dispositivo.
+- [x] 5.3 Manual en dispositivo.

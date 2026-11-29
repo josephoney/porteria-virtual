@@ -122,6 +122,7 @@ actions on one screen.
 - **WHEN** el guardia abre la cámara de evidencia
 - **THEN** puede alternar el flash y el modo silencio
 - **THEN** la captura usa la configuración elegida
+- **THEN** la preferencia se conserva para las capturas siguientes y al reabrir la app
 
 #### Scenario: Sin desplazamiento
 

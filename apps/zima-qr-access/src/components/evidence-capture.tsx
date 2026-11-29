@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { uploadScanPhoto } from '@/api/access';
+import { loadCameraPrefs, saveCameraPrefs } from '@/lib/camera-prefs';
 import { Button, ui } from '@/components/ui';
 import { colors, radius, spacing, typography } from '@/theme';
 
@@ -34,6 +35,12 @@ export function EvidenceCapture({
   const cameraRef = useRef<CameraView>(null);
 
   async function openCamera() {
+    // El último ajuste manda: se relee al abrir para que las dos cámaras del
+    // escaneo compartan flash y sonido.
+    const prefs = await loadCameraPrefs();
+    setFlash(prefs.flash);
+    setMuted(prefs.muted);
+
     if (!permission?.granted) {
       const next = await requestPermission();
       if (!next.granted) {
@@ -43,6 +50,20 @@ export function EvidenceCapture({
       }
     }
     setOpen(true);
+  }
+
+  function toggleFlash() {
+    setFlash((value) => {
+      void saveCameraPrefs({ flash: !value, muted });
+      return !value;
+    });
+  }
+
+  function toggleMuted() {
+    setMuted((value) => {
+      void saveCameraPrefs({ flash, muted: !value });
+      return !value;
+    });
   }
 
   async function capture() {
@@ -109,7 +130,7 @@ export function EvidenceCapture({
               <Pressable
                 accessibilityRole="switch"
                 accessibilityState={{ checked: flash }}
-                onPress={() => setFlash((value) => !value)}
+                onPress={toggleFlash}
                 style={[styles.control, flash && styles.controlOn]}
               >
                 <Text style={styles.controlText}>Flash {flash ? 'on' : 'off'}</Text>
@@ -117,7 +138,7 @@ export function EvidenceCapture({
               <Pressable
                 accessibilityRole="switch"
                 accessibilityState={{ checked: muted }}
-                onPress={() => setMuted((value) => !value)}
+                onPress={toggleMuted}
                 style={[styles.control, muted && styles.controlOn]}
               >
                 <Text style={styles.controlText}>Sonido {muted ? 'off' : 'on'}</Text>
