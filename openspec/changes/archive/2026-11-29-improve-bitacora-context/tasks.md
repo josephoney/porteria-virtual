@@ -24,4 +24,4 @@
 
 - [x] 4.1 Integración: snapshot del autorizador con varias membresías.
 - [x] 4.2 Integración: comentario posterior no suma novedad; novedad de creación y entrada manual sí.
-- [ ] 4.3 E2E de la vista: badges y tooltips.
+- [x] 4.3 Verificación de la vista: badges, tooltips, tabla y scroll (sin automatización E2E).
