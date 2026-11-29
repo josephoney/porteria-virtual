@@ -9,15 +9,17 @@ rejilla y las fotos, y en pantallas pequeñas el contenido queda muy apretado.
 
 ## What Changes
 
-- El diálogo se ensancha y se organiza en **pestañas**: Detalles, Novedades y
-  comentarios, Evidencia.
+- El diálogo se ensancha y se organiza en **dos pestañas**: Detalle y Novedades y
+  comentarios.
 - **Cabecera de resumen** fija: visitante, badges de acción y resultado, fecha y
   acceso, para identificar el movimiento sin abrir nada.
-- La pestaña de **Detalles** agrupa los campos por bloques (acceso, autorizador,
-  visitante, reglas) en vez de una lista plana.
-- **Novedades y comentarios** viven juntos y se alcanzan con un clic, sin pasar por
-  las fotos.
-- La **Evidencia** queda en su propia pestaña, con la galería y el visor.
+- Los campos se muestran en una línea (`Campo: valor`) manteniendo la rejilla de
+  dos columnas.
+- La pestaña de **Detalle** agrupa los campos por bloques (acceso, autorizador,
+  visitante, reglas) y al final incluye la **Evidencia** antes de los detalles
+  técnicos.
+- **Novedades y comentarios** viven juntos en su pestaña, sin pasar por la rejilla
+  ni por las fotos.
 - En móvil las pestañas se apilan y la cabecera se mantiene visible.
 
 ## Impact

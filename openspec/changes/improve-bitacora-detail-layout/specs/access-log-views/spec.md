@@ -3,8 +3,8 @@
 ### Requirement: Bitácora detail dialog
 
 The dashboard SHALL present a movement's detail in a dialog organized by tabs, so
-that notes, comments and evidence are reachable without scrolling through the
-other sections.
+that notes and comments are reachable without scrolling through the data grid, and
+SHALL show the evidence inside the detail tab before the technical details.
 
 #### Scenario: Resumen del movimiento
 
@@ -16,9 +16,15 @@ other sections.
 #### Scenario: Pestañas
 
 - **WHEN** el diálogo está abierto
-- **THEN** ofrece las pestañas Detalles, Novedades y comentarios y Evidencia
-- **THEN** Detalles es la pestaña inicial
-- **THEN** las pestañas de novedades y evidencia muestran su contador
+- **THEN** ofrece dos pestañas: Detalle y Novedades y comentarios
+- **THEN** Detalle es la pestaña inicial
+- **THEN** la pestaña de novedades muestra su contador
+
+#### Scenario: Campos en una línea
+
+- **WHEN** el detalle muestra un campo
+- **THEN** la etiqueta y el valor van en la misma línea, con el formato «Campo: valor»
+- **THEN** los valores largos se envuelven sin romper la rejilla de dos columnas
 
 #### Scenario: Novedades y comentarios sin pasar por las fotos
 
@@ -27,17 +33,18 @@ other sections.
   agregar uno
 - **THEN** no tiene que desplazarse por la rejilla de datos ni por la evidencia
 
-#### Scenario: Evidencia separada
+#### Scenario: Evidencia en Detalle
 
-- **WHEN** el usuario abre «Evidencia»
-- **THEN** ve la galería y el visor de fotos del escaneo
+- **WHEN** el usuario revisa la pestaña Detalle
+- **THEN** al final, antes de los detalles técnicos, ve la sección «Evidencia» con
+  la galería y el visor de fotos
 - **WHEN** el movimiento no tiene fotos
-- **THEN** ve un estado vacío y ningún visor
+- **THEN** ve un estado vacío en esa sección
 
 #### Scenario: Salida pendiente visible
 
 - **WHEN** el movimiento tiene una alerta de salida pendiente
-- **THEN** la alerta aparece al inicio de Detalles con su formulario de cierre
+- **THEN** la alerta aparece al inicio de Detalle con su formulario de cierre
 - **THEN** no queda oculta en otra pestaña
 
 #### Scenario: Móvil

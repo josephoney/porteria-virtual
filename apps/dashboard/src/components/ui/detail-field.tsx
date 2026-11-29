@@ -11,18 +11,40 @@ export function DetailField({
   span = 'half',
   className,
   valueClassName,
+  inline = false,
 }: {
   label: string;
   value?: ReactNode;
   span?: 'half' | 'full';
   className?: string;
   valueClassName?: string;
+  /** Etiqueta y valor en la misma línea, en lugar de apilados. */
+  inline?: boolean;
 }) {
   const isEmpty =
     value === null ||
     value === undefined ||
     value === '' ||
     (typeof value === 'string' && value.trim() === '');
+
+  if (inline) {
+    return (
+      <div
+        className={cn(
+          'flex min-w-0 flex-wrap items-baseline gap-x-1',
+          span === 'full' && 'sm:col-span-2',
+          className,
+        )}
+      >
+        <dt className="text-xs font-semibold text-muted-foreground">{label}:</dt>
+        <dd
+          className={cn('min-w-0 text-sm font-medium text-foreground break-words', valueClassName)}
+        >
+          {isEmpty ? '—' : value}
+        </dd>
+      </div>
+    );
+  }
 
   return (
     <div className={cn('min-w-0 space-y-1', span === 'full' && 'sm:col-span-2', className)}>

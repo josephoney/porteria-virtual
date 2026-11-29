@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { RiCameraLine, RiNewspaperLine, RiStickyNoteLine } from '@remixicon/react';
 import { ApiError, get, post } from '../../lib/apiClient';
@@ -270,6 +270,18 @@ function NoteCounters({ entry }: { entry: BitacoraEntryRow }) {
       </span>
     </div>
   );
+}
+
+function InlineField({
+  label,
+  value,
+  span,
+}: {
+  label: string;
+  value?: ReactNode;
+  span?: 'half' | 'full';
+}) {
+  return <DetailField label={label} value={value} span={span} inline />;
 }
 
 function ResultBadge({ result }: { result: BitacoraResultValue }) {
@@ -944,7 +956,9 @@ export function AccessBitacoraView({
               <TableRow>
                 <TableHead className="w-[7%]">Fecha</TableHead>
                 <TableHead className="w-[5.5%]">Hora</TableHead>
-                <TableHead className="w-[12%]" style={{ paddingLeft: '1.75rem' }}>Persona</TableHead>
+                <TableHead className="w-[12%]" style={{ paddingLeft: '1.75rem' }}>
+                  Persona
+                </TableHead>
                 <TableHead className="w-[5.5%]">Vehículo</TableHead>
                 <TableHead className="w-[8%]">Guardia</TableHead>
                 <TableHead className="w-[13%]">Autorizó</TableHead>
@@ -1010,7 +1024,10 @@ export function AccessBitacoraView({
                         <Badge variant="destructive">Sin salida</Badge>
                       ) : null}
                     </div>
-                    <p className="mt-1 truncate text-[11px] text-muted-foreground" title={entry.summary}>
+                    <p
+                      className="mt-1 truncate text-[11px] text-muted-foreground"
+                      title={entry.summary}
+                    >
                       {entry.summary}
                     </p>
                   </TableCell>
@@ -1107,14 +1124,16 @@ export function AccessBitacoraView({
 
               <Tabs value={detailTab} onValueChange={setDetailTab} className="min-h-0 flex-1">
                 <TabsList className="w-full justify-start overflow-x-auto">
-                  <TabsTrigger value="details">Detalles</TabsTrigger>
+                  <TabsTrigger value="details">Detalle</TabsTrigger>
                   <TabsTrigger value="notes">
                     Novedades y comentarios ({selected.newsCount + selected.commentCount})
                   </TabsTrigger>
-                  <TabsTrigger value="evidence">Evidencia ({selected.photoCount})</TabsTrigger>
                 </TabsList>
 
-                <TabsContent value="details" className="mt-3 min-h-0 space-y-4 overflow-y-auto pr-1">
+                <TabsContent
+                  value="details"
+                  className="mt-3 min-h-0 space-y-4 overflow-y-auto pr-1"
+                >
                   {selected.alertId ? (
                     <section className="space-y-2 rounded-3xl border border-warning/40 bg-warning/10 px-4 py-3">
                       <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -1153,12 +1172,12 @@ export function AccessBitacoraView({
                       Acceso
                     </h3>
                     <DetailGrid>
-                      <DetailField label="Comunidad" value={selected.communityName ?? '—'} />
-                      <DetailField label="Acceso" value={selected.accessPointName} />
-                      <DetailField label="Fecha" value={formatDate(selected.createdAt)} />
-                      <DetailField label="Origen" value={selected.source} />
-                      <DetailField label="Turno" value={selected.shiftId ?? '—'} />
-                      <DetailField
+                      <InlineField label="Comunidad" value={selected.communityName ?? '—'} />
+                      <InlineField label="Acceso" value={selected.accessPointName} />
+                      <InlineField label="Fecha" value={formatDate(selected.createdAt)} />
+                      <InlineField label="Origen" value={selected.source} />
+                      <InlineField label="Turno" value={selected.shiftId ?? '—'} />
+                      <InlineField
                         label="Tipo"
                         value={typeLabels[selected.type] ?? selected.type}
                       />
@@ -1170,16 +1189,10 @@ export function AccessBitacoraView({
                       Autorizador
                     </h3>
                     <DetailGrid>
-                      <DetailField label="Nombre" value={selected.authorizedByName ?? '—'} />
-                      <DetailField
-                        label="Unidad"
-                        value={selected.authorizedByUnitPath ?? '—'}
-                      />
-                      <DetailField
-                        label="Documento"
-                        value={selected.authorizedByDocument ?? '—'}
-                      />
-                      <DetailField label="Teléfono" value={selected.authorizedByPhone ?? '—'} />
+                      <InlineField label="Nombre" value={selected.authorizedByName ?? '—'} />
+                      <InlineField label="Unidad" value={selected.authorizedByUnitPath ?? '—'} />
+                      <InlineField label="Documento" value={selected.authorizedByDocument ?? '—'} />
+                      <InlineField label="Teléfono" value={selected.authorizedByPhone ?? '—'} />
                     </DetailGrid>
                   </section>
 
@@ -1188,10 +1201,10 @@ export function AccessBitacoraView({
                       Visitante
                     </h3>
                     <DetailGrid>
-                      <DetailField label="Nombre" value={selectedVisitorName ?? '—'} />
-                      <DetailField label="Documento" value={selectedVisitorDocument ?? '—'} />
-                      <DetailField label="Vehículo" value={selectedVehicle ?? '—'} />
-                      <DetailField label="Consentimiento" value={selectedConsentDetail} />
+                      <InlineField label="Nombre" value={selectedVisitorName ?? '—'} />
+                      <InlineField label="Documento" value={selectedVisitorDocument ?? '—'} />
+                      <InlineField label="Vehículo" value={selectedVehicle ?? '—'} />
+                      <InlineField label="Consentimiento" value={selectedConsentDetail} />
                     </DetailGrid>
                   </section>
 
@@ -1200,18 +1213,31 @@ export function AccessBitacoraView({
                       Reglas y resultado
                     </h3>
                     <DetailGrid>
-                      <DetailField label="Guardia" value={selected.guardName ?? '—'} />
-                      <DetailField
+                      <InlineField label="Guardia" value={selected.guardName ?? '—'} />
+                      <InlineField
                         label="Destino"
                         value={selectedDetailDestination ?? selected.destinationPath ?? '—'}
                       />
-                      <DetailField label="Acción" value={selectedActionLabel ?? '—'} />
-                      <DetailField label="Motivo" value={selectedReasonLabel ?? '—'} />
-                      <DetailField label="Regla" value={selectedRule ?? '—'} span="full" />
+                      <InlineField label="Acción" value={selectedActionLabel ?? '—'} />
+                      <InlineField label="Motivo" value={selectedReasonLabel ?? '—'} />
+                      <InlineField label="Regla" value={selectedRule ?? '—'} span="full" />
                     </DetailGrid>
                   </section>
 
                   <p className="rounded-3xl bg-muted/50 px-4 py-3 text-sm">{selected.summary}</p>
+
+                  <section className="space-y-2">
+                    <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Evidencia
+                    </h3>
+                    {selected.photoCount > 0 ? (
+                      <ScanEvidence scanId={selected.passScanId} showTitle={false} />
+                    ) : (
+                      <p className="rounded-3xl border border-border px-4 py-6 text-center text-sm text-muted-foreground">
+                        Sin evidencia fotográfica para este movimiento.
+                      </p>
+                    )}
+                  </section>
 
                   <details className="rounded-3xl border border-border">
                     <summary className="cursor-pointer px-4 py-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -1268,16 +1294,6 @@ export function AccessBitacoraView({
                       </Button>
                     </div>
                   </div>
-                </TabsContent>
-
-                <TabsContent value="evidence" className="mt-3 min-h-0 overflow-y-auto pr-1">
-                  {selected.photoCount > 0 ? (
-                    <ScanEvidence scanId={selected.passScanId} showTitle={false} />
-                  ) : (
-                    <p className="rounded-3xl border border-border px-4 py-8 text-center text-sm text-muted-foreground">
-                      Sin evidencia fotográfica para este movimiento.
-                    </p>
-                  )}
                 </TabsContent>
               </Tabs>
             </div>
