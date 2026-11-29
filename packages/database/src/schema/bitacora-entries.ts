@@ -41,6 +41,10 @@ export const bitacoraEntries = pgTable(
       onDelete: 'set null',
     }),
     authorizedByName: varchar('authorized_by_name', { length: 255 }),
+    /** Snapshot de la unidad de residencia de quien autorizó. */
+    authorizedByUnitPath: varchar('authorized_by_unit_path', { length: 500 }),
+    authorizedByDocument: varchar('authorized_by_document', { length: 50 }),
+    authorizedByPhone: varchar('authorized_by_phone', { length: 30 }),
     shiftId: uuid('shift_id').references(() => guardShifts.id, {
       onDelete: 'set null',
     }),

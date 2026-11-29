@@ -323,6 +323,13 @@
                         "when":  1795926906948,
                         "tag":  "0045_pass_qr_pause",
                         "breakpoints":  true
+                    },
+                    {
+                        "idx":  46,
+                        "version":  "7",
+                        "when":  1795932696238,
+                        "tag":  "0046_bitacora_authorizer_context",
+                        "breakpoints":  true
                     }
                 ]
 }

@@ -11,6 +11,10 @@ export interface BitacoraEntryDto {
   destinationPath: string | null;
   authorizedByPersonId: string | null;
   authorizedByName: string | null;
+  /** Unidad de residencia de quien autorizó (snapshot o resuelta en lectura). */
+  authorizedByUnitPath: string | null;
+  authorizedByDocument: string | null;
+  authorizedByPhone: string | null;
   shiftId: string | null;
   type: BitacoraEntryType;
   /** Resultado legible derivado del tipo y del motivo. */
@@ -25,6 +29,10 @@ export interface BitacoraEntryDto {
   summary: string;
   details: Record<string, unknown>;
   commentCount: number;
+  /** Novedades escritas por el guardia al crear el registro (0 o 1). */
+  newsCount: number;
+  /** Fotos del escaneo asociado. */
+  photoCount: number;
   /** True when the visitor never left and the pass window already ended. */
   missingExitAlert: boolean;
   createdAt: string;

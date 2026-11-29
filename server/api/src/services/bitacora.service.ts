@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, inArray, isNull, lte, notInArray, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, isNotNull, isNull, lte, notInArray, or, sql } from 'drizzle-orm';
 import { publishBitacoraEvent } from '../lib/bitacora-bus.js';
 import { createDb } from '@porteria/database';
 import {
@@ -13,7 +13,9 @@ import {
   memberships,
   passAlerts,
   people,
+  scanPhotos,
 } from '@porteria/database/schema';
+import { buildLocationPath } from './location-path.service.js';
 import type {
   BitacoraCommentDto,
   BitacoraEntryDetailDto,
@@ -112,6 +114,9 @@ export interface InsertBitacoraEntryInput {
   destinationPath?: string | null;
   authorizedByPersonId?: string | null;
   authorizedByName?: string | null;
+  authorizedByUnitPath?: string | null;
+  authorizedByDocument?: string | null;
+  authorizedByPhone?: string | null;
   shiftId?: string | null;
   type: BitacoraEntryType;
   source: BitacoraSource;
@@ -154,10 +159,62 @@ async function resolvePersonId(requester: BitacoraRequester): Promise<string | n
   return row?.personId ?? null;
 }
 
+interface AuthorizerContext {
+  unitPath: string | null;
+  document: string | null;
+  phone: string | null;
+}
+
+/**
+ * Unidad de residencia, documento y teléfono de quien autoriza. Es el dato que
+ * desambigua dos personas homónimas de unidades distintas.
+ */
+async function resolveAuthorizerContext(
+  personId: string,
+  communityId: string,
+): Promise<AuthorizerContext> {
+  const [person] = await db
+    .select({ documentNumber: people.documentNumber, phone: people.phone })
+    .from(people)
+    .where(eq(people.id, personId))
+    .limit(1);
+
+  const [membership] = await db
+    .select({ locationUnitId: memberships.locationUnitId })
+    .from(memberships)
+    .where(
+      and(
+        eq(memberships.personId, personId),
+        eq(memberships.communityId, communityId),
+        eq(memberships.status, 'active'),
+        isNotNull(memberships.locationUnitId),
+      ),
+    )
+    .orderBy(desc(memberships.createdAt))
+    .limit(1);
+
+  const unitPath = membership?.locationUnitId
+    ? ((await buildLocationPath(membership.locationUnitId)) ?? null)
+    : null;
+
+  return {
+    unitPath,
+    document: person?.documentNumber ?? null,
+    phone: person?.phone ?? null,
+  };
+}
+
 export async function insertBitacoraEntry(
   executor: DbExecutor,
   input: InsertBitacoraEntryInput,
 ): Promise<EntryRow> {
+  // Snapshot del autorizador: se resuelve una vez, al crear el registro, para
+  // que mover a la persona de unidad no reescriba el pasado.
+  const authorizerContext =
+    input.authorizedByPersonId && !input.authorizedByUnitPath
+      ? await resolveAuthorizerContext(input.authorizedByPersonId, input.communityId)
+      : null;
+
   const [row] = await executor
     .insert(bitacoraEntries)
     .values({
@@ -168,6 +225,11 @@ export async function insertBitacoraEntry(
       destinationPath: input.destinationPath ?? null,
       authorizedByPersonId: input.authorizedByPersonId ?? null,
       authorizedByName: input.authorizedByName ?? null,
+      authorizedByUnitPath:
+        input.authorizedByUnitPath ?? authorizerContext?.unitPath ?? null,
+      authorizedByDocument:
+        input.authorizedByDocument ?? authorizerContext?.document ?? null,
+      authorizedByPhone: input.authorizedByPhone ?? authorizerContext?.phone ?? null,
       shiftId: input.shiftId ?? null,
       type: input.type,
       source: input.source,
@@ -242,8 +304,16 @@ function toEntryDto(
   full: boolean,
   missingExitAlert = false,
   communityName: string | null = null,
+  authorizerContext: AuthorizerContext | null = null,
+  photoCount = 0,
 ): BitacoraEntryDto {
   const authorNameValue = authorName(author.firstName, author.lastName, author.email);
+  const note = (row.details as Record<string, unknown> | null)?.note;
+  // Una novedad es el texto que el guardia escribe al crear el registro; un
+  // comentario es una adición posterior y no cuenta aquí.
+  const newsCount =
+    row.type === 'manual' || (typeof note === 'string' && note.trim().length > 0) ? 1 : 0;
+
   return {
     id: row.id,
     communityId: row.communityId,
@@ -254,6 +324,11 @@ function toEntryDto(
     destinationPath: row.destinationPath,
     authorizedByPersonId: row.authorizedByPersonId,
     authorizedByName: row.authorizedByName,
+    authorizedByUnitPath:
+      row.authorizedByUnitPath ?? authorizerContext?.unitPath ?? null,
+    authorizedByDocument:
+      row.authorizedByDocument ?? authorizerContext?.document ?? null,
+    authorizedByPhone: row.authorizedByPhone ?? authorizerContext?.phone ?? null,
     shiftId: row.shiftId,
     type: row.type,
     result: resolveEntryResult(row.type, row.details),
@@ -266,6 +341,8 @@ function toEntryDto(
     summary: row.summary,
     details: full ? ((row.details as Record<string, unknown>) ?? {}) : maskDetails(row.details),
     commentCount,
+    newsCount,
+    photoCount,
     missingExitAlert,
     createdAt: row.createdAt.toISOString(),
   };
@@ -495,19 +572,50 @@ export async function listBitacora(
     for (const row of counts) commentCounts.set(row.entryId, Number(row.value));
   }
 
+  const scanIds = [
+    ...new Set(
+      rows
+        .map((row) => row.entry.passScanId)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
+  const photoCounts = new Map<string, number>();
+  if (scanIds.length > 0) {
+    const grouped = await db
+      .select({ scanId: scanPhotos.scanId, value: count() })
+      .from(scanPhotos)
+      .where(inArray(scanPhotos.scanId, scanIds))
+      .groupBy(scanPhotos.scanId);
+    for (const row of grouped) photoCounts.set(row.scanId, Number(row.value));
+  }
+
+  // Entradas anteriores al snapshot: se resuelve el contexto en lectura.
+  const contexts = new Map<string, AuthorizerContext>();
+  for (const row of rows) {
+    const { authorizedByPersonId, authorizedByUnitPath, communityId } = row.entry;
+    if (!authorizedByPersonId || authorizedByUnitPath) continue;
+    const key = `${authorizedByPersonId}:${communityId}`;
+    if (contexts.has(key)) continue;
+    contexts.set(key, await resolveAuthorizerContext(authorizedByPersonId, communityId));
+  }
   return {
     ok: true,
     data: {
-      items: rows.map((row) =>
-        toEntryDto(
+      items: rows.map((row) => {
+        const context = row.entry.authorizedByPersonId
+          ? contexts.get(`${row.entry.authorizedByPersonId}:${row.entry.communityId}`)
+          : undefined;
+        return toEntryDto(
           row.entry,
           { firstName: row.firstName, lastName: row.lastName, email: row.email },
           commentCounts.get(row.entry.id) ?? 0,
           false,
           alertPassIds.has(row.entry.passId ?? ''),
           row.communityName ?? null,
-        ),
-      ),
+          context ?? null,
+          photoCounts.get(row.entry.passScanId ?? '') ?? 0,
+        );
+      }),
       page: query.page,
       pageSize: query.pageSize,
       total,
@@ -583,6 +691,17 @@ export async function getBitacoraEntry(
     createdAt: row.comment.createdAt.toISOString(),
   }));
 
+  const detailContext =
+    !entry.authorizedByUnitPath && entry.authorizedByPersonId
+      ? await resolveAuthorizerContext(entry.authorizedByPersonId, entry.communityId)
+      : null;
+  const [detailPhotos] = entry.passScanId
+    ? await db
+        .select({ value: count() })
+        .from(scanPhotos)
+        .where(eq(scanPhotos.scanId, entry.passScanId))
+    : [{ value: 0 }];
+
   return {
     ok: true,
     data: {
@@ -593,6 +712,8 @@ export async function getBitacoraEntry(
         canReadVisitorDocument(requester),
         false,
         community?.name ?? null,
+        detailContext,
+        Number(detailPhotos?.value ?? 0),
       ),
       comments: commentDtos,
       consent: consent

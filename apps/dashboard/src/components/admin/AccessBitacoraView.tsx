@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
+import { RiCameraLine, RiNewspaperLine, RiStickyNoteLine } from '@remixicon/react';
 import { ApiError, get, post } from '../../lib/apiClient';
 import { useBitacoraStream } from '../../lib/use-bitacora-stream';
 import { Button } from '../ui/button';
@@ -49,6 +50,9 @@ interface BitacoraEntryRow {
   destinationPath: string | null;
   authorizedByPersonId: string | null;
   authorizedByName: string | null;
+  authorizedByUnitPath: string | null;
+  authorizedByDocument: string | null;
+  authorizedByPhone: string | null;
   shiftId: string | null;
   type: string;
   result: BitacoraResultValue;
@@ -62,6 +66,8 @@ interface BitacoraEntryRow {
   missingExitAlert?: boolean;
   details: Record<string, unknown>;
   commentCount: number;
+  newsCount: number;
+  photoCount: number;
   createdAt: string;
 }
 
@@ -220,6 +226,46 @@ function ResultIcon({ result }: { result: BitacoraResultValue }) {
       <path d="M4 4h16v16H4z" />
       <path d="M8 9h8M8 13h6" />
     </svg>
+  );
+}
+
+/** Acción del registro para el badge de la columna Observación. */
+function actionBadge(
+  type: string,
+): { label: string; variant: 'success' | 'info' | 'destructive' } | null {
+  if (type === 'pass_entry') return { label: 'Ingresó', variant: 'success' };
+  if (type === 'pass_exit') return { label: 'Salió', variant: 'info' };
+  if (type === 'pass_rejected' || type === 'scan_denied') {
+    return { label: 'Rechazado', variant: 'destructive' };
+  }
+  return null;
+}
+
+function NoteCounters({ entry }: { entry: BitacoraEntryRow }) {
+  const label = (value: number, singular: string, plural: string) =>
+    `${value} ${value === 1 ? singular : plural}`;
+
+  return (
+    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+      <span
+        className="inline-flex items-center gap-1"
+        title={label(entry.commentCount, 'comentario', 'comentarios')}
+      >
+        <RiStickyNoteLine className="size-3.5" aria-hidden /> {entry.commentCount}
+      </span>
+      <span
+        className="inline-flex items-center gap-1"
+        title={label(entry.newsCount, 'novedad', 'novedades')}
+      >
+        <RiNewspaperLine className="size-3.5" aria-hidden /> {entry.newsCount}
+      </span>
+      <span
+        className="inline-flex items-center gap-1"
+        title={label(entry.photoCount, 'foto', 'fotos')}
+      >
+        <RiCameraLine className="size-3.5" aria-hidden /> {entry.photoCount}
+      </span>
+    </div>
   );
 }
 
@@ -887,7 +933,7 @@ export function AccessBitacoraView({
                 <TableHead>Acceso</TableHead>
                 {showCommunity && <TableHead>Comunidad</TableHead>}
                 <TableHead>Observación</TableHead>
-                <TableHead>Comentarios</TableHead>
+                <TableHead>Notas</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -910,12 +956,28 @@ export function AccessBitacoraView({
                   <TableCell>{entryVisitorName(entry) ?? '—'}</TableCell>
                   <TableCell>{entryVehicle(entry) ?? '—'}</TableCell>
                   <TableCell>{entry.guardName ?? '—'}</TableCell>
-                  <TableCell>{entry.authorizedByName ?? '—'}</TableCell>
+                  <TableCell>
+                    <p>{entry.authorizedByName ?? '—'}</p>
+                    {entry.authorizedByUnitPath ? (
+                      <p className="text-xs text-muted-foreground">{entry.authorizedByUnitPath}</p>
+                    ) : null}
+                  </TableCell>
                   <TableCell>{entry.destinationPath ?? '—'}</TableCell>
                   <TableCell>{entry.accessPointName}</TableCell>
                   {showCommunity && <TableCell>{entry.communityName ?? '—'}</TableCell>}
-                  <TableCell className="max-w-md whitespace-normal">{entry.summary}</TableCell>
-                  <TableCell>{entry.commentCount}</TableCell>
+                  <TableCell className="max-w-md whitespace-normal">
+                    <div className="flex flex-col items-start gap-1">
+                      {actionBadge(entry.type) ? (
+                        <Badge variant={actionBadge(entry.type)!.variant}>
+                          {actionBadge(entry.type)!.label}
+                        </Badge>
+                      ) : null}
+                      <span>{entry.summary}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <NoteCounters entry={entry} />
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -987,6 +1049,18 @@ export function AccessBitacoraView({
                 <DetailField label="Tipo" value={typeLabels[selected.type] ?? selected.type} />
                 <DetailField label="Guardia" value={selected.guardName ?? '—'} />
                 <DetailField label="Autorizó" value={selected.authorizedByName ?? '—'} />
+                <DetailField
+                  label="Unidad del autorizador"
+                  value={selected.authorizedByUnitPath ?? '—'}
+                />
+                <DetailField
+                  label="Documento del autorizador"
+                  value={selected.authorizedByDocument ?? '—'}
+                />
+                <DetailField
+                  label="Teléfono del autorizador"
+                  value={selected.authorizedByPhone ?? '—'}
+                />
                 <DetailField label="Fecha" value={formatDate(selected.createdAt)} />
                 <DetailField label="Origen" value={selected.source} />
                 <DetailField label="Turno" value={selected.shiftId ?? '—'} />
