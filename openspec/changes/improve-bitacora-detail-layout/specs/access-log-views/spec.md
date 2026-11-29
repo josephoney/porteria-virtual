@@ -36,10 +36,17 @@ SHALL show the evidence inside the detail tab before the technical details.
 #### Scenario: Evidencia en Detalle
 
 - **WHEN** el usuario revisa la pestaña Detalle
-- **THEN** al final, antes de los detalles técnicos, ve la sección «Evidencia» con
-  la galería y el visor de fotos
+- **THEN** después de Visitante y antes de Reglas ve la sección «Evidencia» con la
+  galería y el visor de fotos
 - **WHEN** el movimiento no tiene fotos
 - **THEN** ve un estado vacío en esa sección
+- **WHEN** la evidencia no se puede cargar
+- **THEN** ve un mensaje de error en esa sección, sin que desaparezca
+
+#### Scenario: Secciones enmarcadas
+
+- **WHEN** el detalle muestra Acceso, Autorizador, Visitante, Evidencia y Reglas
+- **THEN** cada sección va dentro de un borde redondeado propio
 
 #### Scenario: Salida pendiente visible
 

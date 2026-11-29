@@ -1167,7 +1167,7 @@ export function AccessBitacoraView({
                     </section>
                   ) : null}
 
-                  <section className="space-y-2">
+                  <section className="space-y-2 rounded-3xl border border-border p-4">
                     <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                       Acceso
                     </h3>
@@ -1184,7 +1184,7 @@ export function AccessBitacoraView({
                     </DetailGrid>
                   </section>
 
-                  <section className="space-y-2">
+                  <section className="space-y-2 rounded-3xl border border-border p-4">
                     <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                       Autorizador
                     </h3>
@@ -1196,7 +1196,7 @@ export function AccessBitacoraView({
                     </DetailGrid>
                   </section>
 
-                  <section className="space-y-2">
+                  <section className="space-y-2 rounded-3xl border border-border p-4">
                     <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                       Visitante
                     </h3>
@@ -1208,7 +1208,14 @@ export function AccessBitacoraView({
                     </DetailGrid>
                   </section>
 
-                  <section className="space-y-2">
+                  <section className="space-y-2 rounded-3xl border border-border p-4">
+                    <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Evidencia
+                    </h3>
+                    <ScanEvidence scanId={selected.passScanId} showTitle={false} />
+                  </section>
+
+                  <section className="space-y-2 rounded-3xl border border-border p-4">
                     <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                       Reglas y resultado
                     </h3>
@@ -1225,19 +1232,6 @@ export function AccessBitacoraView({
                   </section>
 
                   <p className="rounded-3xl bg-muted/50 px-4 py-3 text-sm">{selected.summary}</p>
-
-                  <section className="space-y-2">
-                    <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                      Evidencia
-                    </h3>
-                    {selected.photoCount > 0 ? (
-                      <ScanEvidence scanId={selected.passScanId} showTitle={false} />
-                    ) : (
-                      <p className="rounded-3xl border border-border px-4 py-6 text-center text-sm text-muted-foreground">
-                        Sin evidencia fotográfica para este movimiento.
-                      </p>
-                    )}
-                  </section>
 
                   <details className="rounded-3xl border border-border">
                     <summary className="cursor-pointer px-4 py-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">

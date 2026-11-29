@@ -12,7 +12,7 @@
 - [x] 2.2 Mostrar los campos en una línea (`Campo: valor`) con la rejilla de dos columnas.
 - [x] 2.3 Mantener la alerta de salida pendiente arriba de Detalle.
 - [x] 2.4 Mover novedad, comentarios y formulario a su pestaña.
-- [x] 2.5 Poner la sección de Evidencia al final de Detalle, antes de los detalles técnicos, con estado vacío.
+- [x] 2.5 Poner la sección de Evidencia después de Visitante, antes de Reglas, con estados de carga, vacío y error.`n- [x] 2.6 Enmarcar cada sección (Acceso, Autorizador, Visitante, Evidencia y Reglas) en un rectángulo redondeado.
 
 ## 3. Pruebas
 

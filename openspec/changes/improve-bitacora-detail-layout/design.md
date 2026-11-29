@@ -13,9 +13,9 @@ Dialog (max-w-3xl, max-h 85vh)
 │   │   ├── Bloque Acceso: comunidad, acceso, fecha, origen, turno, tipo
 │   │   ├── Bloque Autorizador: nombre, unidad, documento, teléfono
 │   │   ├── Bloque Visitante: nombre, documento, vehículo, consentimiento
+│   │   ├── Evidencia: galería y visor, o estado vacío
 │   │   ├── Bloque Reglas: guardia, destino, acción, motivo, regla
 │   │   ├── Resumen del movimiento
-│   │   ├── Evidencia: galería y visor, o estado vacío
 │   │   └── Detalles técnicos (plegable)
 │   └── Novedades y comentarios (contador)
 │       ├── Novedad del guardia
@@ -39,8 +39,10 @@ Dialog (max-w-3xl, max-h 85vh)
 - **La alerta de salida pendiente** se queda en Detalle, arriba, porque exige
   acción y no debe quedar escondida.
 - **El formulario de comentario** vive junto a la lista: se comenta donde se lee.
-- **La evidencia** va antes de los detalles técnicos y después del resumen, con una
-  sección propia; si no hay fotos, muestra un estado vacío en vez de desaparecer.
+- **La evidencia** va después de Visitante y antes de Reglas, en una sección propia;
+  si no hay fotos o la petición falla, muestra su estado en vez de desaparecer.
+- **Secciones enmarcadas**: Acceso, Autorizador, Visitante, Evidencia y Reglas van
+  cada una en un rectángulo redondeado con borde, para separarlas de un vistazo.
 - **Reutilizar `Tabs`** del design system y `DetailField` con su variante `inline`.
 - **Móvil**: el diálogo ocupa el ancho y la lista de pestañas se puede deslizar.
 
