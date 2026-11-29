@@ -48,10 +48,59 @@ function sendError(reply: FastifyReply, code: PhotoErrorCode, message: string) {
 export async function scanPhotoRoutes(app: FastifyInstance) {
   app.post(
     '/api/access/scans/:id/photos',
-    { preHandler: [requireRole('guard')] },
+    {
+      preHandler: [requireRole('guard')],
+      // La app envía la foto en base64 por JSON; el margen cubre la inflación
+      // de base64 sobre el máximo de la imagen.
+      bodyLimit: Math.ceil(config.photos.maxBytes * 1.4) + 4096,
+    },
     async (request: FastifyRequest, reply: FastifyReply) => {
       const { id } = request.params as { id: string };
-      const { kind } = request.query as { kind?: string };
+      const query = request.query as { kind?: string };
+      const contentType = String(request.headers['content-type'] ?? '');
+
+      let buffer: Buffer;
+      let kind = query.kind;
+
+      if (contentType.includes('multipart/form-data')) {
+        let data;
+        try {
+          data = await request.file({
+            limits: { fileSize: config.photos.maxBytes, files: 1 },
+          });
+        } catch {
+          return sendError(reply, 'too_large', 'The image is too large');
+        }
+        if (!data) {
+          return reply.status(400).send({
+            statusCode: 400,
+            error: 'Bad Request',
+            message: 'file is required',
+          });
+        }
+        try {
+          buffer = await data.toBuffer();
+        } catch {
+          return sendError(reply, 'too_large', 'The image is too large');
+        }
+      } else {
+        // Expo Go manda la captura en base64: FormData con `file://` no es
+        // fiable en todos los clientes nativos.
+        const body = (request.body ?? {}) as { image?: string; kind?: string };
+        kind = kind ?? body.kind;
+        const raw = body.image ?? '';
+        const base64 = raw.includes(',') ? (raw.split(',').pop() ?? '') : raw;
+        buffer = Buffer.from(base64, 'base64');
+        if (buffer.byteLength === 0) {
+          return reply.status(400).send({
+            statusCode: 400,
+            error: 'Bad Request',
+            message: 'image is required',
+            code: 'invalid_image',
+          });
+        }
+      }
+
       if (kind !== 'person' && kind !== 'vehicle') {
         return reply.status(400).send({
           statusCode: 400,
@@ -59,29 +108,6 @@ export async function scanPhotoRoutes(app: FastifyInstance) {
           message: 'kind must be person or vehicle',
           code: 'invalid_kind',
         });
-      }
-
-      let data;
-      try {
-        data = await request.file({
-          limits: { fileSize: config.photos.maxBytes, files: 1 },
-        });
-      } catch {
-        return sendError(reply, 'too_large', 'The image is too large');
-      }
-      if (!data) {
-        return reply.status(400).send({
-          statusCode: 400,
-          error: 'Bad Request',
-          message: 'file is required',
-        });
-      }
-
-      let buffer: Buffer;
-      try {
-        buffer = await data.toBuffer();
-      } catch {
-        return sendError(reply, 'too_large', 'The image is too large');
       }
 
       const result = await saveScanPhoto({

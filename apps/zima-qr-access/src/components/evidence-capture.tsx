@@ -25,6 +25,7 @@ export function EvidenceCapture({
   const [permission, requestPermission] = useCameraPermissions();
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<'idle' | 'saving' | 'done' | 'error'>('idle');
+  const [message, setMessage] = useState('');
   const cameraRef = useRef<CameraView>(null);
 
   async function openCamera() {
@@ -32,6 +33,7 @@ export function EvidenceCapture({
       const next = await requestPermission();
       if (!next.granted) {
         setState('error');
+        setMessage('Sin permiso de cámara.');
         return;
       }
     }
@@ -40,14 +42,17 @@ export function EvidenceCapture({
 
   async function capture() {
     setState('saving');
+    setMessage('');
     try {
-      const picture = await cameraRef.current?.takePictureAsync({ quality: 0.4 });
-      if (!picture?.uri) throw new Error('no_photo');
-      await uploadScanPhoto(token, scanId, kind, picture.uri);
+      const picture = await cameraRef.current?.takePictureAsync({ quality: 0.35, base64: true });
+      if (!picture?.base64) throw new Error('no_photo');
+      await uploadScanPhoto(token, scanId, kind, picture.base64);
       setState('done');
       setOpen(false);
-    } catch {
+    } catch (error) {
       setState('error');
+      setMessage(error instanceof Error ? error.message : 'error_desconocido');
+      console.warn('[evidence] upload failed', error);
     }
   }
 
@@ -59,7 +64,7 @@ export function EvidenceCapture({
         onPress={() => void openCamera()}
       />
       {state === 'error' ? (
-        <Text style={ui.error}>No se pudo guardar la foto; el ingreso continúa.</Text>
+        <Text style={ui.error}>No se pudo guardar la foto ({message}); el ingreso continúa.</Text>
       ) : null}
 
       <Modal

@@ -83,28 +83,26 @@ export function denyIdentityEntry(
   });
 }
 /**
- * Sube la evidencia fotográfica de un escaneo. Va por `fetch` con FormData
- * porque el cliente JSON no puede enviar archivos.
+ * Sube la evidencia fotográfica de un escaneo.
+ *
+ * Va en base64 por JSON: en Expo Go el `FormData` con un `file://` no es
+ * confiable, y así viaja con el mismo cliente que el resto de la app.
  */
 export async function uploadScanPhoto(
   token: string,
   scanId: string,
   kind: 'person' | 'vehicle',
-  uri: string,
+  base64: string,
 ): Promise<{ id: string; kind: string }> {
-  const form = new FormData();
-  form.append('file', {
-    uri,
-    name: `${kind}.jpg`,
-    type: 'image/jpeg',
-  } as unknown as Blob);
-
   let response: Response;
   try {
-    response = await fetch(`${API_URL}/api/access/scans/${scanId}/photos?kind=${kind}`, {
+    response = await fetch(`${API_URL}/api/access/scans/${scanId}/photos`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
-      body: form,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ image: base64, kind }),
     });
   } catch {
     throw new ApiError(0, 'network_error');
@@ -113,8 +111,9 @@ export async function uploadScanPhoto(
   if (!response.ok) {
     let code = `http_${response.status}`;
     try {
-      const body = (await response.json()) as { message?: string };
-      if (body?.message) code = body.message;
+      const body = (await response.json()) as { code?: string; message?: string };
+      if (body?.code) code = body.code;
+      else if (body?.message) code = body.message;
     } catch {
       // Sin cuerpo legible, queda el código HTTP.
     }

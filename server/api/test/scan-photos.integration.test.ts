@@ -335,6 +335,25 @@ describe('scan photo evidence integration', () => {
     assert.equal(person[0].sizeBytes, biggerJpeg.length);
   });
 
+  it('accepts the photo as base64 JSON', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: `/api/access/scans/${scanId}/photos`,
+      headers: {
+        authorization: `Bearer ${guardToken}`,
+        'content-type': 'application/json',
+      },
+      payload: { image: jpeg.toString('base64'), kind: 'vehicle' },
+    });
+    assert.equal(response.statusCode, 201, response.body);
+
+    const rows = await db.select().from(scanPhotos).where(eq(scanPhotos.scanId, scanId));
+    assert.equal(
+      rows.some((row) => row.kind === 'vehicle'),
+      true,
+    );
+  });
+
   it('rejects a file that is not an image', async () => {
     const response = await upload(guardToken, 'vehicle', Buffer.from('not-an-image'), 'text/plain');
     assert.equal(response.statusCode, 400, response.body);
