@@ -51,14 +51,15 @@ existing summary.
 
 ### Requirement: Notes column with counters
 
-The «Comentarios» column SHALL become «Notas», with three counters: comments, guard
-notes and photos.
+The «Comentarios» column SHALL become «Notas», with three counters: comentarios,
+novedades and fotos. Un comentario es una adición a un registro ya creado; una
+novedad es el texto que el guardia escribe al crear el registro.
 
 #### Scenario: Counters
 
 - **WHEN** the row is rendered
 - **THEN** it shows a post-it icon with the comment count
-- **THEN** a newspaper icon with the note count
+- **THEN** a newspaper icon with the novedades count
 - **THEN** a camera icon with the photo count
 
 #### Scenario: Tooltips
@@ -66,6 +67,8 @@ notes and photos.
 - **WHEN** the pointer rests on a counter
 - **THEN** it reads «1 comentario» / «2 comentarios», «1 novedad» / «2 novedades»,
   «1 foto» / «2 fotos» according to the value
+- **THEN** el tooltip de comentarios y el de novedades no se mezclan aunque ambos
+  cuenten 1
 
 #### Scenario: Zeros
 

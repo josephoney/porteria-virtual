@@ -32,11 +32,21 @@ La lista devuelve, por entrada:
 | Campo | Origen | Regla |
 |---|---|---|
 | `commentCount` | `bitacora_comments` | ya existe; se conserva |
-| `noteCount` | `details.note` | 1 si el guardia dejó novedad, 0 si no |
+| `newsCount` | `details.note` al crear | 1 si el guardia escribió una novedad, 0 si no |
 | `photoCount` | `scan_photos` por `passScanId` | conteo por escaneo |
 
 Los tres se calculan en la misma consulta de la página (subconsultas o un `group by`
 por `pass_scan_id`) para no hacer N+1. Se devuelven también en el detalle.
+
+**Comentario y novedad no son lo mismo:**
+
+- **Novedad**: texto que el guardia escribe **al crear** el registro (la nota de la
+  decisión de escaneo, o una entrada manual «Agregar novedad»). Vive en el
+  `details.note` del registro y cuenta en `newsCount` de esa fila.
+- **Comentario**: texto que se **agrega después** a un registro ya creado. Vive en
+  `bitacora_comments` y cuenta en `commentCount`. Nunca incrementa `newsCount`.
+- Una entrada manual es en sí una novedad: aparece como fila propia con
+  `newsCount = 1` y sus comentarios posteriores van a `commentCount`.
 
 ## Columna Observación
 
@@ -59,7 +69,7 @@ Reemplaza «Comentarios». Tres contadores en línea, siempre visibles:
 | Icono | Contador | Tooltip singular / plural |
 |---|---|---|
 | Post-it | `commentCount` | «1 comentario» / «2 comentarios» |
-| Periódico | `noteCount` | «1 novedad» / «2 novedades» |
+| Periódico | `newsCount` | «1 novedad» / «2 novedades» |
 | Cámara | `photoCount` | «1 foto» / «2 fotos» |
 
 Con cero se muestra `0` y el tooltip correspondiente («0 comentarios»). Los iconos

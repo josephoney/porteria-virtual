@@ -9,7 +9,7 @@
 
 - [ ] 2.1 Resolver la membresía con unidad del autorizador al escribir y guardar el snapshot.
 - [ ] 2.2 Respaldo de lectura para entradas sin snapshot.
-- [ ] 2.3 Contadores `commentCount`, `noteCount` y `photoCount` en lista y detalle, sin N+1.
+- [ ] 2.3 Contadores `commentCount`, `newsCount` y `photoCount` en lista y detalle, sin N+1.
 - [ ] 2.4 Exponer los campos nuevos en el DTO y en la respuesta del detalle.
 
 ## 3. Dashboard
@@ -23,5 +23,5 @@
 ## 4. Pruebas
 
 - [ ] 4.1 Integración: snapshot del autorizador con varias membresías.
-- [ ] 4.2 Integración: contadores con y sin comentarios, novedad y fotos.
+- [ ] 4.2 Integración: comentario posterior no suma novedad; novedad de creación y entrada manual sí.
 - [ ] 4.3 E2E de la vista: badges y tooltips.

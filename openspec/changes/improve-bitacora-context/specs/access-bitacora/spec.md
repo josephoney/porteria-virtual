@@ -48,14 +48,29 @@ The system SHALL record the visitor's destination and the person who authorized 
 
 ### Requirement: Entry counters
 
-The system SHALL expose per-entry counters for comments, guard notes and photos.
+The system SHALL expose per-entry counters for comments, novedades and photos, and
+SHALL keep comentarios and novedades distinct.
 
 #### Scenario: List row counters
 
 - **WHEN** the bitácora list is returned
-- **THEN** each row includes `commentCount`, `noteCount` and `photoCount`
-- **THEN** `noteCount` is 1 when the guard left a note and 0 otherwise
+- **THEN** each row includes `commentCount`, `newsCount` and `photoCount`
 - **THEN** `photoCount` counts the photos of the linked scan
+
+#### Scenario: Comentario versus novedad
+
+- **WHEN** el guardia crea el registro y escribe una novedad
+- **THEN** esa entrada cuenta como una novedad (`newsCount = 1`)
+- **WHEN** alguien agrega un comentario después sobre un registro ya creado
+- **THEN** ese texto cuenta como comentario (`commentCount`) y no como novedad
+- **WHEN** el registro se crea sin novedad
+- **THEN** `newsCount` es 0
+
+#### Scenario: Entrada manual
+
+- **WHEN** el guardia registra una novedad suelta (entrada manual)
+- **THEN** el registro aparece como una fila propia
+- **THEN** su `newsCount` es 1 y sus comentarios son los que se agreguen después
 
 #### Scenario: No N+1
 
