@@ -54,7 +54,7 @@ import { ListToolbar } from '../components/layout/ListToolbar';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Pagination } from '../components/layout/Pagination';
 
-type DisplayStatus = 'active' | 'used' | 'revoked' | 'expired';
+type DisplayStatus = 'active' | 'used' | 'revoked' | 'expired' | 'paused';
 
 interface PassDestination {
   id: string;
@@ -88,6 +88,8 @@ interface ResidentPass {
   shareUrl: string | null;
   destination?: PassDestination;
   locationPath?: string;
+  /** Presente cuando el guardia denegó la entrada y el QR está en pausa. */
+  qrPausedAt?: string | null;
 }
 
 /** The detail endpoint adds the server-built rule to the same row shape. */
@@ -105,6 +107,7 @@ const STATUS_LABELS: Record<DisplayStatus, string> = {
   used: 'Usada',
   revoked: 'Revocada',
   expired: 'Vencida',
+  paused: 'Pausada',
 };
 
 const STATUS_VARIANTS: Record<DisplayStatus, 'default' | 'secondary' | 'destructive' | 'outline'> =
@@ -113,6 +116,7 @@ const STATUS_VARIANTS: Record<DisplayStatus, 'default' | 'secondary' | 'destruct
     used: 'secondary',
     revoked: 'destructive',
     expired: 'outline',
+    paused: 'destructive',
   };
 
 const dateFormat = new Intl.DateTimeFormat('es-CO', {
@@ -137,10 +141,10 @@ function endOfLocalDay(value: string) {
  * here. The list endpoint applies the same rule when filtering.
  */
 function displayStatus(pass: ResidentPass): DisplayStatus {
-  if (pass.status === 'active' && new Date(pass.validUntil).getTime() < Date.now()) {
-    return 'expired';
-  }
-  return pass.status as DisplayStatus;
+  if (pass.status !== 'active') return pass.status as DisplayStatus;
+  if (new Date(pass.validUntil).getTime() < Date.now()) return 'expired';
+  if (pass.qrPausedAt) return 'paused';
+  return 'active';
 }
 
 function visitorName(pass: ResidentPass) {
@@ -233,6 +237,7 @@ export function ResidentAuthorizationsPage() {
   const [qr, setQr] = useState<PassQr | null>(null);
   const [qrError, setQrError] = useState('');
   const [qrLoading, setQrLoading] = useState(false);
+  const [resuming, setResuming] = useState(false);
   const qrTimer = useRef<number | null>(null);
 
   const [revokePass, setRevokePass] = useState<ResidentPass | null>(null);
@@ -276,12 +281,34 @@ export function ResidentAuthorizationsPage() {
     [stopQrTimer],
   );
 
+  const resumeQr = useCallback(async () => {
+    if (!qrPass) return;
+    setResuming(true);
+    try {
+      await post(`/api/passes/${qrPass.id}/resume`);
+      setPasses((current) =>
+        current.map((pass) => (pass.id === qrPass.id ? { ...pass, qrPausedAt: null } : pass)),
+      );
+      setQrPass({ ...qrPass, qrPausedAt: null });
+      setNotice('QR reactivado. Ya se puede volver a escanear.');
+    } catch {
+      setQrError('No se pudo reactivar el QR. Intenta de nuevo.');
+    } finally {
+      setResuming(false);
+    }
+  }, [qrPass]);
   useEffect(() => {
     if (!qrPass) {
       stopQrTimer();
       setQr(null);
       setQrError('');
       return;
+    }
+    if (qrPass.qrPausedAt) {
+      stopQrTimer();
+      setQr(null);
+      setQrError('');
+      return stopQrTimer;
     }
     void loadQr(qrPass.id);
     return stopQrTimer;
@@ -979,18 +1006,35 @@ export function ResidentAuthorizationsPage() {
           </DialogHeader>
 
           <div className="flex flex-col items-center gap-3">
-            {qr ? (
+            {qrPass?.qrPausedAt ? (
+              <div className="w-full space-y-2 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-center">
+                <p className="text-sm font-semibold text-destructive">QR pausado</p>
+                <p className="text-xs text-muted-foreground">
+                  El guardia denegó el ingreso. Reactívalo para permitir un nuevo intento.
+                </p>
+                <Button
+                  type="button"
+                  className="w-full"
+                  onClick={() => void resumeQr()}
+                  disabled={resuming}
+                >
+                  {resuming ? 'Reactivando…' : 'Reactivar QR'}
+                </Button>
+              </div>
+            ) : qr ? (
               <div className="rounded-xl bg-white p-3">
                 <QRCodeSVG value={qr.token} size={216} level="M" />
               </div>
             ) : (
               <Skeleton className="size-56 rounded-xl" />
             )}
-            <p className="text-center text-xs text-muted-foreground">
-              {qrLoading && !qr
-                ? 'Generando el QR…'
-                : 'El código se renueva solo. No lo compartas fuera de la visita.'}
-            </p>
+            {!qrPass?.qrPausedAt && (
+              <p className="text-center text-xs text-muted-foreground">
+                {qrLoading && !qr
+                  ? 'Generando el QR…'
+                  : 'El código se renueva solo. No lo compartas fuera de la visita.'}
+              </p>
+            )}
             {qrError && (
               <p role="alert" className="text-sm text-destructive">
                 {qrError}

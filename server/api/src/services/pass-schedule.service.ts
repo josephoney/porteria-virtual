@@ -117,6 +117,8 @@ export async function evaluateEntryAccess(
   now: Date,
   timezone: string,
 ): Promise<PassErrorCode | null> {
+  // Una entrada denegada deja el QR pausado hasta que el residente lo reactive.
+  if (pass.qrPausedAt) return 'pass_paused';
   if (now < pass.validFrom || now > pass.validUntil) return 'not_valid_now';
 
   const { weekday, minutes } = localDateInfo(now, timezone);

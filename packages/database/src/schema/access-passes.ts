@@ -76,6 +76,12 @@ export const accessPasses = pgTable(
     presenceState: presenceStateEnum('presence_state').notNull().default('outside'),
     linkTokenHash: char('link_token_hash', { length: 64 }).notNull(),
     deviceKeyHash: char('device_key_hash', { length: 64 }),
+    /**
+     * Denegación de entrada: el QR queda pausado hasta que el residente lo
+     * reactive. Es independiente de status.
+     */
+    qrPausedAt: timestamp('qr_paused_at', { withTimezone: true }),
+    qrPausedReason: varchar('qr_paused_reason', { length: 40 }),
     linkExpiresAt: timestamp('link_expires_at', { withTimezone: true }).notNull(),
     // The link token is a bearer credential the resident must be able to copy
     // again from the history, so a recoverable copy lives beside the hash.

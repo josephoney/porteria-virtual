@@ -224,6 +224,17 @@ export async function passRoutes(app: FastifyInstance) {
   );
 
   app.post(
+    '/:id/resume',
+    { preHandler: [dynamicQrGuard, requireRole('owner', 'tenant', 'resident')] },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const result = await passService.resumePassQr(getRequester(request), id);
+      if (!result.ok) return sendPassError(reply, result.code);
+      return reply.send(result.data);
+    },
+  );
+
+  app.post(
     '/:id/revoke',
     { preHandler: [dynamicQrGuard, requireRole('owner', 'tenant', 'resident')] },
     async (request, reply) => {

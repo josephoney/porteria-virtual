@@ -10,7 +10,8 @@ export type PassTicketKind =
   | 'exhausted'
   | 'used'
   | 'expired'
-  | 'revoked';
+  | 'revoked'
+  | 'paused';
 
 export interface PassTicketState {
   kind: PassTicketKind;
@@ -31,6 +32,8 @@ export interface PassTicketPass {
   exitCount: number;
   validUntil: Date | string;
   rule?: Pick<PassRuleSummary, 'remainingUses'> | null;
+  /** Presente cuando el guardia denegó la entrada y el QR está en pausa. */
+  qrPausedAt?: Date | string | null;
 }
 
 /** What the current QR token does: it lets the holder in, or lets them out. */
@@ -97,6 +100,16 @@ export function passTicketState(pass: PassTicketPass, now = new Date()): PassTic
       label: 'Usado',
       detail: 'Este pase ya no se puede usar.',
       icon: '✓',
+    };
+  }
+
+  if (pass.qrPausedAt) {
+    return {
+      kind: 'paused',
+      tone: 'danger',
+      label: 'Pausado',
+      detail: 'El guardia denegó el ingreso. Reactiva el QR para volver a intentarlo.',
+      icon: '⏸',
     };
   }
 

@@ -447,6 +447,7 @@ export async function listDevicePasses(
       exitCount: found.pass.exitCount,
       validUntil: found.pass.validUntil,
       rule,
+      qrPausedAt: found.pass.qrPausedAt,
     });
 
     const linkAlive = found.pass.linkExpiresAt.getTime() >= now.getTime();

@@ -618,6 +618,19 @@ export async function rejectScan(
         .returning();
       if (!updated) throw new Error('scan_already_processed');
 
+      // Una entrada denegada deja el QR en pausa: el visitante no puede volver a
+      // intentarlo con el mismo código hasta que el residente lo reactive.
+      if (scan.action === 'entry') {
+        await tx
+          .update(accessPasses)
+          .set({
+            qrPausedAt: new Date(),
+            qrPausedReason: trimmedReason.slice(0, 40),
+            updatedAt: new Date(),
+          })
+          .where(eq(accessPasses.id, pass.id));
+      }
+
       await enqueueEvent(
         tx,
         createEventEnvelope({

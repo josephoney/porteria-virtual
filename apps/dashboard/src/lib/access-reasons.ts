@@ -5,6 +5,7 @@
 export const accessReasonLabels: Record<string, string> = {
   denied_by_guard: 'Denegado por el guardia',
   pass_used: 'Pase ya utilizado',
+  pass_paused: 'QR pausado por una denegación',
   revoked: 'Pase revocado',
   expired: 'Pase vencido',
   not_valid_now: 'Fuera de vigencia',

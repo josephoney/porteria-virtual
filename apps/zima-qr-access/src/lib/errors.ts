@@ -9,6 +9,7 @@ const MESSAGES: Record<string, string> = {
   gone: 'Este pase ya no está disponible.',
   link_expired: 'El link expiró. Regéneralo desde la app.',
   pass_used: 'Este pase ya fue utilizado.',
+  pass_paused: 'El QR está pausado por una denegación. El residente debe reactivarlo.',
   not_bound: 'Este dispositivo no está vinculado al pase.',
   device_already_bound: 'Este link ya está vinculado a otro dispositivo.',
   invalid_pin: 'El PIN no es correcto.',

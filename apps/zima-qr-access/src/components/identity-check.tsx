@@ -29,6 +29,7 @@ const formatWindow = (from: string, until: string) => {
 
 const ENTRY_ERRORS: Record<string, string> = {
   pass_used: 'Esa autorización ya fue usada.',
+  pass_paused: 'Esa autorización está pausada. El residente debe reactivarla.',
   conflict: 'Esa persona ya está registrada dentro o fuera, según el caso.',
   not_valid_now: 'La autorización no está vigente en este momento.',
   out_of_days: 'Hoy no es un día autorizado para esta persona.',

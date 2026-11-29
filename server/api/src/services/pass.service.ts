@@ -859,6 +859,27 @@ export async function revokePass(
   return { ok: true, data: { id: passId, status: PassStatus.Revoked } };
 }
 
+export async function resumePassQr(
+  requester: PassRequester,
+  passId: string,
+): Promise<PassResult<{ id: string; resumed: boolean }>> {
+  const owned = await findOwnedPass(requester, passId);
+  if (!owned.ok) return owned;
+
+  if (!owned.data.qrPausedAt) {
+    return { ok: true, data: { id: passId, resumed: false } };
+  }
+
+  await db
+    .update(accessPasses)
+    .set({ qrPausedAt: null, qrPausedReason: null, updatedAt: new Date() })
+    .where(eq(accessPasses.id, passId));
+
+  await enqueuePassEvent(requester, 'pass.qr_resumed', owned.data.communityId, { passId });
+
+  return { ok: true, data: { id: passId, resumed: true } };
+}
+
 export async function regenerateLink(
   requester: PassRequester,
   passId: string,

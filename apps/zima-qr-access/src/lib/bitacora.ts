@@ -22,6 +22,7 @@ export interface ActivityItem {
 
 const REASON_TEXTS: Record<string, string> = {
   pass_used: 'El pase ya fue utilizado.',
+  pass_paused: 'El QR estaba pausado por una denegación.',
   revoked: 'El pase fue revocado.',
   expired: 'El pase está expirado.',
   not_valid_now: 'El pase no está vigente en este momento.',

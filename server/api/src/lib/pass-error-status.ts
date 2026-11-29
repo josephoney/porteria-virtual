@@ -39,6 +39,7 @@ export function passErrorStatus(code: PassErrorCode): number {
     case 'scan_already_processed':
       return 409;
     case 'pass_expired':
+    case 'pass_paused':
       return 409;
     case 'daily_limit_reached':
     case 'rate_limited':

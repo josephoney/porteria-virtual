@@ -2,6 +2,7 @@ const MESSAGES: Record<string, string> = {
   not_found: 'Este link no existe o es inválido.',
   link_expired: 'Este link expiró. Pídele al residente que genere uno nuevo.',
   pass_used: 'Este pase ya fue utilizado.',
+  pass_paused: 'El guardia pausó este pase. El residente debe reactivarlo.',
   gone: 'Este pase ya no está disponible.',
   revoked: 'Este pase fue revocado por el residente.',
   expired: 'Este pase expiró.',

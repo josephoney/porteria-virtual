@@ -22,6 +22,7 @@ export type PassErrorCode =
   | 'scan_expired'
   | 'scan_already_processed'
   | 'pass_expired'
+  | 'pass_paused'
   | 'daily_limit_reached'
   | 'rate_limited'
   | 'no_active_shift'
