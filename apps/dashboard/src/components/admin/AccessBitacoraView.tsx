@@ -70,6 +70,7 @@ interface BitacoraEntryRow {
   commentCount: number;
   passType?: string | null;
   passUsage?: { used: number; max: number } | null;
+  passWindow?: string | null;
   newsCount: number;
   photoCount: number;
   createdAt: string;
@@ -654,7 +655,10 @@ export function AccessBitacoraView({
   const selectedRule = readText(selectedDetails?.rule);
   const selectedUsage = selected?.passUsage ?? null;
   const selectedScheduleUsage =
-    [selectedRule, selectedUsage ? `${selectedUsage.used} de ${selectedUsage.max} usados` : null]
+    [
+      selected?.passWindow ?? selectedRule,
+      selectedUsage ? `${selectedUsage.used} de ${selectedUsage.max} usos` : null,
+    ]
       .filter(Boolean)
       .join(' · ') || '—';
   const selectedVehicle = readText(selectedDetails?.vehiclePlate);

@@ -16,7 +16,7 @@ import {
   scanPhotos,
 } from '@porteria/database/schema';
 import { buildLocationPath } from './location-path.service.js';
-import { countDailyUses } from './pass-schedule.service.js';
+import { countDailyUses, describeWindow } from './pass-schedule.service.js';
 import type {
   BitacoraCommentDto,
   BitacoraEntryDetailDto,
@@ -666,6 +666,7 @@ export async function getBitacoraEntry(
   // el JSON técnico: en la lectura rápida no aporta.
   let passType: (typeof accessPasses.$inferSelect)['type'] | null = null;
   let passUsage: { used: number; max: number } | null = null;
+  let passWindow: string | null = null;
   if (entry.passId) {
     const [pass] = await db
       .select()
@@ -680,6 +681,7 @@ export async function getBitacoraEntry(
           : await countDailyUses(pass, community?.timezone ?? 'UTC', entry.createdAt);
       passType = pass.type;
       passUsage = { used: Math.min(used, max), max };
+      passWindow = describeWindow(pass);
     }
   }
 
@@ -757,6 +759,7 @@ export async function getBitacoraEntry(
       ),
       passType,
       passUsage,
+      passWindow,
       comments: commentDtos,
       consent: consent
         ? {

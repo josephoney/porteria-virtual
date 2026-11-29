@@ -259,3 +259,19 @@ export async function buildPassRule(
     summary: describeRule(pass, timezone, left),
   };
 }
+/**
+ * La mitad visible del horario, sin el conteo de usos: días y ventana. Se usa en
+ * el detalle de la bitácora, donde los usos se muestran aparte.
+ */
+export function describeWindow(pass: AccessPassRow): string {
+  const window =
+    pass.timeFrom && pass.timeTo
+      ? `de ${formatStoredTime(pass.timeFrom)} a ${formatStoredTime(pass.timeTo)}`
+      : 'sin horario fijo';
+  const capitalised = window.charAt(0).toUpperCase() + window.slice(1);
+
+  if (pass.recurrence === 'once') return capitalised;
+  const days =
+    pass.recurrence === 'weekly' ? describeDays(pass.allowedDays ?? []) : 'Todos los días';
+  return `${days} · ${capitalised}`;
+}
