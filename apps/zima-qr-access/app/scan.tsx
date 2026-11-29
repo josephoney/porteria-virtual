@@ -91,8 +91,6 @@ export default function GuardScanScreen() {
   const [mode, setMode] = useState<'idle' | 'change'>('idle');
   const [pickedAccessPointId, setPickedAccessPointId] = useState<string | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
-  // Cambiar este contador cierra la cámara y la hoja de cédula del otro flujo.
-  const [identityCloseKey, setIdentityCloseKey] = useState(0);
   const [scanResult, setScanResult] = useState<ScanPassResponse | null>(null);
   const [decision, setDecision] = useState<ScanDecisionResponse | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
@@ -269,7 +267,6 @@ export default function GuardScanScreen() {
    * that is not scanning should not have the camera running.
    */
   const openCamera = async () => {
-    setIdentityCloseKey((key) => key + 1);
     setScanned(false);
     setScanError(null);
     if (!permission?.granted) {
@@ -488,8 +485,36 @@ export default function GuardScanScreen() {
 
           <Card>
             <Text style={ui.sectionTitle}>Registro</Text>
-            {cameraOpen ? (
-              <>
+            <Button
+              label="Escanear QR"
+              variant="secondary"
+              onPress={() => void openCamera()}
+              disabled={busy}
+            />
+            <IdentityCheck request={request} onConfirmed={() => void refresh()} />
+          </Card>
+
+          {flash ? (
+            <Card>
+              <Text style={styles.flash}>{flash}</Text>
+            </Card>
+          ) : null}
+
+          {scanError ? (
+            <Card>
+              <Text style={ui.error}>{scanError}</Text>
+            </Card>
+          ) : null}
+
+          <Modal
+            visible={cameraOpen}
+            transparent
+            animationType="fade"
+            onRequestClose={() => setCameraOpen(false)}
+          >
+            <View style={styles.cameraBackdrop}>
+              <View style={styles.cameraSheet}>
+                <Text style={styles.cameraTitle}>Escanear QR</Text>
                 <View style={styles.cameraWrap}>
                   <CameraView
                     style={styles.camera}
@@ -505,35 +530,9 @@ export default function GuardScanScreen() {
                   <View style={styles.aimFrame} pointerEvents="none" />
                 </View>
                 <Button label="Cancelar" variant="ghost" onPress={() => setCameraOpen(false)} />
-              </>
-            ) : (
-              <Button
-                label="Escanear QR"
-                variant="secondary"
-                onPress={() => void openCamera()}
-                disabled={busy}
-              />
-            )}
-            <IdentityCheck
-              request={request}
-              onConfirmed={() => void refresh()}
-              closeSignal={identityCloseKey}
-              onOpen={() => setCameraOpen(false)}
-            />
-          </Card>
-
-          {flash ? (
-            <Card>
-              <Text style={styles.flash}>{flash}</Text>
-            </Card>
-          ) : null}
-
-          {scanError ? (
-            <Card>
-              <Text style={ui.error}>{scanError}</Text>
-              <Button label="Escanear otro" variant="secondary" onPress={resetScan} />
-            </Card>
-          ) : null}
+              </View>
+            </View>
+          </Modal>
 
           <Modal
             visible={Boolean(scanResult)}
@@ -851,6 +850,25 @@ const styles = StyleSheet.create({
   companionLine: {
     color: colors.textMuted,
     fontSize: 14,
+  },
+  cameraBackdrop: {
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    flex: 1,
+    justifyContent: 'center',
+    padding: spacing.lg,
+  },
+  cameraSheet: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    gap: spacing.sm,
+    padding: spacing.md,
+  },
+  cameraTitle: {
+    color: colors.text,
+    fontSize: typography.heading,
+    fontWeight: '700',
   },
   cameraWrap: {
     borderRadius: radius.lg,

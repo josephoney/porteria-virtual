@@ -48,15 +48,9 @@ const ENTRY_ERRORS: Record<string, string> = {
 export function IdentityCheck({
   request,
   onConfirmed,
-  closeSignal,
-  onOpen,
 }: {
   request: RequestFn;
   onConfirmed: () => void;
-  /** Al cambiar, cierra la cámara y la hoja de cédula (otro flujo tomó el foco). */
-  closeSignal?: number;
-  /** Avisa que este flujo se abrió, para cerrar el escáner de QR. */
-  onOpen?: () => void;
 }) {
   const [cameraOpen, setCameraOpen] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
@@ -75,14 +69,6 @@ export function IdentityCheck({
     const timer = setTimeout(() => setPopup(''), 4000);
     return () => clearTimeout(timer);
   }, [popup]);
-
-  // Escanear QR y verificar por cédula son excluyentes: si el otro flujo se
-  // abre, este se cierra.
-  useEffect(() => {
-    if (closeSignal === undefined) return;
-    setCameraOpen(false);
-    setManualOpen(false);
-  }, [closeSignal]);
 
   function reset() {
     setCandidates(null);
@@ -192,24 +178,32 @@ export function IdentityCheck({
         onPress={() => {
           reset();
           setManualOpen(false);
-          const next = !cameraOpen;
-          setCameraOpen(next);
-          if (next) onOpen?.();
+          setCameraOpen(true);
         }}
         disabled={searching}
       />
 
-      {cameraOpen ? (
-        <View style={styles.cameraBox}>
-          <CameraView
-            style={styles.camera}
-            facing="back"
-            barcodeScannerSettings={{ barcodeTypes: ['pdf417'] }}
-            onBarcodeScanned={onBarcodeScanned}
-          />
-          <Button label="Cancelar" variant="ghost" onPress={() => setCameraOpen(false)} />
+      <Modal
+        visible={cameraOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setCameraOpen(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.cameraTitle}>Escanear cédula</Text>
+            <View style={styles.cameraBox}>
+              <CameraView
+                style={styles.camera}
+                facing="back"
+                barcodeScannerSettings={{ barcodeTypes: ['pdf417'] }}
+                onBarcodeScanned={onBarcodeScanned}
+              />
+            </View>
+            <Button label="Cancelar" variant="ghost" onPress={() => setCameraOpen(false)} />
+          </View>
         </View>
-      ) : null}
+      </Modal>
 
       {manualOpen ? (
         <Modal
@@ -263,7 +257,6 @@ export function IdentityCheck({
             reset();
             setCameraOpen(false);
             setManualOpen(true);
-            onOpen?.();
           }}
           disabled={searching}
         />
@@ -397,6 +390,11 @@ export function IdentityCheck({
 const styles = StyleSheet.create({
   wrapper: {
     gap: spacing.md,
+  },
+  cameraTitle: {
+    color: colors.text,
+    fontSize: typography.heading,
+    fontWeight: '700',
   },
   cameraBox: {
     gap: spacing.sm,
