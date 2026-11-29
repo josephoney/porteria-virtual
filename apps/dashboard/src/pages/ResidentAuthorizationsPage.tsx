@@ -110,9 +110,9 @@ const STATUS_LABELS: Record<DisplayStatus, string> = {
   paused: 'Pausada',
 };
 
-const STATUS_VARIANTS: Record<DisplayStatus, 'default' | 'secondary' | 'destructive' | 'outline'> =
+const STATUS_VARIANTS: Record<DisplayStatus, 'success' | 'default' | 'secondary' | 'destructive' | 'outline'> =
   {
-    active: 'default',
+    active: 'success',
     used: 'secondary',
     revoked: 'destructive',
     expired: 'outline',

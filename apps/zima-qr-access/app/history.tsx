@@ -1,4 +1,5 @@
 import type { PassStatus } from '@porteria/shared';
+import { passStateBadge, passStatusTone } from '@porteria/shared';
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -21,20 +22,8 @@ const FILTERS: Array<{ value: Filter; label: string }> = [
   { value: 'expired', label: 'Expirados' },
 ];
 
-function statusTone(status: PassStatus): 'success' | 'warning' | 'danger' | 'info' | 'neutral' {
-  switch (status) {
-    case 'active':
-      return 'success';
-    case 'used':
-      return 'info';
-    case 'revoked':
-      return 'danger';
-    case 'expired':
-      return 'warning';
-    default:
-      return 'neutral';
-  }
-}
+/* El tono vive en @porteria/shared para que coincida con el resto. */
+const statusTone = passStatusTone;
 
 export default function HistoryScreen() {
   const { session, request } = useAuth();
@@ -111,7 +100,15 @@ export default function HistoryScreen() {
                 <Text style={ui.sectionTitle}>
                   {pass.visitorFirstName} {pass.visitorLastName}
                 </Text>
-                <Badge label={statusLabel(pass.status)} tone={statusTone(pass.status)} />
+                <View style={styles.badges}>
+                  <Badge label={statusLabel(pass.status)} tone={statusTone(pass.status)} />
+                  {passStateBadge(pass) ? (
+                    <Badge
+                      label={passStateBadge(pass)!.label}
+                      tone={passStateBadge(pass)!.tone}
+                    />
+                  ) : null}
+                </View>
               </View>
               <Text style={ui.muted}>{pass.locationPath}</Text>
               <Text style={ui.muted}>
@@ -154,6 +151,10 @@ const styles = StyleSheet.create({
   },
   chipLabelSelected: {
     color: colors.primary,
+  },
+  badges: {
+    flexDirection: 'row',
+    gap: spacing.xs,
   },
   row: {
     flexDirection: 'row',

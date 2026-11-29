@@ -41,3 +41,27 @@ The system SHALL let the resident reactivate a paused pass.
 
 - **WHEN** otra persona intenta reactivar el pase
 - **THEN** la respuesta es `403` o `404`
+### Requirement: Status badge coherence
+
+The pass status badges SHALL use the same tone on the resident app, the guard app and the
+dashboard.
+
+#### Scenario: Activo
+
+- **WHEN** un pase está activo
+- **THEN** el badge «Activo» es verde en todas las superficies
+
+#### Scenario: Activo y pausado
+
+- **WHEN** un pase está activo pero pausado
+- **THEN** se muestran dos badges: «Activo» en verde y «Pausado» en rojo
+
+#### Scenario: Activo y dentro
+
+- **WHEN** un pase está activo y el visitante está dentro
+- **THEN** se muestran «Activo» en verde y «Dentro» en naranja
+
+#### Scenario: Estados finales
+
+- **WHEN** el pase está usado, vencido o revocado
+- **THEN** el badge principal usa el tono neutro o rojo correspondiente, igual en todas las superficies

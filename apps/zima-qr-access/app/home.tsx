@@ -1,7 +1,7 @@
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { isPermanentPass } from '@porteria/shared';
+import { isPermanentPass, passStateBadge, passStatusTone } from '@porteria/shared';
 
 import type { PassWithPath } from '@/api/passes';
 import { useAuth } from '@/auth/AuthContext';
@@ -116,24 +116,30 @@ export default function ResidentHomeScreen() {
           }
         />
       ) : (
-        passes.map((pass) => (
-          <Card key={pass.id} onPress={() => router.push(`/pass/${pass.id}`)}>
-            <View style={styles.passHeader}>
-              <Text style={ui.sectionTitle}>
-                {pass.visitorFirstName} {pass.visitorLastName}
+        passes.map((pass) => {
+          const state = passStateBadge(pass);
+          return (
+            <Card key={pass.id} onPress={() => router.push(`/pass/${pass.id}`)}>
+              <View style={styles.passHeader}>
+                <Text style={ui.sectionTitle}>
+                  {pass.visitorFirstName} {pass.visitorLastName}
+                </Text>
+                <View style={styles.badges}>
+                  <Badge label={statusLabel(pass.status)} tone={passStatusTone(pass.status)} />
+                  {state ? <Badge label={state.label} tone={state.tone} /> : null}
+                </View>
+              </View>
+              <Text style={ui.muted}>{pass.locationPath}</Text>
+              <Text style={ui.muted}>
+                {isPermanentPass(pass.validUntil)
+                  ? 'Sin vencimiento'
+                  : `Vence ${formatDate(pass.validUntil)}`}{' '}
+                · {presenceLabel(pass.presenceState)}
               </Text>
-              <Badge label={statusLabel(pass.status)} tone="info" />
-            </View>
-            <Text style={ui.muted}>{pass.locationPath}</Text>
-            <Text style={ui.muted}>
-              {isPermanentPass(pass.validUntil)
-                ? 'Sin vencimiento'
-                : `Vence ${formatDate(pass.validUntil)}`}{' '}
-              · {presenceLabel(pass.presenceState)}
-            </Text>
-            {pass.vehiclePlate ? <Text style={ui.muted}>Vehículo {pass.vehiclePlate}</Text> : null}
-          </Card>
-        ))
+              {pass.vehiclePlate ? <Text style={ui.muted}>Vehículo {pass.vehiclePlate}</Text> : null}
+            </Card>
+          );
+        })
       )}
 
       <Button label="Actualizar" variant="ghost" onPress={() => void load()} />
@@ -159,6 +165,10 @@ const styles = StyleSheet.create({
   },
   actions: {
     gap: spacing.sm,
+  },
+  badges: {
+    flexDirection: 'row',
+    gap: spacing.xs,
   },
   passHeader: {
     flexDirection: 'row',

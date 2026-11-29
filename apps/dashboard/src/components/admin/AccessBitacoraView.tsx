@@ -143,10 +143,10 @@ const resultConfig: Record<
   BitacoraResultValue,
   {
     label: string;
-    variant: 'default' | 'secondary' | 'warning' | 'destructive' | 'outline';
+    variant: 'success' | 'default' | 'secondary' | 'warning' | 'destructive' | 'outline';
   }
 > = {
-  authorized: { label: 'Autorizado', variant: 'default' },
+  authorized: { label: 'Autorizado', variant: 'success' },
   denied: { label: 'Denegado', variant: 'destructive' },
   code_failure: { label: 'Falla de código', variant: 'warning' },
   observation: { label: 'Observación', variant: 'secondary' },

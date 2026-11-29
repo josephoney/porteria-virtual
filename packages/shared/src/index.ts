@@ -220,3 +220,8 @@ export type {
   PassTicketTone,
 } from './utils/pass-ticket-state.js';
 export { PASS_ACTION_LABEL, passAction, passTicketState } from './utils/pass-ticket-state.js';
+export {
+  passStateBadge,
+  passStatusTone,
+  type PassStatusTone,
+} from './utils/pass-status-badge.js';
