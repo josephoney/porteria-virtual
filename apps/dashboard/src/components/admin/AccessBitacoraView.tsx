@@ -246,7 +246,7 @@ function NoteCounters({ entry }: { entry: BitacoraEntryRow }) {
     `${value} ${value === 1 ? singular : plural}`;
 
   return (
-    <div className="flex items-center justify-end gap-2 text-[11px] text-muted-foreground">
+    <div className="flex items-center justify-start gap-2 text-[11px] text-muted-foreground">
       <span
         className="inline-flex items-center gap-1"
         title={label(entry.commentCount, 'comentario', 'comentarios')}
@@ -920,19 +920,19 @@ export function AccessBitacoraView({
       ) : (
         <div className="max-h-[55vh] overflow-auto panel">
           <Table className="w-full table-fixed text-xs [&_td]:px-3 [&_td]:py-2.5 [&_td]:align-middle [&_th]:px-3">
-            <TableHeader className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:whitespace-nowrap [&_th]:bg-card [&_th]:text-[11px]">
+            <TableHeader className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:whitespace-nowrap [&_th]:bg-card [&_th]:text-[11px] [&_th]:font-semibold">
               <TableRow>
                 <TableHead className="w-[76px]">Fecha</TableHead>
                 <TableHead className="w-[72px]">Hora</TableHead>
-                <TableHead className="w-[14%]" style={{ paddingLeft: '1.75rem' }}>Persona</TableHead>
+                <TableHead className="w-[12%]" style={{ paddingLeft: '1.75rem' }}>Persona</TableHead>
                 <TableHead>Vehículo</TableHead>
-                <TableHead>Guardia</TableHead>
+                <TableHead className="w-[8%]">Guardia</TableHead>
                 <TableHead className="w-[15%]">Autorizó</TableHead>
                 <TableHead className="w-[12%]">Destino</TableHead>
-                <TableHead>Acceso</TableHead>
+                <TableHead className="w-[9%]">Acceso</TableHead>
                 {showCommunity && <TableHead>Comunidad</TableHead>}
-                <TableHead className="w-[17%]">Observación</TableHead>
-                <TableHead className="w-[100px] text-right">Notas</TableHead>
+                <TableHead className="w-[15%]">Observación</TableHead>
+                <TableHead className="w-[100px]">Notas</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -994,7 +994,7 @@ export function AccessBitacoraView({
                       {entry.summary}
                     </p>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell>
                     <NoteCounters entry={entry} />
                   </TableCell>
                 </TableRow>
