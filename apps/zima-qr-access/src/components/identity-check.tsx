@@ -1,6 +1,7 @@
 import { CameraView } from 'expo-camera';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Keyboard, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform } from 'react-native';
 import { isPermanentPass } from '@porteria/shared';
 
 import {
@@ -221,7 +222,10 @@ export function IdentityCheck({
             quedan por encima del teclado numérico sin depender del scroll de la
             pantalla que hay detrás.
           */}
-          <View style={styles.manualBackdrop}>
+          <KeyboardAvoidingView
+            style={styles.manualBackdrop}
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          >
             <View style={styles.manualBox}>
               <Text style={ui.body}>Número de cédula</Text>
               <TextInput
@@ -243,7 +247,7 @@ export function IdentityCheck({
               />
               <Button label="Cancelar" variant="ghost" onPress={() => setManualOpen(false)} />
             </View>
-          </View>
+          </KeyboardAvoidingView>
         </Modal>
       ) : (
         <Button
@@ -402,9 +406,8 @@ const styles = StyleSheet.create({
   },
   manualBackdrop: {
     flex: 1,
-    justifyContent: 'flex-start',
+    justifyContent: 'flex-end',
     padding: spacing.lg,
-    paddingTop: 200,
     backgroundColor: 'rgba(0,0,0,0.85)',
   },
   manualBox: {
