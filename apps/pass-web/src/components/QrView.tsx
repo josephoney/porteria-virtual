@@ -30,6 +30,7 @@ export function QrView({ token, preview, onExit }: QrViewProps) {
   const [status, setStatus] = useState(preview.status);
   const [exitCount, setExitCount] = useState(preview.exitCount);
   const [remainingUses, setRemainingUses] = useState(preview.remainingUses);
+  const [qrPausedAt, setQrPausedAt] = useState<string | null>(preview.qrPausedAt);
   // El aviso se acepta una vez por pase. Mientras no esté aceptado no se pide
   // el QR: mostrar el código sin la autorización registrada dejaría el acceso
   // sin prueba de consentimiento.
@@ -86,6 +87,7 @@ export function QrView({ token, preview, onExit }: QrViewProps) {
           setStatus(next.status);
           setExitCount(next.exitCount);
           setRemainingUses(next.remainingUses);
+          setQrPausedAt(next.qrPausedAt);
           if (next.status !== 'active') {
             onExitRef.current(next.status === 'used' ? 'pass_used' : next.status);
           }
@@ -124,6 +126,7 @@ export function QrView({ token, preview, onExit }: QrViewProps) {
     exitCount,
     validUntil: preview.validUntil,
     rule: { remainingUses },
+    qrPausedAt,
   });
 
   // Lo que hará este QR ahora: dejar entrar o dejar salir.

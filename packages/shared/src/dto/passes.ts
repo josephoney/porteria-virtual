@@ -73,6 +73,8 @@ export interface PublicPassPreview {
   remainingUses: number;
   status: PassStatus;
   presenceState: PresenceState;
+  /** Cuándo se pausó el QR tras una denegación; `null` cuando está habilitado. */
+  qrPausedAt: string | null;
   pinRequired: boolean;
   /**
    * Estado del aviso de privacidad. Sin aceptación no se emite el QR: la
@@ -89,6 +91,8 @@ export interface PublicPassPreview {
 export interface PassStatusResponse {
   status: PassStatus;
   presenceState: PresenceState;
+  /** Cuándo el guardia denegó la entrada y el QR quedó pausado. */
+  qrPausedAt: string | null;
   exitCount: number;
   remainingUses: number;
   nextWindow: { from: string; to: string } | null;

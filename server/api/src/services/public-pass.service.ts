@@ -170,6 +170,7 @@ export async function previewPass(
       companionCount: found.pass.companions.length,
       status: found.pass.status,
       presenceState: found.pass.presenceState,
+      qrPausedAt: found.pass.qrPausedAt ? found.pass.qrPausedAt.toISOString() : null,
       pinRequired: found.pass.pinEnabled,
       type: found.pass.type,
       recurrence: found.pass.recurrence,
@@ -373,6 +374,7 @@ export async function getPublicStatus(
     data: {
       status: found.pass.status,
       presenceState: found.pass.presenceState,
+      qrPausedAt: found.pass.qrPausedAt ? found.pass.qrPausedAt.toISOString() : null,
       nextWindow: null,
       exitCount: found.pass.exitCount,
       remainingUses: (await buildPassRule(found.pass, found.timezone, new Date())).remainingUses,

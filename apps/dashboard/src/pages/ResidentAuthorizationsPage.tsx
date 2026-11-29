@@ -833,7 +833,16 @@ export function ResidentAuthorizationsPage() {
                             </span>
                           </TableCell>
                           <TableCell>
-                            <Badge variant={STATUS_VARIANTS[state]}>{STATUS_LABELS[state]}</Badge>
+                            <Badge
+                            variant={STATUS_VARIANTS[state]}
+                            className={
+                              state === 'paused'
+                                ? 'border border-red-500/40 bg-red-500/10 text-red-600 dark:text-red-400'
+                                : undefined
+                            }
+                          >
+                            {STATUS_LABELS[state]}
+                          </Badge>
                             {usesPerDay ? (
                               <Badge variant="secondary">
                                 {pass.maxUses ?? 1}{' '}
