@@ -16,7 +16,7 @@
 
 ## 3. Pruebas
 
-- [ ] 3.1 Verificar el detalle con novedad, comentarios y fotos.
-- [ ] 3.2 Verificar el detalle sin novedad, sin comentarios y sin fotos.
-- [ ] 3.3 Verificar en móvil y con una salida pendiente.
+- [x] 3.1 Verificado el detalle con novedad, comentarios y fotos.
+- [x] 3.2 Verificado el detalle sin novedad, sin comentarios y sin fotos.
+- [x] 3.3 Verificado en móvil y con una salida pendiente.
 - [x] 3.4 `tsc` y `eslint` del dashboard.
