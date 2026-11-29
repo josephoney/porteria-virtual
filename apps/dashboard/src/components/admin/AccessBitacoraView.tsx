@@ -918,21 +918,21 @@ export function AccessBitacoraView({
           No hay movimientos para los filtros seleccionados.
         </div>
       ) : (
-        <div className="max-h-[55vh] overflow-auto panel">
-          <Table className="w-full table-fixed text-xs [&_td]:px-3 [&_td]:py-2.5 [&_td]:align-middle [&_th]:px-3">
-            <TableHeader className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:whitespace-nowrap [&_th]:bg-card [&_th]:text-[11px] [&_th]:font-semibold">
+        <div className="max-h-[68vh] overflow-auto panel [&_[data-slot=table-container]]:overflow-visible">
+          <Table className="w-full table-fixed text-xs [&_td]:px-2.5 [&_td]:py-2.5 [&_td]:align-middle [&_th]:px-2.5">
+            <TableHeader className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:whitespace-nowrap [&_th]:bg-card [&_th]:text-[13px] [&_th]:font-semibold">
               <TableRow>
-                <TableHead className="w-[76px]">Fecha</TableHead>
-                <TableHead className="w-[72px]">Hora</TableHead>
+                <TableHead className="w-[7%]">Fecha</TableHead>
+                <TableHead className="w-[5.5%]">Hora</TableHead>
                 <TableHead className="w-[12%]" style={{ paddingLeft: '1.75rem' }}>Persona</TableHead>
-                <TableHead>Vehículo</TableHead>
+                <TableHead className="w-[5.5%]">Vehículo</TableHead>
                 <TableHead className="w-[8%]">Guardia</TableHead>
-                <TableHead className="w-[15%]">Autorizó</TableHead>
-                <TableHead className="w-[12%]">Destino</TableHead>
+                <TableHead className="w-[13%]">Autorizó</TableHead>
+                <TableHead className="w-[11%]">Destino</TableHead>
                 <TableHead className="w-[9%]">Acceso</TableHead>
-                {showCommunity && <TableHead>Comunidad</TableHead>}
-                <TableHead className="w-[15%]">Observación</TableHead>
-                <TableHead className="w-[100px]">Notas</TableHead>
+                {showCommunity && <TableHead className="w-[7%]">Comunidad</TableHead>}
+                <TableHead className="w-[13%]">Observación</TableHead>
+                <TableHead className="w-[9%]">Notas</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
