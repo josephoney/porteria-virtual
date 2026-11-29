@@ -51,12 +51,19 @@ export function AnalysisPage({ scope = 'tenant' }: { scope?: 'tenant' | 'platfor
 
   const section = requested as Section;
   const page = meta[section];
+  const fillsViewport = section === 'bitacora' || section === 'bitacora-accesos';
 
   return (
-    <div className="p-6 space-y-6 overflow-y-auto">
+    <div
+      className={
+        fillsViewport
+          ? 'flex h-full min-h-0 flex-col gap-6 p-6'
+          : 'p-6 space-y-6 overflow-y-auto'
+      }
+    >
       <PageHeader title={page.title} description={page.description} />
-      {section === 'bitacora' && <AccessBitacoraView compact poll />}
-      {section === 'bitacora-accesos' && <AccessBitacoraView compact poll />}
+      {section === 'bitacora' && <AccessBitacoraView compact poll fill />}
+      {section === 'bitacora-accesos' && <AccessBitacoraView compact poll fill />}
       {section === 'reports' && <ReportsPanel />}
       {section === 'history' && <EventHistoryView />}
     </div>

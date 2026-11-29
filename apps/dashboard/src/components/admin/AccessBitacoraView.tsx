@@ -98,6 +98,8 @@ interface AccessBitacoraViewProps {
   communityId?: string | null;
   accessPointId?: string | null;
   compact?: boolean;
+  /** Ocupa el alto disponible y deja el scroll solo en la tabla. */
+  fill?: boolean;
   /**
    * Bump this value to refetch the current page. It is a deliberate retrigger:
    * the filters and the pagination stay where the user left them, unlike a
@@ -356,6 +358,7 @@ export function AccessBitacoraView({
   compact = false,
   refreshToken = 0,
   poll = false,
+  fill = false,
 }: AccessBitacoraViewProps) {
   const { user, activeMembership } = useAuth();
   const isOrgAdmin = activeMembership?.role === 'org_admin';
@@ -722,7 +725,15 @@ export function AccessBitacoraView({
   }
 
   return (
-    <div className={compact ? 'space-y-4' : 'p-6 space-y-6 overflow-y-auto'}>
+    <div
+      className={
+        fill
+          ? 'flex min-h-0 flex-1 flex-col gap-4'
+          : compact
+            ? 'space-y-4'
+            : 'p-6 space-y-6 overflow-y-auto'
+      }
+    >
       {!compact && (
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -918,7 +929,13 @@ export function AccessBitacoraView({
           No hay movimientos para los filtros seleccionados.
         </div>
       ) : (
-        <div className="max-h-[68vh] overflow-auto panel [&_[data-slot=table-container]]:overflow-visible">
+        <div
+          className={
+            fill
+              ? 'min-h-0 flex-1 overflow-auto panel [&_[data-slot=table-container]]:overflow-visible'
+              : 'max-h-[68vh] overflow-auto panel [&_[data-slot=table-container]]:overflow-visible'
+          }
+        >
           <Table className="w-full table-fixed text-xs [&_td]:px-2.5 [&_td]:py-2.5 [&_td]:align-middle [&_th]:px-2.5">
             <TableHeader className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:whitespace-nowrap [&_th]:bg-card [&_th]:text-[13px] [&_th]:font-semibold">
               <TableRow>
