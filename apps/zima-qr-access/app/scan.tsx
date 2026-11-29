@@ -645,8 +645,6 @@ export default function GuardScanScreen() {
                             : 'Acceso rechazado. La bitácora quedó actualizada.'}
                         </Text>
                       ) : null}
-
-                      <Button label="Escanear otro" variant="secondary" onPress={resetScan} />
                     </Card>
                   ) : null}
                 </ScrollView>
@@ -770,7 +768,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: spacing.sm,
     padding: spacing.lg,
-    maxHeight: '85%',
+    // Un poco más alto que antes: el contenido de la decisión debe caber con
+    // su marco visible, sin que el borde inferior quede fuera de pantalla.
+    maxHeight: '92%',
+    overflow: 'hidden',
   },
   modalScroll: {
     flexShrink: 1,
