@@ -36,12 +36,12 @@
   color: #e8eeff;
   --sidebar: #071640;
   --sidebar-foreground: #e8eeff;
-  --sidebar-primary: #f6c453;
-  --sidebar-primary-foreground: #071640;
-  --sidebar-accent: #f6c453;
-  --sidebar-accent-foreground: #071640;
+  --sidebar-primary: #2f6bff;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #2f6bff;
+  --sidebar-accent-foreground: #ffffff;
   --sidebar-border: rgb(255 255 255 / 12%);
-  --sidebar-ring: #f6c453;
+  --sidebar-ring: #6b93ff;
   position: relative;
   isolation: isolate;
   background-color: #071640;
@@ -65,7 +65,7 @@
 }
 
 .app-sidebar [data-slot='sidebar-menu-button'][data-active='true'] {
-  color: #071640;
+  color: #ffffff;
 }
 
 .app-sidebar [data-slot='sidebar-inner'] {
@@ -82,5 +82,5 @@
 }
 
 .app-sidebar [data-slot='sidebar-menu-button'][data-active='true']:hover {
-  background-color: #ffd166;
+  background-color: #4a82ff;
 }
