@@ -68,6 +68,7 @@ export function GuardOperationsView() {
   const [detail, setDetail] = useState<GuardDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [logTab, setLogTab] = useState<'access' | 'shifts'>('access');
   const [form, setForm] = useState<UpdateGuardProfileDto>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -313,14 +314,35 @@ export function GuardOperationsView() {
         </Card>
 
         <div className="space-y-2">
-          <h2 className="text-sm font-semibold">Bitácora de hoy</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold">Bitácora de hoy</h2>
+            <div className="flex gap-1 rounded-full bg-muted p-1">
+              <Button
+                type="button"
+                size="sm"
+                variant={logTab === 'access' ? 'default' : 'ghost'}
+                onClick={() => setLogTab('access')}
+              >
+                Ingresos y salidas
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={logTab === 'shifts' ? 'default' : 'ghost'}
+                onClick={() => setLogTab('shifts')}
+              >
+                Turnos
+              </Button>
+            </div>
+          </div>
           {communityId && accessPointId ? (
             <AccessBitacoraView
-              key={`${accessPointId}-${date}`}
+              key={`${accessPointId}-${date}-${logTab}`}
               communityId={communityId}
               accessPointId={accessPointId}
               compact
-              includeShifts
+              includeShifts={false}
+              types={logTab === 'shifts' ? 'shift_start,shift_end' : undefined}
               defaultFrom={date}
               defaultTo={date}
             />

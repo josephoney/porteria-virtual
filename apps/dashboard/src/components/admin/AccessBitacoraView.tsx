@@ -128,6 +128,8 @@ interface AccessBitacoraViewProps {
   defaultTo?: string;
   /** Incluye los eventos de turno además de las visitas. */
   includeShifts?: boolean;
+  /** Fija los tipos exactos (coma separada); oculta el selector de tipo. */
+  types?: string;
   /**
    * Bump this value to refetch the current page. It is a deliberate retrigger:
    * the filters and the pagination stay where the user left them, unlike a
@@ -203,7 +205,16 @@ const HIDDEN_EVENT_TYPES = ['shift_start', 'shift_end'];
  * single event type when the user picks one. The exclusion travels as a comma
  * separated list because the API takes one type per request.
  */
-function applyTypeFilter(params: URLSearchParams, type: string, includeShifts = false) {
+function applyTypeFilter(
+  params: URLSearchParams,
+  type: string,
+  includeShifts = false,
+  types?: string,
+) {
+  if (types) {
+    params.set('types', types);
+    return;
+  }
   if (!includeShifts) params.set('excludeTypes', HIDDEN_EVENT_TYPES.join(','));
   if (type !== 'all') params.set('type', type);
 }
@@ -489,6 +500,7 @@ export function AccessBitacoraView({
   defaultFrom,
   defaultTo,
   includeShifts = false,
+  types,
 }: AccessBitacoraViewProps) {
   const { user, activeMembership } = useAuth();
   const isOrgAdmin = activeMembership?.role === 'org_admin';
@@ -644,7 +656,7 @@ export function AccessBitacoraView({
       if (accessPointId !== 'all') params.set('accessPointId', accessPointId);
       if (guardId !== 'all') params.set('guardId', guardId);
       if (result !== 'all') params.set('result', result);
-      applyTypeFilter(params, type, includeShifts);
+      applyTypeFilter(params, type, includeShifts, types);
       if (from) params.set('from', new Date(`${from}T00:00:00`).toISOString());
       if (to) params.set('to', new Date(`${to}T23:59:59`).toISOString());
       params.set('sort', group ? 'date' : sort);
@@ -652,7 +664,20 @@ export function AccessBitacoraView({
       params.set('group', group ? 'pass' : 'none');
       return params;
     },
-    [communityId, accessPointId, guardId, result, type, from, to, sort, dir, group, includeShifts],
+    [
+      communityId,
+      accessPointId,
+      guardId,
+      result,
+      type,
+      from,
+      to,
+      sort,
+      dir,
+      group,
+      includeShifts,
+      types,
+    ],
   );
 
   const load = useCallback(async () => {
@@ -1060,28 +1085,32 @@ export function AccessBitacoraView({
             </SelectContent>
           </Select>
         </div>
-        <div className="space-y-1">
-          <Label>Tipo</Label>
-          <Select
-            value={type}
-            onValueChange={(value) => {
-              setType(value);
-              setPage(1);
-            }}
-          >
-            <SelectTrigger className="w-48" aria-label="Filtrar por tipo">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos</SelectItem>
-              {(includeShifts ? Object.entries(typeLabels) : selectableTypeLabels).map(([value, label]) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        {!types && (
+          <div className="space-y-1">
+            <Label>Tipo</Label>
+            <Select
+              value={type}
+              onValueChange={(value) => {
+                setType(value);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger className="w-48" aria-label="Filtrar por tipo">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos</SelectItem>
+                {(includeShifts ? Object.entries(typeLabels) : selectableTypeLabels).map(
+                  ([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ),
+                )}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
         <div className="space-y-1">
           <Label>Desde</Label>
           <Input

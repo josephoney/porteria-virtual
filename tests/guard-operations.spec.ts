@@ -22,6 +22,11 @@ test.describe('guard operations hub', () => {
 
     await page.keyboard.press('Escape');
     await expect(page.getByRole('heading', { name: 'Bitácora de hoy' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Ingresos y salidas' })).toBeVisible();
+    await page.getByRole('button', { name: 'Turnos', exact: true }).click();
+    await expect(page.getByText(/Turno iniciado|Turno finalizado/).first()).toBeVisible({
+      timeout: 10_000,
+    });
   });
 
   test('analysis turnos section lists the history', async ({ page }) => {
