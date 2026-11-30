@@ -19,7 +19,11 @@ import {
   organizations,
   people,
 } from '@porteria/database/schema';
-import { insertBitacoraEntry, listBitacora } from '../src/services/bitacora.service.js';
+import {
+  getBitacoraEntry,
+  insertBitacoraEntry,
+  listBitacora,
+} from '../src/services/bitacora.service.js';
 import type { BitacoraRequester } from '../src/services/bitacora.service.js';
 
 const db = createDb();
@@ -350,6 +354,15 @@ describe('bitacora authorizer context and counters', () => {
 
     const entry = await insert('pass_entry', new Date('2026-02-01T10:00:00Z'));
     const exit = await insert('pass_exit', new Date('2026-02-01T12:00:00Z'));
+
+    const detail = await getBitacoraEntry(requester, exit);
+    assert.ok(detail.ok);
+    assert.equal(detail.data.passDurationSeconds, 7200);
+
+    const openEntry = await insert('pass_entry', new Date('2026-02-01T13:00:00Z'));
+    const openDetail = await getBitacoraEntry(requester, openEntry);
+    assert.ok(openDetail.ok);
+    assert.equal(openDetail.data.passDurationSeconds, null);
 
     const desc = await list({ group: 'pass', dir: 'desc' });
     assert.ok(desc.findIndex((row) => row.id === exit) < desc.findIndex((row) => row.id === entry));

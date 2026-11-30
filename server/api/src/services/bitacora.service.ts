@@ -1,12 +1,15 @@
 import {
   and,
+  asc,
   count,
   desc,
   eq,
+  gt,
   gte,
   inArray,
   isNotNull,
   isNull,
+  lt,
   lte,
   notInArray,
   or,
@@ -479,6 +482,9 @@ async function loadAccessPoint(accessPointId: string) {
 }
 
 async function loadAuthor(entry: EntryRow) {
+  if (!entry.authorPersonId) {
+    return { firstName: null, lastName: null, email: null };
+  }
   const [row] = await db
     .select({
       firstName: people.firstName,
@@ -487,7 +493,7 @@ async function loadAuthor(entry: EntryRow) {
     })
     .from(people)
     .leftJoin(accounts, eq(accounts.personId, people.id))
-    .where(eq(people.id, entry.authorPersonId ?? ''))
+    .where(eq(people.id, entry.authorPersonId))
     .limit(1);
   return {
     firstName: row?.firstName ?? null,
@@ -736,6 +742,46 @@ export async function getBitacoraEntry(
     }
   }
 
+  // Duración del uso: la salida menos la entrada del mismo pase. En una entrada
+  // se busca la salida más próxima; si no existe, el uso sigue abierto.
+  let passDurationSeconds: number | null = null;
+  if (entry.passId && (entry.type === 'pass_entry' || entry.type === 'pass_exit')) {
+    const counterpart =
+      entry.type === 'pass_exit'
+        ? await db
+            .select({ createdAt: bitacoraEntries.createdAt })
+            .from(bitacoraEntries)
+            .where(
+              and(
+                eq(bitacoraEntries.passId, entry.passId),
+                eq(bitacoraEntries.type, 'pass_entry'),
+                lt(bitacoraEntries.createdAt, entry.createdAt),
+              ),
+            )
+            .orderBy(desc(bitacoraEntries.createdAt))
+            .limit(1)
+        : await db
+            .select({ createdAt: bitacoraEntries.createdAt })
+            .from(bitacoraEntries)
+            .where(
+              and(
+                eq(bitacoraEntries.passId, entry.passId),
+                eq(bitacoraEntries.type, 'pass_exit'),
+                gt(bitacoraEntries.createdAt, entry.createdAt),
+              ),
+            )
+            .orderBy(asc(bitacoraEntries.createdAt))
+            .limit(1);
+
+    const other = counterpart[0];
+    if (other) {
+      const start =
+        entry.type === 'pass_exit' ? other.createdAt.getTime() : entry.createdAt.getTime();
+      const end =
+        entry.type === 'pass_exit' ? entry.createdAt.getTime() : other.createdAt.getTime();
+      passDurationSeconds = Math.max(0, Math.round((end - start) / 1000));
+    }
+  }
   const author = await loadAuthor(entry);
 
   // El consentimiento vive en el pase: la entrada sólo guarda a qué pase
@@ -811,6 +857,7 @@ export async function getBitacoraEntry(
       passType,
       passUsage,
       passWindow,
+      passDurationSeconds,
       comments: commentDtos,
       consent: consent
         ? {

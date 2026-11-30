@@ -45,6 +45,8 @@ export interface BitacoraEntryDto {
   passUsage?: { used: number; max: number } | null;
   /** Días y ventana horaria del pase, sin el conteo de usos (solo en el detalle). */
   passWindow?: string | null;
+  /** Duración del uso en segundos; nulo si no hay salida o no aplica. */
+  passDurationSeconds?: number | null;
   /** True when the visitor never left and the pass window already ended. */
   missingExitAlert: boolean;
   createdAt: string;

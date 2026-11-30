@@ -88,6 +88,7 @@ interface BitacoraEntryRow {
   passType?: string | null;
   passUsage?: { used: number; max: number } | null;
   passWindow?: string | null;
+  passDurationSeconds?: number | null;
   newsCount: number;
   photoCount: number;
   createdAt: string;
@@ -168,6 +169,15 @@ function controlActionLabel(entry: { type: string; result: BitacoraResultValue }
   }
   if (entry.type === 'manual') return 'Novedad registrada';
   return 'Turno registrado';
+}
+
+function formatDuration(seconds: number): string {
+  const total = Math.max(0, Math.round(seconds));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  if (hours > 0) return `${hours} h ${String(minutes).padStart(2, '0')} min`;
+  if (minutes > 0) return `${minutes} min`;
+  return `${total} s`;
 }
 
 const PASS_TYPE_LABEL: Record<string, string> = {
@@ -1402,6 +1412,14 @@ export function AccessBitacoraView({
                       <InlineField
                         label="Acción"
                         value={MOVE_ACTION_LABEL[selected.type] ?? selected.type}
+                      />
+                      <InlineField
+                        label="Duración"
+                        value={
+                          selected.passDurationSeconds != null
+                            ? formatDuration(selected.passDurationSeconds)
+                            : '—'
+                        }
                       />
                     </DetailGrid>
                   </section>
