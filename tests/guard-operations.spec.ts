@@ -7,6 +7,8 @@ test.describe('guard operations hub', () => {
     await expect(page).toHaveURL(/\/admin$/);
     await page.goto('/guard');
 
+    await expect(page.getByRole('heading', { name: 'Guardia', exact: true })).toBeVisible();
+    await expect(page.getByText('Actividad del día de los guardias')).toBeVisible();
     await expect(page.getByText('Turnos del día')).toBeVisible();
     const guardRow = page.getByText('Carlos Guardia').first();
     await expect(guardRow).toBeVisible();

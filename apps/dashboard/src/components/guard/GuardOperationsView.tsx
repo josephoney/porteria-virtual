@@ -13,18 +13,13 @@ import { get, patch } from '../../lib/apiClient';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '../ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Skeleton } from '../ui/skeleton';
 import { AccessBitacoraView } from '../admin/AccessBitacoraView';
+import { PageHeader } from '../layout/PageHeader';
 
 interface CommunityOption {
   id: string;
@@ -181,125 +176,133 @@ export function GuardOperationsView() {
   const date = roster?.date ?? new Date().toISOString().slice(0, 10);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        {canPickCommunity && !activeMembership?.communityId && (
+    <div className="p-6 space-y-6 overflow-y-auto">
+      <PageHeader title="Guardia" description="Actividad del día de los guardias" />
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-end gap-3">
+          {canPickCommunity && !activeMembership?.communityId && (
+            <div className="space-y-1">
+              <Label>Comunidad</Label>
+              <Select
+                value={communityId ?? ''}
+                onValueChange={(value) => {
+                  setCommunityId(value);
+                  setAccessPointId('');
+                }}
+              >
+                <SelectTrigger className="w-64">
+                  <SelectValue placeholder="Selecciona una comunidad" />
+                </SelectTrigger>
+                <SelectContent>
+                  {communities.map((community) => (
+                    <SelectItem key={community.id} value={community.id}>
+                      {community.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <div className="space-y-1">
-            <Label>Comunidad</Label>
+            <Label>Acceso</Label>
             <Select
-              value={communityId ?? ''}
-              onValueChange={(value) => {
-                setCommunityId(value);
-                setAccessPointId('');
-              }}
+              value={accessPointId}
+              onValueChange={setAccessPointId}
+              disabled={accessPoints.length === 0}
             >
               <SelectTrigger className="w-64">
-                <SelectValue placeholder="Selecciona una comunidad" />
+                <SelectValue placeholder="Selecciona un acceso" />
               </SelectTrigger>
               <SelectContent>
-                {communities.map((community) => (
-                  <SelectItem key={community.id} value={community.id}>
-                    {community.name}
+                {accessPoints.map((accessPoint) => (
+                  <SelectItem key={accessPoint.id} value={accessPoint.id}>
+                    {accessPoint.name}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
-        )}
-        <div className="space-y-1">
-          <Label>Acceso</Label>
-          <Select
-            value={accessPointId}
-            onValueChange={setAccessPointId}
-            disabled={accessPoints.length === 0}
+          <Button variant="outline" onClick={() => void loadRoster()}>
+            Actualizar
+          </Button>
+        </div>
+
+        {error && (
+          <div
+            role="alert"
+            className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
           >
-            <SelectTrigger className="w-64">
-              <SelectValue placeholder="Selecciona un acceso" />
-            </SelectTrigger>
-            <SelectContent>
-              {accessPoints.map((accessPoint) => (
-                <SelectItem key={accessPoint.id} value={accessPoint.id}>
-                  {accessPoint.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <Button variant="outline" onClick={() => void loadRoster()}>
-          Actualizar
-        </Button>
-      </div>
+            {error}
+          </div>
+        )}
 
-      {error && (
-        <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {error}
-        </div>
-      )}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Turnos del día</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {roster === null ? (
-            <Skeleton className="h-16 w-full" />
-          ) : roster.items.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No hay guardias asignados a este acceso.
-            </p>
-          ) : (
-            roster.items.map((item) => (
-              <button
-                key={item.personId}
-                type="button"
-                className="flex w-full items-center justify-between gap-3 rounded-2xl border border-border px-3 py-2 text-left transition hover:bg-muted/50"
-                onClick={() => void openDetail(item)}
-              >
-                <span className="flex min-w-0 items-center gap-2">
-                  <span
-                    className={`size-2.5 shrink-0 rounded-full ${
-                      item.atThisAccess
-                        ? 'guard-breathe bg-emerald-500'
-                        : item.onShift
-                          ? 'bg-amber-500'
-                          : 'bg-muted-foreground/40'
-                    }`}
-                  />
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium">{item.personName}</span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {rosterLabel(item)}
+        <Card>
+          <CardHeader>
+            <CardTitle>Turnos del día</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {roster === null ? (
+              <Skeleton className="h-16 w-full" />
+            ) : roster.items.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No hay guardias asignados a este acceso.
+              </p>
+            ) : (
+              roster.items.map((item) => (
+                <button
+                  key={item.personId}
+                  type="button"
+                  className="flex w-full items-center justify-between gap-3 rounded-2xl border border-border px-3 py-2 text-left transition hover:bg-muted/50"
+                  onClick={() => void openDetail(item)}
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span
+                      className={`size-2.5 shrink-0 rounded-full ${
+                        item.atThisAccess
+                          ? 'guard-breathe bg-emerald-500'
+                          : item.onShift
+                            ? 'bg-amber-500'
+                            : 'bg-muted-foreground/40'
+                      }`}
+                    />
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium">{item.personName}</span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {rosterLabel(item)}
+                      </span>
                     </span>
                   </span>
-                </span>
-                {item.atThisAccess ? (
-                  <Badge variant="success">Activo</Badge>
-                ) : item.onShift ? (
-                  <Badge variant="warning">En otro acceso</Badge>
-                ) : (
-                  <Badge variant="secondary">Sin turno</Badge>
-                )}
-              </button>
-            ))
-          )}
-        </CardContent>
-      </Card>
+                  {item.atThisAccess ? (
+                    <Badge variant="success">Activo</Badge>
+                  ) : item.onShift ? (
+                    <Badge variant="warning">En otro acceso</Badge>
+                  ) : (
+                    <Badge variant="secondary">Sin turno</Badge>
+                  )}
+                </button>
+              ))
+            )}
+          </CardContent>
+        </Card>
 
-      <div className="space-y-2">
-        <h2 className="text-sm font-semibold">Bitácora de hoy</h2>
-        {communityId && accessPointId ? (
-          <AccessBitacoraView
-            key={`${accessPointId}-${date}`}
-            communityId={communityId}
-            accessPointId={accessPointId}
-            compact
-            includeShifts
-            defaultFrom={date}
-            defaultTo={date}
-          />
-        ) : (
-          <p className="text-sm text-muted-foreground">Selecciona un acceso para ver su bitácora.</p>
-        )}
+        <div className="space-y-2">
+          <h2 className="text-sm font-semibold">Bitácora de hoy</h2>
+          {communityId && accessPointId ? (
+            <AccessBitacoraView
+              key={`${accessPointId}-${date}`}
+              communityId={communityId}
+              accessPointId={accessPointId}
+              compact
+              includeShifts
+              defaultFrom={date}
+              defaultTo={date}
+            />
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Selecciona un acceso para ver su bitácora.
+            </p>
+          )}
+        </div>
       </div>
 
       <Dialog
@@ -323,17 +326,17 @@ export function GuardOperationsView() {
           ) : (
             <div className="space-y-3 text-sm">
               <div className="grid grid-cols-2 gap-x-4 gap-y-2">
-                <Field label="Nombre" value={`${detail.profile.firstName} ${detail.profile.lastName}`} />
+                <Field
+                  label="Nombre"
+                  value={`${detail.profile.firstName} ${detail.profile.lastName}`}
+                />
                 <Field label="Cédula" value={detail.profile.documentNumber ?? '—'} />
                 <Field label="Teléfono" value={detail.profile.phone ?? '—'} />
                 <Field label="Correo" value={detail.profile.email ?? '—'} />
                 <Field label="RH" value={detail.profile.bloodType ?? '—'} />
                 <Field label="Jefe" value={detail.profile.supervisorName ?? '—'} />
                 <Field label="Teléfono jefe" value={detail.profile.supervisorPhone ?? '—'} />
-                <Field
-                  label="Emergencia"
-                  value={detail.profile.emergencyContactName ?? '—'}
-                />
+                <Field label="Emergencia" value={detail.profile.emergencyContactName ?? '—'} />
                 <Field
                   label="Teléfono emergencia"
                   value={detail.profile.emergencyContactPhone ?? '—'}
