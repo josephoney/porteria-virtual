@@ -4,7 +4,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   RiArrowDownSLine,
   RiArrowRightSLine,
+  RiBox3Line,
+  RiBuilding2Line,
   RiFileUploadLine,
+  RiGroupLine,
+  RiMailLine,
   RiNodeTree,
   RiPencilLine,
   RiUserAddLine,
@@ -870,19 +874,32 @@ export function AdminPanel() {
                     label: 'Comunidades',
                     value: communities.length,
                     description: 'Dentro de tu alcance',
+                    icon: RiBuilding2Line,
                   },
                   {
                     label: 'Agrupadores',
                     value: buildings.length,
                     description: 'Primer nivel de las estructuras',
+                    icon: RiNodeTree,
                   },
-                  { label: 'Unidades', value: units.length, description: 'Espacios administrados' },
+                  {
+                    label: 'Unidades',
+                    value: units.length,
+                    description: 'Espacios administrados',
+                    icon: RiBox3Line,
+                  },
                   {
                     label: 'Invitaciones',
                     value: invitations.length,
                     description: 'Enviadas y pendientes',
+                    icon: RiMailLine,
                   },
-                  { label: 'Usuarios', value: userTotal, description: 'Membresías activas' },
+                  {
+                    label: 'Usuarios',
+                    value: userTotal,
+                    description: 'Membresías activas',
+                    icon: RiGroupLine,
+                  },
                 ]}
               />
               <ChartAreaInteractive />
@@ -1474,11 +1491,7 @@ export function AdminPanel() {
                     <SelectItem value="expired">Vencida</SelectItem>
                   </SelectContent>
                 </Select>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setBulkInvitationsOpen(true)}
-                >
+                <Button variant="outline" size="sm" onClick={() => setBulkInvitationsOpen(true)}>
                   <RiFileUploadLine className="size-4" aria-hidden="true" />
                   Carga masiva
                 </Button>
