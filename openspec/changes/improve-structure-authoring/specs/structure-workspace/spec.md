@@ -55,8 +55,9 @@ The create form of a level-1 node SHALL let the admin choose whether the branch 
 #### Scenario: Structure with two levels
 
 - **WHEN** the structure defines two levels
-- **THEN** only "Usa nivel 2" is offered
-- **THEN** there is no level 3 option
+- **THEN** only "Usa nivel 2" is offered, checked by default
+- **THEN** there is no level 3 option and the form never sends `branchLevelCount = 3`
+- **THEN** la generación múltiple envía como máximo dos niveles
 
 #### Scenario: Single node branch
 

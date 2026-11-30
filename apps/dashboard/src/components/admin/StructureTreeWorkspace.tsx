@@ -246,8 +246,12 @@ export function StructureTreeWorkspace({
       level === 1 ? defaultSectionTypeForLevelName(structure?.level1Name) : NO_TYPE,
     );
     setNodeSectionTypeLabel('');
-    setNodeUsesLevel2(true);
-    setNodeUsesLevel3(true);
+    // Solo se marcan los niveles que la estructura realmente tiene: en una
+    // estructura de 2 niveles, dejar el 3 marcado enviaba branchLevelCount=3
+    // y el API lo rechazaba.
+    const structureLevels = structure?.levelCount ?? 1;
+    setNodeUsesLevel2(structureLevels >= 2);
+    setNodeUsesLevel3(structureLevels >= 3);
     setBulkEnabled(false);
     setBulkTemplate('');
     setPreview(null);
@@ -274,7 +278,10 @@ export function StructureTreeWorkspace({
       normalizeNodeType(node.nodeType ?? node.sectionType ?? NO_TYPE),
     );
     setNodeSectionTypeLabel(node.nodeTypeLabel ?? node.sectionTypeLabel ?? '');
-    const branch = node.branchLevelCount ?? structure?.levelCount ?? 3;
+    const branch = Math.min(
+      node.branchLevelCount ?? structure?.levelCount ?? 3,
+      structure?.levelCount ?? 3,
+    );
     setNodeUsesLevel2(branch >= 2);
     setNodeUsesLevel3(branch >= 3);
     setNodeError('');
@@ -493,7 +500,10 @@ export function StructureTreeWorkspace({
 
   // Modos de generación aplicables según la rama que se va a crear.
   const isRootCreate = nodeDialog?.mode === 'create' && !nodeDialog.parent;
-  const plannedBranch = 1 + (nodeUsesLevel2 ? 1 : 0) + (nodeUsesLevel3 ? 1 : 0);
+  const plannedBranch = Math.min(
+    1 + (nodeUsesLevel2 ? 1 : 0) + (nodeUsesLevel3 ? 1 : 0),
+    structure?.levelCount ?? 3,
+  );
   const helperLeafLevel = isRootCreate
     ? plannedBranch
     : nodeDialog?.mode === 'create'
