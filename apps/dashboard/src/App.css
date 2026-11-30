@@ -284,3 +284,23 @@
   opacity: 0.55;
   mix-blend-mode: multiply;
 }
+/* El autofill del navegador pinta un amarillo fuera de la paleta. Se cubre con
+   un azul claro y se conserva el color de texto del tema. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: var(--input-autofill-foreground);
+  -webkit-box-shadow: 0 0 0 1000px var(--input-autofill) inset;
+  box-shadow: 0 0 0 1000px var(--input-autofill) inset;
+  caret-color: var(--foreground);
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+input:autofill,
+textarea:autofill,
+select:autofill {
+  background-color: var(--input-autofill);
+  color: var(--input-autofill-foreground);
+}
