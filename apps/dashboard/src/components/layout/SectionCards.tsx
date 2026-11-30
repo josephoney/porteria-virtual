@@ -17,17 +17,23 @@ export function SectionCards({ items }: { items: SectionCardItem[] }) {
       {items.map((item) => (
         <Card
           key={item.label}
-          className="@container/card relative h-full overflow-hidden border-border/70 bg-gradient-to-br from-card via-card to-primary/[0.06] shadow-sm"
+          className="@container/card relative h-full overflow-hidden border-border/60 bg-gradient-to-br from-white via-card to-primary/20 shadow-sm"
         >
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-10 right-0 size-28 rounded-full bg-primary/10 blur-2xl"
           />
+          <div
+            aria-hidden="true"
+            className="summary-card-contours pointer-events-none absolute inset-0"
+          />
           <CardHeader className="relative space-y-2">
             <div className="flex items-start justify-between gap-2">
-              <CardDescription>{item.label}</CardDescription>
+              <CardDescription className="text-base font-semibold tracking-tight text-foreground">
+                {item.label}
+              </CardDescription>
               {item.icon && (
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
                   <item.icon className="size-4" />
                 </span>
               )}

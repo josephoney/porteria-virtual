@@ -275,3 +275,12 @@
   background-color: var(--brand-hover);
   color: var(--brand-white);
 }
+/* Tarjetas de resumen: gradiente y contornos de marca, mas sutiles que el sidebar. */
+.summary-card-contours {
+  background-image: url('/brand/summary-contours.svg');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  opacity: 0.55;
+  mix-blend-mode: multiply;
+}
