@@ -148,6 +148,8 @@ export interface BitacoraQuery {
   communityId?: string;
   accessPointId?: string;
   shiftId?: string;
+  /** Búsqueda global por texto. */
+  q?: string;
   /** Persona que operó la portería; filtra por actor del evento. */
   guardId?: string;
   type?: BitacoraEntryType;
@@ -539,6 +541,20 @@ export async function listBitacora(
         (allowed as readonly string[]).includes(value),
       );
     if (excluded.length > 0) conditions.push(notInArray(bitacoraEntries.type, excluded));
+  }
+  if (query.q) {
+    const term = `%${query.q.toLowerCase()}%`;
+    conditions.push(
+      sql`(
+        lower(${bitacoraEntries.summary}) like ${term}
+        or lower(coalesce(${bitacoraEntries.destinationPath}, '')) like ${term}
+        or lower(${bitacoraEntries.accessPointName}) like ${term}
+        or lower(coalesce(${bitacoraEntries.authorizedByName}, '')) like ${term}
+        or lower(coalesce(${bitacoraEntries.authorizedByDocument}, '')) like ${term}
+        or lower(coalesce(${bitacoraEntries.authorizedByUnitPath}, '')) like ${term}
+        or lower(${bitacoraEntries.details}::text) like ${term}
+      )`,
+    );
   }
   if (query.from) conditions.push(gte(bitacoraEntries.createdAt, new Date(query.from)));
   if (query.to) conditions.push(lte(bitacoraEntries.createdAt, new Date(query.to)));

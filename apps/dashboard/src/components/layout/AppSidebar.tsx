@@ -60,7 +60,7 @@ const items: NavItem[] = [
     to: '/guard',
     label: 'Guardia',
     icon: RiFootprintLine,
-    roles: ['org_admin', 'guard'],
+    roles: ['org_admin', 'community_admin', 'guard'],
     group: 'operation',
     end: true,
   },

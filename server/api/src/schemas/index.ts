@@ -472,6 +472,8 @@ export const activeGuardsQuerySchema = z.object({
 });
 
 export const bitacoraQuerySchema = z.object({
+  /** Busqueda global por texto (nombre, documento, destino, acceso...). */
+  q: z.string().trim().max(120).optional(),
   communityId: z.string().uuid().optional(),
   accessPointId: z.string().uuid().optional(),
   shiftId: z.string().uuid().optional(),

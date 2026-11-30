@@ -522,6 +522,8 @@ export function AccessBitacoraView({
   const [result, setResult] = useState<BitacoraResultValue | 'all'>('all');
   const [guards, setGuards] = useState<GuardOption[]>([]);
   const [guardId, setGuardId] = useState<string>('all');
+  const [search, setSearch] = useState('');
+  const [queryText, setQueryText] = useState('');
   const [from, setFrom] = useState(defaultFrom ?? '');
   const [to, setTo] = useState(defaultTo ?? '');
   const [sort, setSort] = useState<SortField>('date');
@@ -552,6 +554,15 @@ export function AccessBitacoraView({
   const [manualDetails, setManualDetails] = useState('');
 
   const [pageSize, setPageSize] = useState(10);
+
+  // La búsqueda global espera a que el usuario deje de teclear.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setQueryText(search.trim());
+      setPage(1);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
 
   // `null` means "todas las comunidades del alcance": plataforma ve todas y
   // org_admin ve las de su organización.
@@ -658,6 +669,7 @@ export function AccessBitacoraView({
       if (communityId) params.set('communityId', communityId);
       if (accessPointId !== 'all') params.set('accessPointId', accessPointId);
       if (guardId !== 'all') params.set('guardId', guardId);
+      if (queryText) params.set('q', queryText);
       if (result !== 'all') params.set('result', result);
       applyTypeFilter(params, type, includeShifts, types);
       if (from) params.set('from', new Date(`${from}T00:00:00`).toISOString());
@@ -680,6 +692,7 @@ export function AccessBitacoraView({
       group,
       includeShifts,
       types,
+      queryText,
     ],
   );
 
@@ -955,6 +968,8 @@ export function AccessBitacoraView({
     setType('all');
     setResult('all');
     setGuardId('all');
+    setSearch('');
+    setQueryText('');
     setFrom(defaultFrom ?? '');
     setTo(defaultTo ?? '');
     setAccessPointId(fixedAccessPointId ?? 'all');
@@ -1002,6 +1017,15 @@ export function AccessBitacoraView({
       )}
 
       <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-56 flex-1 space-y-1">
+          <Label htmlFor="bitacora-search">Buscar</Label>
+          <Input
+            id="bitacora-search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Persona, documento, destino..."
+          />
+        </div>
         {canPickCommunity && (
           <div className="space-y-1">
             <Label>Comunidad</Label>
