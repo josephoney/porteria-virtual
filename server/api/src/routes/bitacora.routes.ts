@@ -92,6 +92,9 @@ export async function bitacoraRoutes(app: FastifyInstance) {
         excludeTypes: parsed.excludeTypes,
         from: parsed.from,
         to: parsed.to,
+        sort: parsed.sort,
+        dir: parsed.dir,
+        group: parsed.group,
         page: parsed.page,
         pageSize: parsed.pageSize,
       };

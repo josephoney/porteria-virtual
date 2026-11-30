@@ -385,9 +385,9 @@ function toEntryDto(
 function bitacoraSortExpression(sort: NonNullable<BitacoraQuery['sort']>): SQL {
   switch (sort) {
     case 'person':
-      return sql`nullif(lower(coalesce(${bitacoraEntries.details}->'visitor'->>'firstName', '') || ' ' || coalesce(${bitacoraEntries.details}->'visitor'->>'lastName', '')), '')`;
+      return sql`nullif(trim(lower(coalesce(${bitacoraEntries.details}->'visitor'->>'firstName', '') || ' ' || coalesce(${bitacoraEntries.details}->'visitor'->>'lastName', ''))), '')`;
     case 'guard':
-      return sql`nullif(lower(coalesce(${people.firstName}, '') || ' ' || coalesce(${people.lastName}, '') || ' ' || coalesce(${accounts.email}, '')), '')`;
+      return sql`nullif(trim(lower(coalesce(${people.firstName}, '') || ' ' || coalesce(${people.lastName}, '') || ' ' || coalesce(${accounts.email}, ''))), '')`;
     case 'authorizer':
       return sql`nullif(lower(coalesce(${bitacoraEntries.authorizedByName}, '')), '')`;
     case 'destination':
