@@ -13,20 +13,24 @@ bitácora del día y el histórico de turnos tampoco están separados.
 - **Acceso del admin de comunidad** a `/guard`, con su comunidad fija.
 - **Selector de acceso** al lado del selector de comunidad (que solo ve el
   `org_admin`).
-- **Turnos del día** por acceso: guardias asignados y guardias que trabajaron hoy,
-  con los activos arriba, badge animado y hora de entrada.
+- **Turnos del día** por acceso: solo los guardias **asignados** a ese acceso, con
+  los activos arriba, badge animado y hora de entrada.
 - **Detalle del guardia** al hacer clic en su fila: nombre completo, cédula,
   teléfono, RH, jefe y contacto de emergencia.
-- Se eliminan las tarjetas «Turno actual» y «Guardias activos» **para el admin**
-  (el badge y la lista ya lo muestran). El guardia conserva sus controles de turno.
-- **Bitácora del día** del acceso, que se reinicia a medianoche local.
-- **Bitácora de turnos** histórica, con rango de fechas, guardia y acceso.
-- Nuevos datos de perfil del guardia y sus endpoints, con visibilidad restringida.
+- **Perfil del guardia**: lo completa el propio guardia en su sesión y también lo
+  pueden editar los administradores desde la edición del usuario. En el primer
+  ingreso se pide nombre y apellido; el resto es opcional y se sugiere completarlo.
+- **Bitácora del día** del acceso, que incluye ingresos, salidas, denegaciones y
+  eventos de turno, y se reinicia a medianoche local.
+- **Histórico de turnos** en **Análisis**, debajo de «Bitácora de ingresos», con
+  filtros y exportación; lo ven `org_admin` y `community_admin`.
+- El operador queda fuera de alcance por ahora.
 
 ## Impact
 
 - Ruta `/guard` y `GuardPanel`.
-- Nuevas columnas o tabla de perfil del guardia.
-- Endpoints de roster, perfil y turnos con filtros.
+- Tabla `guard_profiles` y edición en el alta/perfil del usuario.
+- Endpoints de roster, perfil, histórico y exportación.
+- Nueva sección de Análisis.
 - Specs: `guard-operations` (nueva), `guard-shifts`, `access-log-views`,
   `guard-dashboard`, `database-schema`, `shared-types`.

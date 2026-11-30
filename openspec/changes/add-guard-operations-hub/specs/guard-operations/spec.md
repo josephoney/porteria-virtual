@@ -24,17 +24,22 @@ access point, in addition to the guard's own panel.
 - **WHEN** el acceso seleccionado se desactiva
 - **THEN** la selección se limpia y se avisa al usuario
 
+#### Scenario: Operador
+
+- **WHEN** el rol operador existe en el sistema
+- **THEN** queda fuera de esta vista por ahora
+- **THEN** no se le ofrecen selectores ni permisos nuevos
+
 ### Requirement: Daily guard roster
 
-The admin view SHALL list the guards of the selected access for the current local
-day, with active guards first.
+The admin view SHALL list the guards assigned to the selected access for the
+current local day, with active guards first.
 
-#### Scenario: Asignados y relevos
+#### Scenario: Solo asignados
 
 - **WHEN** el roster se calcula
-- **THEN** incluye los guardias con puesto asignado en ese acceso
-- **THEN** incluye los guardias que trabajaron hoy en ese acceso aunque no estén
-  asignados, con la etiqueta «Relevo»
+- **THEN** incluye únicamente los guardias con puesto asignado en ese acceso
+- **THEN** no inventa filas para guardias sin asignación
 
 #### Scenario: Activo
 
@@ -48,8 +53,13 @@ day, with active guards first.
 
 - **WHEN** un guardia está asignado pero no tiene turno hoy
 - **THEN** aparece como «Sin turno hoy»
-- **WHEN** está en turno en otro acceso
+- **WHEN** su turno abierto está en otro acceso
 - **THEN** aparece como «En otro acceso»
+
+#### Scenario: Turno cerrado
+
+- **WHEN** el guardia ya cerró su turno hoy
+- **THEN** se muestra la hora de entrada y la de salida
 
 #### Scenario: Orden
 
@@ -59,7 +69,7 @@ day, with active guards first.
 
 #### Scenario: Sin guardias
 
-- **WHEN** el acceso no tiene guardias asignados ni turnos hoy
+- **WHEN** el acceso no tiene guardias asignados
 - **THEN** el roster muestra un estado vacío
 
 #### Scenario: Badge animado
@@ -92,22 +102,34 @@ The admin SHALL open a guard's detail from any roster row, active or not.
 - **THEN** puede ver su perfil
 - **THEN** no ve el perfil de otros guardias
 
-### Requirement: Guard profile data
+### Requirement: Guard profile lifecycle
 
-The system SHALL store the guard's RH, supervisor and emergency contact.
+The system SHALL capture the guard's profile from the invitation onward, without
+blocking the account creation.
 
-#### Scenario: Perfil incompleto
+#### Scenario: Invitación
 
-- **WHEN** el guardia no tiene perfil o le faltan campos
-- **THEN** el detalle muestra `—` y un aviso suave para completarlo
+- **WHEN** el guardia acepta la invitación
+- **THEN** crea su cuenta con correo y contraseña
+- **THEN** no se le exigen datos adicionales en ese momento
 
-#### Scenario: Edición
+#### Scenario: Primer ingreso
 
-- **WHEN** un admin edita el perfil
-- **THEN** se guarda `updated_by_person_id` y `updated_at`
-- **THEN** se emite un evento de auditoría sin los valores sensibles
-- **WHEN** el guardia edita su propio perfil
-- **THEN** solo puede cambiar los campos de contacto, no su puesto
+- **WHEN** el guardia entra por primera vez sin nombre
+- **THEN** se le pide nombre y apellido antes de operar
+- **THEN** se le sugiere completar teléfono, RH, jefe y emergencia
+- **THEN** puede posponer el resto
+
+#### Scenario: Edición del guardia
+
+- **WHEN** el guardia entra a su perfil
+- **THEN** puede completar o corregir sus datos en cualquier momento
+
+#### Scenario: Edición del administrador
+
+- **WHEN** un `community_admin` u `org_admin` edita el usuario
+- **THEN** puede editar los mismos datos del perfil
+- **THEN** se registra `updated_by_person_id` y `updated_at`
 
 #### Scenario: Datos sensibles
 

@@ -8,7 +8,7 @@ The shared types SHALL describe the guard roster, guard profile and shift histor
 
 - **WHEN** se expone el roster
 - **THEN** cada fila incluye `personId`, `personName`, `assigned`, `onShift`,
-  `atThisAccess`, `startedAt`, `shiftId` y `relief`
+  `atThisAccess`, `startedAt`, `endedAt`, `shiftId` y `otherAccessName`
 
 #### Scenario: Perfil
 
@@ -21,3 +21,9 @@ The shared types SHALL describe the guard roster, guard profile and shift histor
 - **WHEN** se expone un turno histórico
 - **THEN** incluye `startedAt`, `endedAt`, `durationSeconds`, `status`, `reason`,
   `accessPointName` y `closedByName`
+
+#### Scenario: Exportación
+
+- **WHEN** se solicita la exportación
+- **THEN** el formato es `csv` o `pdf`
+- **THEN** se respetan los filtros del histórico

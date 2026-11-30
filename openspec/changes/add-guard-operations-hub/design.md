@@ -5,18 +5,20 @@
 ```
 /guard  (vista según rol)
 ┌ Selectores: Comunidad (solo org_admin) · Acceso (admin de comunidad y org_admin)
-├ Turnos del día
-│   ● Activo  Nombre · entrada 06:58 · asignado        <- badge breathing
-│   ○         Nombre · sin turno hoy · asignado
-│   ○         Nombre · relevo · entrada 14:02 · salida 22:10
+├ Turnos del día (solo guardias asignados a ese acceso)
+│   ● Activo  Nombre · entrada 06:58          <- badge breathing
+│   ○         Nombre · sin turno hoy
+│   ○         Nombre · en otro acceso
 │   (clic en la fila -> detalle del guardia)
-└ Tabs
-    ├ Bitácora de hoy   (ingresos y salidas del acceso, 00:00–23:59 local)
-    └ Turnos            (histórico con rango, guardia y acceso)
+└ Bitácora de hoy   (ingresos, salidas, denegaciones y eventos de turno)
 ```
 
+El **histórico de turnos** no vive aquí: va en **Análisis → Turnos**, debajo de
+«Bitácora de ingresos», con filtros y exportación. La página del guardia no lleva
+pestañas: es el roster y, debajo, la bitácora del día.
+
 - **Guardia**: conserva su panel actual (datos, turno propio, bitácora de su acceso
-  e histórico). No ve el roster de administración.
+  e histórico de sus turnos). No ve el roster de administración.
 - **Admin**: ve el centro de operación; pierde las tarjetas «Turno actual» y
   «Guardias activos», que quedan reemplazadas por el roster.
 
@@ -30,23 +32,21 @@
 
 ## Turnos del día (roster)
 
-Universo de filas, por persona:
-
-1. **Asignados**: `memberships` activas con rol `guard` y
-   `default_access_point_id = acceso`.
-2. **Trabajaron hoy**: `guard_shifts` (o segmentos) del día local que incluyen el
-   acceso, aunque no estén asignados (relevo).
+El roster son **solo los guardias asignados** a ese acceso
+(`memberships.default_access_point_id = acceso`, rol `guard`, activos). No existen
+«relevos no asignados»: si un guardia trabaja en el acceso, está asignado a él.
 
 Cada fila muestra:
 
 - Nombre y apellido.
 - **Activo** si tiene un segmento abierto en ese acceso ahora (badge breathing y
-  hora de entrada del segmento); si el turno viene de ayer, se muestra la fecha.
-- Si está en turno en **otro** acceso: etiqueta «En otro acceso».
-- Si está asignado pero sin turno hoy: «Sin turno hoy».
-- Si es relevo (no asignado): etiqueta «Relevo».
-- Orden: activos primero por hora de entrada descendente; luego inactivos por
-  nombre.
+  hora de entrada); si el turno viene de ayer se muestra también la fecha.
+- **En otro acceso** si su turno abierto está en un acceso distinto (cambio de
+  acceso a mitad de turno).
+- **Sin turno hoy** si está asignado y no tiene turno en el día local.
+- Si el turno está cerrado, la hora de salida.
+
+Orden: activos primero por hora de entrada descendente; luego inactivos por nombre.
 
 El roster no expone RH ni contactos de emergencia: el detalle se pide aparte al
 hacer clic.
@@ -60,10 +60,10 @@ Al hacer clic en la fila (activa o no) se abre un panel lateral/diálogo con:
 - Puesto asignado y, si tiene turno, acceso, entrada, tiempo transcurrido y estado.
 - Turnos de hoy de esa persona en el acceso.
 
-Los campos sin dato muestran `—`. El detalle solo lo ven `org_admin` y
-`community_admin` de la comunidad; el guardia puede ver el suyo desde su panel.
+Los campos sin dato muestran `—`. El detalle lo ven `org_admin`, `community_admin` y
+el propio guardia (su perfil).
 
-## Datos
+## Perfil del guardia
 
 Nueva tabla `guard_profiles` (uno a uno con `people`):
 
@@ -78,8 +78,16 @@ Nueva tabla `guard_profiles` (uno a uno con `people`):
 | `updated_by_person_id` | uuid FK people | auditoría |
 | `updated_at` | timestamptz | |
 
-- No se duplica por comunidad: son datos de la persona.
-- La lectura y edición se autorizan por la membresía en la comunidad del acceso.
+### Alta y edición
+
+1. El guardia recibe una invitación y crea su cuenta con **correo y contraseña**;
+   no se le exige nada más en ese momento.
+2. En el **primer ingreso** se le pide **nombre y apellido** (obligatorio) y se le
+   sugiere completar RH, teléfono, jefe y emergencia; puede posponerlo.
+3. Una vez dentro, el guardia puede completar o corregir su perfil en cualquier
+   momento desde su sesión.
+4. El `community_admin` o el `org_admin` también pueden editar esos datos desde la
+   edición del usuario.
 
 ## Endpoints
 
@@ -87,30 +95,32 @@ Nueva tabla `guard_profiles` (uno a uno con `people`):
   → resumen del roster (sin datos sensibles).
 - `GET /api/communities/:communityId/guards/:personId` → perfil + turnos del día.
 - `PATCH /api/communities/:communityId/guards/:personId/profile` → editar perfil
-  (admin), con evento `guard_profile.updated` sin valores sensibles.
+  (guardia propio, admin de comunidad u org admin), con evento
+  `guard_profile.updated` sin valores sensibles.
 - `GET /api/guard/shifts?communityId&accessPointId&from&to&guardId&status` →
-  histórico (extiende el actual con acceso, rango y estado).
+  histórico (sección Análisis).
+- `GET /api/guard/shifts/export?format=csv|pdf&...` → exportación del histórico.
 
 ## Bitácora del día
 
 - Toma el acceso seleccionado y el rango del día en la zona horaria de la
   comunidad: `00:00` a `23:59:59`.
+- Incluye ingresos, salidas, denegaciones **y eventos de inicio/fin de turno**.
 - Se reinicia a medianoche local; al cruzar el día, la vista vuelve a consultar
   (o al recuperar el foco).
-- Incluye ingresos, salidas y denegaciones del acceso; los eventos de turno se
-  consultan en la pestaña de turnos.
 - La bitácora general conserva el histórico completo.
 
-## Histórico de turnos
+## Histórico de turnos (Análisis)
 
-- Pestaña «Turnos» con rango de fechas (por defecto últimos 7 días), guardia,
-  acceso y estado (abierto, cerrado, cerrado por admin).
-- Una fila por turno: guardia, acceso principal o fragmentos, entrada, salida,
-  duración, estado, motivo y quién lo cerró.
-- El turno se atribuye al **día de su entrada**; un turno abierto a las 22:00 y
-  cerrado a las 06:00 pertenece al día anterior.
-- Los turnos abiertos aparecen como «En curso» y se pueden forzar desde el
-  detalle (ya existe la acción de admin).
+- Nueva sección **Turnos** en Análisis, debajo de «Bitácora de ingresos».
+- Visible para `org_admin` y `community_admin` (y plataforma por consistencia).
+- Filtros: rango de fechas (por defecto últimos 7 días), guardia, acceso y estado
+  (abierto, cerrado, cerrado por admin).
+- Una fila por turno: guardia, acceso(s), entrada, salida, duración, estado, motivo
+  y quién lo cerró.
+- **Exportación** CSV y PDF.
+- El turno se atribuye al **día de su entrada**; uno abierto a las 22:00 y cerrado a
+  las 06:00 pertenece al día anterior.
 
 ## Casos y decisiones
 
@@ -118,30 +128,26 @@ Nueva tabla `guard_profiles` (uno a uno con `people`):
 |---|---|
 | Sin acceso elegido | Estado vacío con selector; no se consulta bitácora ni roster |
 | Acceso inactivo | No se ofrece; si el seleccionado se desactiva, se limpia y avisa |
-| Acceso sin guardias | Roster vacío con mensaje y bitácora disponible |
+| Acceso sin guardias asignados | Roster vacío con mensaje y bitácora disponible |
 | Guardia asignado, sin turno hoy | Fila inactiva «Sin turno hoy» |
-| Guardia relevo (no asignado) | Fila con etiqueta «Relevo» |
-| Guardia en turno en otro acceso | Fila inactiva aquí con «En otro acceso» |
+| Guardia con turno en otro acceso | Fila inactiva aquí con «En otro acceso» |
 | Varios turnos del mismo día | Se listan; el activo va primero |
 | Turno que cruza medianoche | Pertenece al día de la entrada; sigue activo hoy |
-| Cambio de acceso a mitad de turno | El turno conserva su acceso actual; el roster del acceso anterior lo muestra como «En otro acceso» |
+| Cambio de acceso a mitad de turno | El turno conserva su acceso actual; el acceso anterior lo muestra «En otro acceso» |
 | Turno cerrado por admin | Aparece en el histórico con motivo y autor |
 | Guardia con perfil incompleto | Campos vacíos como `—`; aviso suave en el detalle |
+| Primer ingreso sin nombre | Se pide nombre y apellido antes de operar; el resto es opcional |
 | Guardia desactivado | No aparece en el roster; su histórico se conserva |
 | Dos guardias en el mismo acceso | Ambos activos, como ya permite `guard-shifts` |
 | Bitácora a las 23:59 y 00:01 | Cada movimiento cae en su día local |
 | Cambio de zona horaria de la comunidad | El día se recalcula con la zona vigente |
 | `community_admin` sin acceso a `/guard` | Se agrega el rol; su comunidad es fija |
 | Animación con `prefers-reduced-motion` | El badge queda estático |
-| Perfil sin permiso | 403; el guardia solo ve el suyo |
+| Perfil sin permiso | 403; el guardia solo edita el suyo |
 
-## Preguntas abiertas
+## Fuera de alcance
 
-1. ¿Quién **edita** RH, jefe y emergencia: solo el admin de la comunidad, el
-   propio guardia, o ambos?
-2. ¿Los **relevos** no asignados deben aparecer en «Turnos del día»?
-3. ¿La bitácora del día debe incluir los **eventos de inicio/fin de turno** o solo
-   ingresos, salidas y denegaciones?
-4. ¿El histórico de turnos necesita **exportación** (CSV/PDF)?
-5. ¿El `operator` también puede ver el roster y el perfil, o solo los admins?
-6. ¿El perfil se captura en el **alta del guardia** o en una pantalla aparte?
+- El rol **operador** (central) queda apagado por ahora; no se incluye en selectores
+  ni permisos.
+- No hay programación de turnos futuros: el roster es del día y se basa en la
+  asignación y en los turnos registrados.
