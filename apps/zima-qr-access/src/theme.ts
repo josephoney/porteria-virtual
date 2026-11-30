@@ -12,6 +12,13 @@ export const colors = {
   danger: '#F26D6D',
   white: '#FFFFFF',
   black: '#000000',
+  authInput: '#E8F0FF',
+  authInputText: '#0B1220',
+  authInputBorder: '#C9D8F0',
+  authInputPlaceholder: '#5D6B85',
+  authCard: 'rgba(12, 22, 45, 0.86)',
+  authLine: '#8FA6FF',
+  authWave: '#3F58FF',
 } as const;
 
 export const spacing = {

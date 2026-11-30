@@ -110,6 +110,10 @@ export function Field({
   multiline,
   maxLength,
   onFocus,
+  tone = 'default',
+  autoComplete,
+  textContentType,
+  importantForAutofill,
 }: {
   label: string;
   value: string;
@@ -121,6 +125,10 @@ export function Field({
   multiline?: boolean;
   maxLength?: number;
   onFocus?: () => void;
+  tone?: 'default' | 'auth';
+  autoComplete?: TextInputProps['autoComplete'];
+  textContentType?: TextInputProps['textContentType'];
+  importantForAutofill?: TextInputProps['importantForAutofill'];
 }) {
   return (
     <View style={styles.field}>
@@ -129,14 +137,17 @@ export function Field({
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={colors.textMuted}
+        placeholderTextColor={tone === 'auth' ? colors.authInputPlaceholder : colors.textMuted}
         keyboardType={keyboardType}
         secureTextEntry={secureTextEntry}
         autoCapitalize={autoCapitalize}
         multiline={multiline}
         maxLength={maxLength}
         onFocus={onFocus}
-        style={[styles.input, multiline && styles.inputMultiline]}
+        autoComplete={autoComplete}
+        textContentType={textContentType}
+        importantForAutofill={importantForAutofill}
+        style={[styles.input, tone === 'auth' && styles.inputAuth, multiline && styles.inputMultiline]}
       />
     </View>
   );
@@ -362,6 +373,11 @@ const styles = StyleSheet.create({
     fontSize: typography.body,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
+  },
+  inputAuth: {
+    backgroundColor: colors.authInput,
+    borderColor: colors.authInputBorder,
+    color: colors.authInputText,
   },
   inputMultiline: {
     minHeight: 90,

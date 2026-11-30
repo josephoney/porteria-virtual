@@ -5,9 +5,10 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } fr
 import { useAuth } from '@/auth/AuthContext';
 import { homeForRole } from '@/auth/roles';
 import { Button, Field, LoadingView, Screen, ui } from '@/components/ui';
+import { AuthBackground } from '@/components/auth-background';
 import { ZimaLogo } from '@/components/zima-logo';
 import { errorMessage } from '@/lib/errors';
-import { colors, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography } from '@/theme';
 
 export default function LoginScreen() {
   const { session, pendingSelection, loading, signIn } = useAuth();
@@ -51,6 +52,8 @@ export default function LoginScreen() {
 
   return (
     <Screen scroll={false}>
+      <AuthBackground />
+
       <KeyboardAvoidingView
         style={styles.keyboard}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -73,7 +76,8 @@ export default function LoginScreen() {
             <Text style={styles.subtitle}>Acceso a tu comunidad.</Text>
           </View>
 
-          <View style={styles.form}>
+          <View style={styles.formCard}>
+            <Text style={styles.kicker}>ACCESO SEGURO</Text>
             <Field
               label="Email"
               value={email}
@@ -81,6 +85,10 @@ export default function LoginScreen() {
               placeholder="residente@porteria.local"
               keyboardType="email-address"
               autoCapitalize="none"
+              autoComplete="email"
+              textContentType="emailAddress"
+              importantForAutofill="yes"
+              tone="auth"
             />
             <Field
               label="Contraseña"
@@ -89,6 +97,10 @@ export default function LoginScreen() {
               placeholder="••••••••"
               secureTextEntry
               autoCapitalize="none"
+              autoComplete="current-password"
+              textContentType="password"
+              importantForAutofill="yes"
+              tone="auth"
             />
             {error ? <Text style={ui.error}>{error}</Text> : null}
             <Button label="Ingresar" onPress={onSubmit} loading={submitting} />
@@ -123,8 +135,19 @@ const styles = StyleSheet.create({
     maxWidth: 280,
     lineHeight: 22,
   },
-  form: {
+  formCard: {
     gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.authCard,
+  },
+  kicker: {
+    color: colors.textMuted,
+    fontSize: typography.tiny,
+    fontWeight: '700',
+    letterSpacing: 1.6,
   },
   devHint: {
     color: colors.textMuted,
