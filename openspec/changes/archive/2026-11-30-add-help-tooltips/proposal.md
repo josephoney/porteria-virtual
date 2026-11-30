@@ -11,7 +11,10 @@ accesible.
 
 - Un componente reutilizable **HelpHint**: icono de interrogante junto a la
   etiqueta y tooltip con el texto de ayuda.
-- Migrar las ayudas **breves** de formularios, paneles y diálogos al icono.
+- **Primera fase**: migrar autenticación, organización, usuarios, invitaciones,
+  estructura y logo.
+- El resto de áreas (accesos, residentes, pases, guardia, bitácora y plataforma)
+  se migra en un change aparte.
 - Mantener visibles los textos que no deben esconderse: errores, advertencias,
   consentimiento, condiciones legales y ayudas largas.
 - Interacción estándar: hover con retardo, foco inmediato, cierre con `Esc`,
@@ -21,9 +24,8 @@ accesible.
 
 ## Impact
 
-- UI kit (`HelpHint`, tooltip).
-- Formularios de autenticación, organización, usuarios, invitaciones,
-  estructura, unidades, accesos, residentes, pases, guardia, bitácora y
-  plataforma.
-- Pruebas de accesibilidad, teclado, móvil y regresión visual.
+- UI kit (`HelpHint`, tooltip, popover).
+- Formularios de autenticación, organización, usuarios, invitaciones y
+  estructura.
+- Pruebas de teclado y ayuda contextual.
 - Documentación de patrones de ayuda.

@@ -121,3 +121,5 @@ lugar sin tocar cada pantalla.
 - Internacionalización.
 - Tooltips sobre gráficas o elementos no interactivos.
 - Ayudas que requieran video o imágenes.
+- Rollout de accesos, residentes, pases, guardia, bitácora y plataforma; queda en
+  `add-help-tooltips-rollout`.

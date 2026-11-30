@@ -79,15 +79,16 @@ contextual help.
 
 ### Requirement: Help migration coverage
 
-The change SHALL migrate the existing contextual help inventory by area.
+The first phase SHALL migrate the contextual help of the core admin and auth
+forms.
 
 #### Scenario: Cobertura
 
-- **WHEN** se completa la migración
-- **THEN** autenticación, organización, usuarios, invitaciones, estructura,
-  unidades, accesos, residentes, pases, guardia, bitácora y plataforma usan el
-  mismo patrón de ayuda
+- **WHEN** se completa la primera fase
+- **THEN** autenticación, organización, usuarios, invitaciones, estructura y logo
+  usan el mismo patrón de ayuda
 - **THEN** los textos críticos identificados en la auditoría siguen visibles
+- **THEN** las áreas restantes quedan en un change de rollout aparte
 
 ### Requirement: Help accessibility
 

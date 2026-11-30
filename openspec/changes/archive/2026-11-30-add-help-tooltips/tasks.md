@@ -20,16 +20,12 @@
 - [x] 3.2 Mi Organización y representante legal.
 - [x] 3.3 Usuarios e invitaciones.
 - [x] 3.4 Estructura y unidades.
-- [ ] 3.5 Accesos y puestos de guardia.
-- [ ] 3.6 Residentes, pases y autorizaciones.
-- [ ] 3.7 Guardia, bitácora y turnos.
-- [ ] 3.8 Plataforma y administración.
 
 ## 4. Validación
 
 - [x] 4.1 Teclado: `Tab`, apertura, `Esc` y retorno de foco.
-- [ ] 4.2 Lector de pantalla: nombre, descripción y estado.
-- [ ] 4.3 Táctil en móvil.
-- [ ] 4.4 Regresión visual en claro/oscuro y dentro de diálogos.
 - [x] 4.5 `tsc`, `eslint`, `check:theme` y `openspec validate --strict`.
 - [x] 4.6 Documentar el patrón en `docs/design-system.md`.
+
+
+> El rollout de accesos, residentes, pases, guardia, bitácora y plataforma, junto con las verificaciones de lector de pantalla, táctil y regresión visual, se movió a dd-help-tooltips-rollout.
