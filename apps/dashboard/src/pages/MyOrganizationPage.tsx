@@ -4,7 +4,6 @@ import { COUNTRIES } from '../lib/countries';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Alert, AlertDescription } from '../components/ui/alert';
 import { Button } from '../components/ui/button';
-import { DetailField, DetailGrid } from '../components/ui/detail-field';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { LogoUpload } from '../components/ui/logo-upload';
@@ -287,7 +286,7 @@ export function MyOrganizationPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-6">
+    <div className="max-w-5xl space-y-6 p-6">
       <PageHeader
         title="Mi Organización"
         description="Completa los datos de contacto, legales y la bienvenida de tu organización."
@@ -305,33 +304,19 @@ export function MyOrganizationPage() {
       )}
 
       <div className="rounded-xl border border-border p-4">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border pb-3">
+          <span className="text-sm font-semibold">{organization?.name}</span>
+          <span className="font-mono text-[11px] text-muted-foreground">{organization?.slug}</span>
+          <span className="text-xs text-muted-foreground">
+            {[organization?.municipality, organization?.department, organization?.country]
+              .filter(Boolean)
+              .join(' · ') || 'Sin ubicación'}
+          </span>
+          <span className="ml-auto rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">
             {organization?.profileCompletedAt ? 'Perfil completo' : 'Perfil incompleto'}
           </span>
-          {organization?.profileCompletedAt && (
-            <span className="rounded-full border border-border px-2 py-1 text-xs">
-              Datos completados
-            </span>
-          )}
         </div>
-        <DetailGrid className="mb-4">
-          <DetailField
-            label="Organización"
-            value={organization?.name}
-            valueClassName="text-base font-bold"
-          />
-          <DetailField
-            label="Slug"
-            value={organization?.slug}
-            valueClassName="font-mono text-sm font-normal"
-          />
-          <DetailField label="Municipio" value={organization?.municipality} />
-          <DetailField label="Departamento" value={organization?.department} />
-          <DetailField label="País" value={organization?.country} />
-        </DetailGrid>
-
-        <form onSubmit={save} className="max-w-3xl space-y-6">
+        <form onSubmit={save} className="max-w-4xl space-y-6">
           <LogoUpload
             id="org-logo"
             label="Logo de la organización"
@@ -344,7 +329,7 @@ export function MyOrganizationPage() {
 
           <div className="space-y-4">
             <h2 className="text-sm font-semibold">Datos de la empresa</h2>
-            <div className="grid gap-4 sm:grid-cols-[9.5rem_15rem]">
+            <div className="grid gap-4 sm:grid-cols-[8rem_13rem_minmax(0,1fr)]">
               <div className="space-y-1">
                 <Label htmlFor="org-nit">NIT</Label>
                 <Input
@@ -374,7 +359,7 @@ export function MyOrganizationPage() {
                 />
                 <p className="text-xs text-muted-foreground">10 dígitos + indicativo del país.</p>
               </div>
-              <div className="space-y-1 sm:col-span-2">
+              <div className="space-y-1">
                 <Label htmlFor="org-address">Dirección</Label>
                 <Input
                   id="org-address"
@@ -618,7 +603,7 @@ export function MyOrganizationPage() {
               </p>
             )}
           </div>
-          <div className="space-y-1 sm:col-span-2">
+          <div className="space-y-1">
             <Label htmlFor="hold-reason">Motivo</Label>
             <Input
               id="hold-reason"

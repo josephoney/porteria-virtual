@@ -68,6 +68,15 @@ stretching every input to the full row.
 - **THEN** phone and legal representative fields use medium fields
 - **THEN** address and welcome message use wide fields without reaching the full
   container width
+- **THEN** address shares the first row with phone, to the right of it
+
+#### Scenario: Compact summary
+
+- **WHEN** Mi Organización renders
+- **THEN** the content is left-aligned, not centered
+- **THEN** a compact row at the top shows the organization name, slug, location and
+  profile status
+- **THEN** the editable fields appear below that summary
 
 ### Requirement: Legal representative is informational
 
