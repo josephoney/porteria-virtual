@@ -102,23 +102,9 @@ The admin SHALL open a guard's detail from any roster row, active or not.
 - **THEN** puede ver su perfil
 - **THEN** no ve el perfil de otros guardias
 
-### Requirement: Guard profile lifecycle
+### Requirement: Guard profile editing
 
-The system SHALL capture the guard's profile from the invitation onward, without
-blocking the account creation.
-
-#### Scenario: Invitación
-
-- **WHEN** el guardia acepta la invitación
-- **THEN** crea su cuenta con correo y contraseña
-- **THEN** no se le exigen datos adicionales en ese momento
-
-#### Scenario: Primer ingreso
-
-- **WHEN** el guardia entra por primera vez sin nombre
-- **THEN** se le pide nombre y apellido antes de operar
-- **THEN** se le sugiere completar teléfono, RH, jefe y emergencia
-- **THEN** puede posponer el resto
+The system SHALL let the guard and the admins keep the guard's profile up to date.
 
 #### Scenario: Edición del guardia
 

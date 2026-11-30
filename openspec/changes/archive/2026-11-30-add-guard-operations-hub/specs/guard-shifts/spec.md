@@ -16,7 +16,7 @@ The shift model SHALL support the daily roster of an access point.
 - **THEN** cada acceso ve su segmento
 - **THEN** el acceso anterior lo muestra como «En otro acceso»
 
-### Requirement: Shift history
+### Requirement: Shift history in Analysis
 
 The shift history SHALL live in the Analysis section, below the access bitácora.
 

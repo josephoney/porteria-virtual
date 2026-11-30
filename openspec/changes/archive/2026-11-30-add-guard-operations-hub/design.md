@@ -80,14 +80,13 @@ Nueva tabla `guard_profiles` (uno a uno con `people`):
 
 ### Alta y edición
 
-1. El guardia recibe una invitación y crea su cuenta con **correo y contraseña**;
-   no se le exige nada más en ese momento.
-2. En el **primer ingreso** se le pide **nombre y apellido** (obligatorio) y se le
-   sugiere completar RH, teléfono, jefe y emergencia; puede posponerlo.
-3. Una vez dentro, el guardia puede completar o corregir su perfil en cualquier
+1. La invitación crea la cuenta con **correo y contraseña**.
+2. Una vez dentro, el guardia puede completar o corregir su perfil en cualquier
    momento desde su sesión.
-4. El `community_admin` o el `org_admin` también pueden editar esos datos desde la
+3. El `community_admin` o el `org_admin` también pueden editar esos datos desde la
    edición del usuario.
+4. El onboarding de primer ingreso (pedir nombre y apellido antes de operar) queda
+   para un change posterior.
 
 ## Endpoints
 

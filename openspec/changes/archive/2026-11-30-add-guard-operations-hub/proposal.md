@@ -18,8 +18,8 @@ bitácora del día y el histórico de turnos tampoco están separados.
 - **Detalle del guardia** al hacer clic en su fila: nombre completo, cédula,
   teléfono, RH, jefe y contacto de emergencia.
 - **Perfil del guardia**: lo completa el propio guardia en su sesión y también lo
-  pueden editar los administradores desde la edición del usuario. En el primer
-  ingreso se pide nombre y apellido; el resto es opcional y se sugiere completarlo.
+  pueden editar los administradores. El onboarding de primer ingreso (pedir
+  nombre y apellido) queda para un change posterior.
 - **Bitácora del día** del acceso, que incluye ingresos, salidas, denegaciones y
   eventos de turno, y se reinicia a medianoche local.
 - **Histórico de turnos** en **Análisis**, debajo de «Bitácora de ingresos», con

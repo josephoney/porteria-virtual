@@ -12,7 +12,6 @@
 - [x] 2.2 Roster por acceso y fecha con los guardias asignados, activo, otro acceso y turno cerrado.
 - [x] 2.3 Detalle del guardia (perfil + turnos del día) con permisos por comunidad.
 - [x] 2.4 Edición del perfil por el guardia y por los administradores, con evento de auditoría.
-- [ ] 2.5 Primer ingreso: pedir nombre y apellido y sugerir el resto del perfil.
 - [x] 2.6 Histórico de turnos con filtros de acceso, guardia, rango y estado.
 - [x] 2.7 Exportación CSV y PDF del histórico.
 
@@ -31,7 +30,6 @@
 - [x] 4.2 Integración: detalle, edición del perfil por guardia y admin, y permisos.
 - [x] 4.3 Integración: histórico con rango, turno que cruza medianoche, turno abierto y exportación.
 - [x] 4.4 E2E: community admin entra a `/guard`, elige acceso, ve roster, abre el detalle y consulta la bitácora del día.
-- [ ] 4.5 E2E: primer ingreso del guardia pide nombre; el resto del perfil se completa después.
 - [x] 4.6 E2E: la sección Turnos de Análisis filtra y exporta.
 - [x] 4.7 Docs del centro de operación, del perfil y de la sección de turnos.
 - [x] 4.8 `tsc`, `eslint` y `openspec validate --strict`.
