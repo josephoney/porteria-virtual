@@ -1943,7 +1943,9 @@ describe('location node integration', () => {
         nit: '900.123.456',
         phone: '555-0200',
         address: 'Calle Org 456',
-        legalRepresentativePersonId,
+        legalRepresentativeName: 'Legal Representative',
+        legalRepresentativeDocument: '1234567890',
+        legalRepresentativePhone: '+57 300 123 4567',
         welcomeMessage: 'Bienvenidos a la organización',
       },
       orgAdminToken,
@@ -1953,14 +1955,16 @@ describe('location node integration', () => {
       nit: string;
       phone: string;
       address: string;
-      legalRepresentativePersonId: string;
+      legalRepresentativeName: string;
+      legalRepresentativeDocument: string;
       welcomeMessage: string;
       profileCompletedAt: string | null;
     };
     assert.equal(updated.nit, '900123456');
     assert.equal(updated.phone, '555-0200');
     assert.equal(updated.address, 'Calle Org 456');
-    assert.equal(updated.legalRepresentativePersonId, legalRepresentativePersonId);
+    assert.equal(updated.legalRepresentativeName, 'Legal Representative');
+    assert.equal(updated.legalRepresentativeDocument, '1234567890');
     assert.equal(updated.welcomeMessage, 'Bienvenidos a la organización');
     assert.ok(updated.profileCompletedAt);
 
@@ -2005,7 +2009,12 @@ describe('location node integration', () => {
     assert.equal(response.statusCode, 200);
     const overview = JSON.parse(response.body) as {
       organization: { nit: string };
-      legalRepresentative: { id: string } | null;
+      legalRepresentative: {
+        firstName: string;
+        lastName: string;
+        documentNumber: string | null;
+        phone: string | null;
+      } | null;
       administrator: { email: string } | null;
       communities: Array<{
         id: string;
@@ -2014,7 +2023,8 @@ describe('location node integration', () => {
       }>;
     };
     assert.equal(overview.organization.nit, '900123456');
-    assert.equal(overview.legalRepresentative?.id, legalRepresentativePersonId);
+    assert.equal(overview.legalRepresentative?.firstName, 'Legal Representative');
+    assert.equal(overview.legalRepresentative?.documentNumber, '1234567890');
     assert.match(overview.administrator?.email ?? '', /^org-admin-.*@test\.local$/);
     assert.equal(overview.communities.length > 0, true);
     assert.equal(
