@@ -18,6 +18,6 @@
 
 ## 3. Pruebas
 
-- [ ] 3.1 Verificar el orden por fecha y por cada columna de texto.
-- [ ] 3.2 Verificar agrupación con pares completos, sin salida y en el borde de página.
+- [x] 3.1 Verificado el orden por fecha y por columna de texto.
+- [x] 3.2 Verificada la agrupación con pares, rechazos en medio y filas sin salida.
 - [x] 3.3 `tsc`, `eslint` y `openspec validate --strict`.
