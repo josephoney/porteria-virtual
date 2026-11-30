@@ -90,7 +90,7 @@ export function NavUser() {
               side="right"
               align="end"
               sideOffset={4}
-              className="w-64 rounded-xl"
+              className="nav-user-menu w-64 rounded-xl"
             >
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col gap-1">

@@ -91,3 +91,40 @@
   width: 0;
   max-width: 0;
 }
+/* El menu de cuenta vive en un portal con el tema oscuro; se alinea con la
+   superficie azul del sidebar en vez del popover amarillo por defecto. */
+.nav-user-menu.nav-user-menu {
+  background-color: #0a2350;
+  color: #e8eeff;
+  border-color: rgb(255 255 255 / 14%);
+  box-shadow: 0 18px 40px rgb(2 8 30 / 35%);
+}
+
+.nav-user-menu.nav-user-menu [data-slot='dropdown-menu-label'] {
+  color: rgb(232 238 255 / 60%);
+}
+
+.nav-user-menu.nav-user-menu [data-slot='dropdown-menu-item'],
+.nav-user-menu.nav-user-menu [data-slot='dropdown-menu-checkbox-item'] {
+  color: #e8eeff;
+}
+
+.nav-user-menu.nav-user-menu [data-slot='dropdown-menu-item']:focus,
+.nav-user-menu.nav-user-menu [data-slot='dropdown-menu-checkbox-item']:focus {
+  background-color: rgb(255 255 255 / 10%);
+  color: #fff;
+}
+
+.nav-user-menu.nav-user-menu [data-slot='dropdown-menu-separator'] {
+  background-color: rgb(255 255 255 / 12%);
+}
+
+/* Un punto mas de lectura en la navegacion del sidebar. */
+.app-sidebar [data-slot='sidebar-menu-button'] {
+  font-size: 0.95rem;
+}
+
+.app-sidebar [data-slot='sidebar-menu-button'][data-state='open'] {
+  background-color: rgb(255 255 255 / 10%);
+  color: #fff;
+}
