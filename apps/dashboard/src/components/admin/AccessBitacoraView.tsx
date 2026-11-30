@@ -1157,72 +1157,94 @@ export function AccessBitacoraView({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {items.map((entry) => (
-                <TableRow
-                  key={entry.id}
-                  className="cursor-pointer"
-                  onClick={() => openDetail(entry)}
-                >
-                  <TableCell className="whitespace-nowrap">{formatDay(entry.createdAt)}</TableCell>
-                  <TableCell className="whitespace-nowrap">{formatTime(entry.createdAt)}</TableCell>
-                  <TableCell
-                    className="truncate"
-                    style={{ paddingLeft: '1.75rem' }}
-                    title={entryVisitorName(entry) ?? '—'}
+              {items.map((entry, index) => {
+                const currentKey = group ? (entry.passId ?? entry.id) : null;
+                const previousKey =
+                  group && index > 0 ? (items[index - 1].passId ?? items[index - 1].id) : null;
+                const nextKey =
+                  group && index < items.length - 1
+                    ? (items[index + 1].passId ?? items[index + 1].id)
+                    : null;
+                const startsGroup = group && currentKey !== previousKey;
+                const endsGroup = group && currentKey !== nextKey;
+                return (
+                  <TableRow
+                    key={entry.id}
+                    className={[
+                      'cursor-pointer',
+                      group
+                        ? '[&>td]:border-primary/30 [&>td:first-child]:border-l-2 [&>td:last-child]:border-r-2'
+                        : '',
+                      startsGroup ? '[&>td]:border-t-2' : '',
+                      endsGroup ? '[&>td]:border-b-2' : '',
+                    ].join(' ')}
+                    onClick={() => openDetail(entry)}
                   >
-                    {entryVisitorName(entry) ?? '—'}
-                  </TableCell>
-                  <TableCell className="truncate">{entryVehicle(entry) ?? '—'}</TableCell>
-                  <TableCell className="truncate" title={entry.guardName ?? '—'}>
-                    {entry.guardName ?? '—'}
-                  </TableCell>
-                  <TableCell>
-                    <p className="truncate" title={entry.authorizedByName ?? '—'}>
-                      {entry.authorizedByName ?? '—'}
-                    </p>
-                    {entry.authorizedByUnitPath ? (
-                      <p
-                        className="truncate text-[11px] text-muted-foreground"
-                        title={entry.authorizedByUnitPath}
-                      >
-                        {entry.authorizedByUnitPath}
-                      </p>
-                    ) : null}
-                  </TableCell>
-                  <TableCell className="truncate" title={entry.destinationPath ?? '—'}>
-                    {entry.destinationPath ?? '—'}
-                  </TableCell>
-                  <TableCell className="truncate" title={entry.accessPointName}>
-                    {entry.accessPointName}
-                  </TableCell>
-                  {showCommunity && (
-                    <TableCell className="truncate" title={entry.communityName ?? '—'}>
-                      {entry.communityName ?? '—'}
+                    <TableCell className="whitespace-nowrap">
+                      {formatDay(entry.createdAt)}
                     </TableCell>
-                  )}
-                  <TableCell>
-                    <div className="flex flex-wrap items-center gap-1">
-                      {actionBadge(entry.type) ? (
-                        <Badge variant={actionBadge(entry.type)!.variant}>
-                          {actionBadge(entry.type)!.label}
-                        </Badge>
-                      ) : null}
-                      {entry.missingExitAlert ? (
-                        <Badge variant="destructive">Sin salida</Badge>
-                      ) : null}
-                    </div>
-                    <p
-                      className="mt-1 truncate text-[11px] text-muted-foreground"
-                      title={entry.summary}
+                    <TableCell className="whitespace-nowrap">
+                      {formatTime(entry.createdAt)}
+                    </TableCell>
+                    <TableCell
+                      className="truncate"
+                      style={{ paddingLeft: '1.75rem' }}
+                      title={entryVisitorName(entry) ?? '—'}
                     >
-                      {entry.summary}
-                    </p>
-                  </TableCell>
-                  <TableCell>
-                    <NoteCounters entry={entry} />
-                  </TableCell>
-                </TableRow>
-              ))}
+                      {entryVisitorName(entry) ?? '—'}
+                    </TableCell>
+                    <TableCell className="truncate">{entryVehicle(entry) ?? '—'}</TableCell>
+                    <TableCell className="truncate" title={entry.guardName ?? '—'}>
+                      {entry.guardName ?? '—'}
+                    </TableCell>
+                    <TableCell>
+                      <p className="truncate" title={entry.authorizedByName ?? '—'}>
+                        {entry.authorizedByName ?? '—'}
+                      </p>
+                      {entry.authorizedByUnitPath ? (
+                        <p
+                          className="truncate text-[11px] text-muted-foreground"
+                          title={entry.authorizedByUnitPath}
+                        >
+                          {entry.authorizedByUnitPath}
+                        </p>
+                      ) : null}
+                    </TableCell>
+                    <TableCell className="truncate" title={entry.destinationPath ?? '—'}>
+                      {entry.destinationPath ?? '—'}
+                    </TableCell>
+                    <TableCell className="truncate" title={entry.accessPointName}>
+                      {entry.accessPointName}
+                    </TableCell>
+                    {showCommunity && (
+                      <TableCell className="truncate" title={entry.communityName ?? '—'}>
+                        {entry.communityName ?? '—'}
+                      </TableCell>
+                    )}
+                    <TableCell>
+                      <div className="flex flex-wrap items-center gap-1">
+                        {actionBadge(entry.type) ? (
+                          <Badge variant={actionBadge(entry.type)!.variant}>
+                            {actionBadge(entry.type)!.label}
+                          </Badge>
+                        ) : null}
+                        {entry.missingExitAlert ? (
+                          <Badge variant="destructive">Sin salida</Badge>
+                        ) : null}
+                      </div>
+                      <p
+                        className="mt-1 truncate text-[11px] text-muted-foreground"
+                        title={entry.summary}
+                      >
+                        {entry.summary}
+                      </p>
+                    </TableCell>
+                    <TableCell>
+                      <NoteCounters entry={entry} />
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </div>
