@@ -60,3 +60,8 @@ order.
 - **WHEN** el usuario activa «Agrupar usos» con otra columna ordenada
 - **THEN** la tabla vuelve a ordenar por fecha, conservando el sentido
 - **THEN** el encabezado de Fecha queda como columna activa
+#### Scenario: Cada uso se enmarca
+
+- **WHEN** «Agrupar usos» está activo y un par entrada/salida queda contiguo
+- **THEN** solo esas dos filas llevan un borde más grueso y más oscuro que el resto
+- **THEN** los movimientos sin pareja no se enmarcan

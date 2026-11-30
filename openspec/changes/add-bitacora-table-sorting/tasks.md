@@ -14,7 +14,7 @@
 - [x] 2.2 Estado de orden con defaults (fecha descendente, texto ascendente) y alternancia.
 - [x] 2.3 Casilla «Agrupar usos» junto a los filtros, con el cambio de orden a fecha.
 - [x] 2.4 Enviar `sort`, `dir` y `group` en cada consulta y conservarlos al filtrar o paginar.
-- [x] 2.5 Aviso corto cuando agrupar cambia la columna activa.
+- [x] 2.5 Aviso corto cuando agrupar cambia la columna activa.`n- [x] 2.6 Enmarcar cada par entrada/salida contiguo con borde grueso y oscuro, sin enmarcar filas sueltas.
 
 ## 3. Pruebas
 

@@ -372,6 +372,14 @@ function SortableHead({
     </TableHead>
   );
 }
+/** ¿La fila inicia un par entrada/salida del mismo pase? */
+function startsUsePair(items: BitacoraEntryRow[], index: number, dir: 'asc' | 'desc'): boolean {
+  const row = items[index];
+  const next = items[index + 1];
+  if (!row.passId || !next || next.passId !== row.passId) return false;
+  if (dir === 'desc') return row.type === 'pass_exit' && next.type === 'pass_entry';
+  return row.type === 'pass_entry' && next.type === 'pass_exit';
+}
 function ResultBadge({ result }: { result: BitacoraResultValue }) {
   const config = resultConfig[result] ?? resultConfig.observation;
   return (
@@ -1158,25 +1166,19 @@ export function AccessBitacoraView({
             </TableHeader>
             <TableBody>
               {items.map((entry, index) => {
-                const currentKey = group ? (entry.passId ?? entry.id) : null;
-                const previousKey =
-                  group && index > 0 ? (items[index - 1].passId ?? items[index - 1].id) : null;
-                const nextKey =
-                  group && index < items.length - 1
-                    ? (items[index + 1].passId ?? items[index + 1].id)
-                    : null;
-                const startsGroup = group && currentKey !== previousKey;
-                const endsGroup = group && currentKey !== nextKey;
+                const startsPair = group && startsUsePair(items, index, dir);
+                const endsPair = group && index > 0 && startsUsePair(items, index - 1, dir);
+                const inPair = startsPair || endsPair;
                 return (
                   <TableRow
                     key={entry.id}
                     className={[
                       'cursor-pointer',
-                      group
-                        ? '[&>td]:border-primary/30 [&>td:first-child]:border-l-2 [&>td:last-child]:border-r-2'
+                      inPair
+                        ? '[&>td]:border-foreground/40 [&>td:first-child]:border-l-2 [&>td:last-child]:border-r-2'
                         : '',
-                      startsGroup ? '[&>td]:border-t-2' : '',
-                      endsGroup ? '[&>td]:border-b-2' : '',
+                      startsPair ? '[&>td]:border-t-2' : '',
+                      endsPair ? '[&>td]:border-b-2' : '',
                     ].join(' ')}
                     onClick={() => openDetail(entry)}
                   >
