@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
 import { createDb } from '@porteria/database';
 import {
   accessPoints,
@@ -520,7 +520,16 @@ async function currentResponseForShift(
 
 export async function listShifts(
   requester: GuardShiftRequester,
-  query: { page: number; pageSize: number; communityId?: string; status?: 'open' | 'closed' },
+  query: {
+    page: number;
+    pageSize: number;
+    communityId?: string;
+    accessPointId?: string;
+    guardId?: string;
+    from?: string;
+    to?: string;
+    status?: 'open' | 'closed';
+  },
 ): Promise<GuardShiftResult<GuardShiftListResponse>> {
   const conditions = [];
   if (requester.role === 'guard') {
@@ -554,6 +563,14 @@ export async function listShifts(
     conditions.push(eq(guardShifts.communityId, query.communityId));
   }
   if (query.status) conditions.push(eq(guardShifts.status, query.status));
+  if (query.guardId) conditions.push(eq(guardShifts.guardPersonId, query.guardId));
+  if (query.from) conditions.push(gte(guardShifts.startedAt, new Date(query.from)));
+  if (query.to) conditions.push(lte(guardShifts.startedAt, new Date(query.to)));
+  if (query.accessPointId) {
+    conditions.push(
+      sql`exists (select 1 from guard_shift_segments s where s.shift_id = ${guardShifts.id} and s.access_point_id = ${query.accessPointId})`,
+    );
+  }
 
   const where = and(...conditions);
 
@@ -589,6 +606,26 @@ export async function listShifts(
     byShift.set(row.segment.shiftId, list);
   }
 
+  const personIds = [
+    ...new Set([
+      ...rows.map((row) => row.guardPersonId),
+      ...rows.map((row) => row.endedByPersonId).filter((id): id is string => Boolean(id)),
+    ]),
+  ];
+  const personRows =
+    personIds.length > 0
+      ? await db
+          .select({ id: people.id, firstName: people.firstName, lastName: people.lastName })
+          .from(people)
+          .where(inArray(people.id, personIds))
+      : [];
+  const nameById = new Map(
+    personRows.map((row) => [
+      row.id,
+      [row.firstName, row.lastName].filter(Boolean).join(' ').trim(),
+    ]),
+  );
+
   const items: GuardShiftHistoryItem[] = rows.map((row) => {
     const shiftSegments = byShift.get(row.id) ?? [];
     const latest = shiftSegments[0] ?? null;
@@ -598,6 +635,10 @@ export async function listShifts(
     );
     return {
       ...shiftDto(row, latest?.accessPoint.name ?? null),
+      guardName: nameById.get(row.guardPersonId) ?? null,
+      closedByName: row.endedByPersonId
+        ? (nameById.get(row.endedByPersonId) ?? null)
+        : null,
       durationSeconds,
       segments: shiftSegments.map((item) => segmentDto(item.segment, item.accessPoint.name)),
     };
@@ -664,4 +705,96 @@ function isUniqueViolation(error: unknown): boolean {
     'code' in error &&
     (error as { code?: string }).code === '23505'
   );
+}
+function csvCell(value: string): string {
+  return `"${value.replaceAll('"', '""')}"`;
+}
+
+export async function exportShifts(
+  requester: GuardShiftRequester,
+  query: {
+    communityId?: string;
+    accessPointId?: string;
+    guardId?: string;
+    from?: string;
+    to?: string;
+    status?: 'open' | 'closed';
+  },
+  format: 'csv' | 'pdf',
+): Promise<
+  GuardShiftResult<{ filename: string; contentType: string; body: Buffer }>
+> {
+  const result = await listShifts(requester, { ...query, page: 1, pageSize: 5000 });
+  if (!result.ok) return result;
+
+  const rows = result.data.items.map((item) => ({
+    guard: item.guardName ?? item.guardPersonId,
+    access: item.accessPointName ?? '—',
+    from: new Date(item.startedAt).toLocaleString('es-CO'),
+    to: item.endedAt ? new Date(item.endedAt).toLocaleString('es-CO') : 'En curso',
+    minutes: Math.round(item.durationSeconds / 60),
+    status: item.status === 'open' ? 'En curso' : 'Cerrado',
+    reason: item.closedReason ?? '—',
+    closedBy: item.closedByName ?? '—',
+  }));
+
+  const stamp = new Date().toISOString().slice(0, 10);
+
+  if (format === 'csv') {
+    const header = ['Guardia', 'Acceso', 'Entrada', 'Salida', 'Minutos', 'Estado', 'Motivo', 'Cerrado por'];
+    const lines = [
+      header.map(csvCell).join(','),
+      ...rows.map((row) =>
+        [
+          row.guard,
+          row.access,
+          row.from,
+          row.to,
+          String(row.minutes),
+          row.status,
+          row.reason,
+          row.closedBy,
+        ]
+          .map(csvCell)
+          .join(','),
+      ),
+    ];
+    return {
+      ok: true,
+      data: {
+        filename: `turnos-${stamp}.csv`,
+        contentType: 'text/csv; charset=utf-8',
+        body: Buffer.from(`\uFEFF${lines.join('\n')}`, 'utf8'),
+      },
+    };
+  }
+
+  const PDFDocument = (await import('pdfkit')).default;
+  const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 40 });
+  const chunks: Buffer[] = [];
+  const finished = new Promise<Buffer>((resolve) => {
+    doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+  });
+
+  doc.fontSize(16).text('Histórico de turnos', { underline: true });
+  doc.moveDown(0.5);
+  doc.fontSize(9).text(`Generado: ${new Date().toLocaleString('es-CO')}`);
+  doc.moveDown(0.8);
+
+  for (const row of rows) {
+    doc
+      .fontSize(8)
+      .text(
+        `${row.guard} · ${row.access} · ${row.from} → ${row.to} · ${row.minutes} min · ${row.status} · ${row.reason} · ${row.closedBy}`,
+        { lineGap: 2 },
+      );
+  }
+
+  doc.end();
+  const body = await finished;
+  return {
+    ok: true,
+    data: { filename: `turnos-${stamp}.pdf`, contentType: 'application/pdf', body },
+  };
 }

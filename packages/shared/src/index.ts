@@ -150,6 +150,13 @@ export type {
   GuardShiftSource,
   StartShiftDto,
 } from './dto/guard-shifts.js';
+export type {
+  GuardDetail,
+  GuardProfile,
+  GuardRosterItem,
+  GuardRosterResponse,
+  UpdateGuardProfileDto,
+} from './dto/guard-operations.js';
 
 export type {
   BitacoraCommentDto,

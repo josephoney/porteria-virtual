@@ -11,12 +11,14 @@ import {
   changeAccessPointSchema,
   endShiftSchema,
   forceCloseShiftSchema,
+  shiftExportQuerySchema,
   shiftsQuerySchema,
   startShiftSchema,
 } from '../schemas/index.js';
 import {
   changeAccessPoint,
   endShift,
+  exportShifts,
   forceCloseShift,
   getCurrentShift,
   listActiveGuards,
@@ -116,6 +118,30 @@ export async function guardShiftRoutes(app: FastifyInstance) {
       const result = await forceCloseShift(getRequester(request), id, body);
       if (!result.ok) return sendError(reply, result);
       return reply.send(result.data);
+    },
+  );
+
+  app.get(
+    '/shifts/export',
+    { preHandler: [requireRole('community_admin', 'org_admin')] },
+    async (request, reply) => {
+      const query = shiftExportQuerySchema.parse(request.query);
+      const result = await exportShifts(
+        getRequester(request),
+        {
+          communityId: query.communityId,
+          accessPointId: query.accessPointId,
+          guardId: query.guardId,
+          from: query.from,
+          to: query.to,
+          status: query.status,
+        },
+        query.format,
+      );
+      if (!result.ok) return sendError(reply, result);
+      reply.header('Content-Disposition', `attachment; filename="${result.data.filename}"`);
+      reply.type(result.data.contentType);
+      return reply.send(result.data.body);
     },
   );
 

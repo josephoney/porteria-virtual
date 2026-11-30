@@ -15,6 +15,7 @@ import {
   accounts,
   bitacoraEntries,
   communities,
+  guardProfiles,
   guardShifts,
   memberships,
   organizations,
@@ -858,6 +859,52 @@ describe('guard shifts and access bitacora integration', () => {
     await db.delete(communities).where(eq(communities.id, foreignCommunity.id));
   });
 
+  it('returns the assigned guard roster and edits the guard profile', async () => {
+    const roster = await request(
+      'GET',
+      `/api/communities/${communityId}/access-points/${accessPointAId}/guard-roster`,
+      undefined,
+      communityAdminToken,
+    );
+    assert.equal(roster.statusCode, 200, roster.body);
+    const item = (parse(roster).items as Json[]).find((row) => row.personId === guardPersonId);
+    assert.ok(item);
+    assert.equal(item.assigned, true);
+
+    const adminPatch = await request(
+      'PATCH',
+      `/api/communities/${communityId}/guards/${guardPersonId}/profile`,
+      {
+        bloodType: 'O+',
+        supervisorName: 'Jefe QA',
+        emergencyContactName: 'Contacto QA',
+        emergencyContactPhone: '+57 300 000 0000',
+      },
+      communityAdminToken,
+    );
+    assert.equal(adminPatch.statusCode, 200, adminPatch.body);
+    assert.equal(parse(adminPatch).bloodType, 'O+');
+
+    const selfPatch = await request(
+      'PATCH',
+      `/api/communities/${communityId}/guards/${guardPersonId}/profile`,
+      { bloodType: 'A-' },
+      guardToken,
+    );
+    assert.equal(selfPatch.statusCode, 200, selfPatch.body);
+    assert.equal(parse(selfPatch).bloodType, 'A-');
+
+    const detail = await request(
+      'GET',
+      `/api/communities/${communityId}/guards/${guardPersonId}`,
+      undefined,
+      communityAdminToken,
+    );
+    assert.equal(detail.statusCode, 200, detail.body);
+    assert.equal(parse(detail).profile.bloodType, 'A-');
+
+    await db.delete(guardProfiles).where(eq(guardProfiles.personId, guardPersonId));
+  });
   it('marks a shift as stale after the configured maximum duration', async () => {
     const started = await startShift(guardToken, accessPointAId);
     assert.equal(started.statusCode, 201, started.body);

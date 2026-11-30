@@ -24,6 +24,7 @@ import {
   RiDoorOpenLine,
   RiFootprintLine,
   RiHistoryLine,
+  RiTimeLine,
   RiGovernmentLine,
   RiHome5Line,
   RiDashboardLine,
@@ -237,6 +238,13 @@ const items: NavItem[] = [
     label: 'Bitácora de accesos',
     icon: RiBookOpenLine,
     roles: ['org_admin', 'community_admin', 'operator', 'guard'],
+    group: 'analysis',
+  },
+  {
+    to: '/analysis/turnos',
+    label: 'Turnos',
+    icon: RiTimeLine,
+    roles: ['org_admin', 'community_admin'],
     group: 'analysis',
   },
   {

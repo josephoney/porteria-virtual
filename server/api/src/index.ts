@@ -248,6 +248,9 @@ export async function buildApp() {
   const { guardShiftRoutes } = await import('./routes/guard-shift.routes.js');
   await app.register(guardShiftRoutes, { prefix: '/api/guard' });
 
+  const { guardOperationsRoutes } = await import('./routes/guard-operations.routes.js');
+  await app.register(guardOperationsRoutes, { prefix: '/api' });
+
   const { bitacoraRoutes } = await import('./routes/bitacora.routes.js');
   await app.register(bitacoraRoutes, { prefix: '/api/bitacora' });
 

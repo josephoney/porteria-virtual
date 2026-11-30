@@ -455,8 +455,16 @@ export const shiftsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
   communityId: z.string().uuid().optional(),
+  accessPointId: z.string().uuid().optional(),
+  guardId: z.string().uuid().optional(),
+  from: z.string().datetime().optional(),
+  to: z.string().datetime().optional(),
   status: z.enum(['open', 'closed']).optional(),
 });
+
+export const shiftExportQuerySchema = shiftsQuerySchema
+  .omit({ page: true, pageSize: true })
+  .extend({ format: z.enum(['csv', 'pdf']).default('csv') });
 
 export const activeGuardsQuerySchema = z.object({
   communityId: z.string().uuid(),
@@ -507,4 +515,18 @@ export const createBitacoraEntrySchema = z.object({
 
 export const createBitacoraCommentSchema = z.object({
   body: z.string().trim().min(1).max(2000),
+});
+export const guardRosterQuerySchema = z.object({
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+});
+
+export const updateGuardProfileSchema = z.object({
+  bloodType: z.string().max(8).nullable().optional(),
+  supervisorName: z.string().max(120).nullable().optional(),
+  supervisorPhone: z.string().max(30).nullable().optional(),
+  emergencyContactName: z.string().max(120).nullable().optional(),
+  emergencyContactPhone: z.string().max(30).nullable().optional(),
 });

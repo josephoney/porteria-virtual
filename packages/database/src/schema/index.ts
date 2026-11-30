@@ -45,6 +45,7 @@ export {
 } from './pass-scans';
 export { passAlerts, passAlertTypeEnum, passAlertStatusEnum } from './pass-alerts';
 export { guardShifts, guardShiftStatusEnum } from './guard-shifts';
+export { guardProfiles } from './guard-profiles';
 export { guardShiftSegments } from './guard-shift-segments';
 export { bitacoraEntries, bitacoraEntryTypeEnum, bitacoraSourceEnum } from './bitacora-entries';
 export { bitacoraComments } from './bitacora-comments';

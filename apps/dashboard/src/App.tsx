@@ -214,6 +214,14 @@ function DashboardApp() {
             }
           />
           <Route
+            path="analysis/turnos"
+            element={
+              <RequireRole role={['org_admin', 'community_admin']}>
+                <AnalysisPage />
+              </RequireRole>
+            }
+          />
+          <Route
             path="analysis/:section"
             element={
               <RequireRole role={['org_admin', 'community_admin', 'operator', 'guard']}>
@@ -328,7 +336,7 @@ function DashboardApp() {
           <Route
             path="guard"
             element={
-              <RequireRole role={['org_admin', 'guard']}>
+              <RequireRole role={['org_admin', 'community_admin', 'guard']}>
                 <GuardPanel />
               </RequireRole>
             }

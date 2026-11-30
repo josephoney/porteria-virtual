@@ -1,0 +1,35 @@
+import { expect, test } from '@playwright/test';
+import { DEMO_USERS, loginAs } from './helpers/auth';
+
+test.describe('guard operations hub', () => {
+  test('community admin sees the roster and opens a guard detail', async ({ page }) => {
+    await loginAs(page, DEMO_USERS.communityAdmin);
+    await expect(page).toHaveURL(/\/admin$/);
+    await page.goto('/guard');
+
+    await expect(page.getByText('Turnos del día')).toBeVisible();
+    const guardRow = page.getByText('Carlos Guardia').first();
+    await expect(guardRow).toBeVisible();
+    await guardRow.click();
+
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText('Cédula:')).toBeVisible();
+    await expect(dialog.getByText('RH:')).toBeVisible();
+    await expect(dialog.getByText('Emergencia:').first()).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('heading', { name: 'Bitácora de hoy' })).toBeVisible();
+  });
+
+  test('analysis turnos section lists the history', async ({ page }) => {
+    await loginAs(page, DEMO_USERS.communityAdmin);
+    await expect(page).toHaveURL(/\/admin$/);
+    await page.goto('/analysis/turnos');
+
+    await expect(page.getByRole('heading', { name: 'Turnos', exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'CSV' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'PDF' })).toBeVisible();
+    await expect(page.getByText(/Carlos Guardia/).first()).toBeVisible();
+  });
+});

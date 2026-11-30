@@ -40,6 +40,10 @@ export interface GuardShiftCurrentResponse {
 
 export interface GuardShiftHistoryItem extends GuardShiftDto {
   durationSeconds: number;
+  /** Nombre del guardia; lo llena el histórico. */
+  guardName?: string | null;
+  /** Quién forzó el cierre, si aplica. */
+  closedByName?: string | null;
 }
 
 export interface GuardShiftListResponse {

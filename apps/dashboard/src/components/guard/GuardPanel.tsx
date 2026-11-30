@@ -5,6 +5,8 @@ import { useBitacoraStream } from '../../lib/use-bitacora-stream';
 import { PageHeader } from '../layout/PageHeader';
 import { AccessBitacoraView } from '../admin/AccessBitacoraView';
 import { GuardWorkstationInfo } from './GuardWorkstationInfo';
+import { GuardOperationsView } from './GuardOperationsView';
+import { GuardProfileCard } from './GuardProfileCard';
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
@@ -106,7 +108,7 @@ function formatElapsed(seconds: number): string {
   return `${hours}h ${minutes}m`;
 }
 
-export function GuardPanel() {
+function GuardSelfPanel() {
   const { user, activeMembership } = useAuth();
   const role = activeMembership?.role ?? '';
   const isGuard = role === 'guard';
@@ -679,6 +681,20 @@ export function GuardPanel() {
         </Card>
       </div>
 
+      {isGuard && user?.personId && activeMembership?.communityId ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Mi perfil</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <GuardProfileCard
+              communityId={activeMembership.communityId}
+              personId={user.personId}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
+
       {isAdmin && currentAccessPointId && (
         <div className="panel p-4">
           <p className="mb-2 text-sm font-medium">Guardias activos en este acceso</p>
@@ -818,4 +834,12 @@ export function GuardPanel() {
       </Tabs>
     </div>
   );
+}
+export function GuardPanel() {
+  const { activeMembership } = useAuth();
+  const role = activeMembership?.role ?? '';
+  if (role === 'org_admin' || role === 'community_admin' || role === 'platform_admin') {
+    return <GuardOperationsView />;
+  }
+  return <GuardSelfPanel />;
 }

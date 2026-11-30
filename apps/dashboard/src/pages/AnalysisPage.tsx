@@ -3,6 +3,7 @@ import { PageHeader } from '../components/layout/PageHeader';
 import { AccessBitacoraView } from '../components/admin/AccessBitacoraView';
 import { EventHistoryView } from '../components/admin/EventHistoryView';
 import { ReportsPanel } from '../components/admin/ReportsPanel';
+import { GuardShiftHistoryView } from '../components/admin/GuardShiftHistoryView';
 
 const meta = {
   bitacora: {
@@ -12,6 +13,10 @@ const meta = {
   'bitacora-accesos': {
     title: 'Bitácora de accesos',
     description: 'Registro inmutable de ingresos, salidas y novedades por lugar físico.',
+  },
+  turnos: {
+    title: 'Turnos',
+    description: 'Histórico de turnos de guardia por acceso, con filtros y exportación.',
   },
   reports: {
     title: 'Reportes',
@@ -26,7 +31,7 @@ const meta = {
 type Section = keyof typeof meta;
 
 const platformSections: Section[] = ['bitacora', 'reports', 'history'];
-const tenantSections: Section[] = ['bitacora-accesos', 'reports'];
+const tenantSections: Section[] = ['bitacora-accesos', 'turnos', 'reports'];
 
 export function AnalysisPage({ scope = 'tenant' }: { scope?: 'tenant' | 'platform' }) {
   const location = useLocation();
@@ -64,6 +69,7 @@ export function AnalysisPage({ scope = 'tenant' }: { scope?: 'tenant' | 'platfor
       <PageHeader title={page.title} description={page.description} />
       {section === 'bitacora' && <AccessBitacoraView compact poll fill />}
       {section === 'bitacora-accesos' && <AccessBitacoraView compact poll fill />}
+      {section === 'turnos' && <GuardShiftHistoryView />}
       {section === 'reports' && <ReportsPanel />}
       {section === 'history' && <EventHistoryView />}
     </div>

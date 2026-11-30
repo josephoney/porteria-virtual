@@ -330,6 +330,13 @@
                         "when":  1795932696238,
                         "tag":  "0046_bitacora_authorizer_context",
                         "breakpoints":  true
+                    },
+                    {
+                        "idx":  47,
+                        "version":  "7",
+                        "when":  1796006876749,
+                        "tag":  "0047_guard_profiles",
+                        "breakpoints":  true
                     }
                 ]
 }

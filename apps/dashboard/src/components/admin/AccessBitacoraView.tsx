@@ -123,6 +123,11 @@ interface AccessBitacoraViewProps {
   compact?: boolean;
   /** Ocupa el alto disponible y deja el scroll solo en la tabla. */
   fill?: boolean;
+  /** Rango inicial del día (YYYY-MM-DD) para la vista diaria. */
+  defaultFrom?: string;
+  defaultTo?: string;
+  /** Incluye los eventos de turno además de las visitas. */
+  includeShifts?: boolean;
   /**
    * Bump this value to refetch the current page. It is a deliberate retrigger:
    * the filters and the pagination stay where the user left them, unlike a
@@ -198,8 +203,8 @@ const HIDDEN_EVENT_TYPES = ['shift_start', 'shift_end'];
  * single event type when the user picks one. The exclusion travels as a comma
  * separated list because the API takes one type per request.
  */
-function applyTypeFilter(params: URLSearchParams, type: string) {
-  params.set('excludeTypes', HIDDEN_EVENT_TYPES.join(','));
+function applyTypeFilter(params: URLSearchParams, type: string, includeShifts = false) {
+  if (!includeShifts) params.set('excludeTypes', HIDDEN_EVENT_TYPES.join(','));
   if (type !== 'all') params.set('type', type);
 }
 
@@ -481,6 +486,9 @@ export function AccessBitacoraView({
   refreshToken = 0,
   poll = false,
   fill = false,
+  defaultFrom,
+  defaultTo,
+  includeShifts = false,
 }: AccessBitacoraViewProps) {
   const { user, activeMembership } = useAuth();
   const isOrgAdmin = activeMembership?.role === 'org_admin';
@@ -499,8 +507,8 @@ export function AccessBitacoraView({
   const [result, setResult] = useState<BitacoraResultValue | 'all'>('all');
   const [guards, setGuards] = useState<GuardOption[]>([]);
   const [guardId, setGuardId] = useState<string>('all');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [from, setFrom] = useState(defaultFrom ?? '');
+  const [to, setTo] = useState(defaultTo ?? '');
   const [sort, setSort] = useState<SortField>('date');
   const [dir, setDir] = useState<'asc' | 'desc'>('desc');
   const [group, setGroup] = useState(false);
@@ -636,7 +644,7 @@ export function AccessBitacoraView({
       if (accessPointId !== 'all') params.set('accessPointId', accessPointId);
       if (guardId !== 'all') params.set('guardId', guardId);
       if (result !== 'all') params.set('result', result);
-      applyTypeFilter(params, type);
+      applyTypeFilter(params, type, includeShifts);
       if (from) params.set('from', new Date(`${from}T00:00:00`).toISOString());
       if (to) params.set('to', new Date(`${to}T23:59:59`).toISOString());
       params.set('sort', group ? 'date' : sort);
@@ -644,7 +652,7 @@ export function AccessBitacoraView({
       params.set('group', group ? 'pass' : 'none');
       return params;
     },
-    [communityId, accessPointId, guardId, result, type, from, to, sort, dir, group],
+    [communityId, accessPointId, guardId, result, type, from, to, sort, dir, group, includeShifts],
   );
 
   const load = useCallback(async () => {
@@ -919,8 +927,8 @@ export function AccessBitacoraView({
     setType('all');
     setResult('all');
     setGuardId('all');
-    setFrom('');
-    setTo('');
+    setFrom(defaultFrom ?? '');
+    setTo(defaultTo ?? '');
     setAccessPointId(fixedAccessPointId ?? 'all');
     setPage(1);
   }
@@ -1066,7 +1074,7 @@ export function AccessBitacoraView({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Todos</SelectItem>
-              {selectableTypeLabels.map(([value, label]) => (
+              {(includeShifts ? Object.entries(typeLabels) : selectableTypeLabels).map(([value, label]) => (
                 <SelectItem key={value} value={value}>
                   {label}
                 </SelectItem>
