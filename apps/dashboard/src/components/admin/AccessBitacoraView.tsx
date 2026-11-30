@@ -383,6 +383,9 @@ function SortableHead({
   );
 }
 /** ¿La fila inicia un par entrada/salida del mismo pase? */
+function byCreatedAtAsc(a: BitacoraEntryRow, b: BitacoraEntryRow): number {
+  return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+}
 function startsUsePair(items: BitacoraEntryRow[], index: number, dir: 'asc' | 'desc'): boolean {
   const row = items[index];
   const next = items[index + 1];
@@ -724,6 +727,53 @@ export function AccessBitacoraView({
       void load();
     },
   });
+
+  const displayItems = useMemo(() => {
+    if (!group) return items;
+
+    const result: BitacoraEntryRow[] = [];
+    let index = 0;
+
+    while (index < items.length) {
+      const key = items[index].passId ?? items[index].id;
+      const rows: BitacoraEntryRow[] = [];
+      while (index < items.length && (items[index].passId ?? items[index].id) === key) {
+        rows.push(items[index]);
+        index += 1;
+      }
+
+      const entries = rows.filter((row) => row.type === 'pass_entry').sort(byCreatedAtAsc);
+      const exits = rows.filter((row) => row.type === 'pass_exit').sort(byCreatedAtAsc);
+      const others = rows.filter((row) => row.type !== 'pass_entry' && row.type !== 'pass_exit');
+
+      const pairCount = Math.min(entries.length, exits.length);
+      const pairs: Array<[BitacoraEntryRow, BitacoraEntryRow]> = [];
+      for (let i = 0; i < pairCount; i += 1) pairs.push([entries[i], exits[i]]);
+      const pairedIds = new Set(pairs.flatMap((pair) => [pair[0].id, pair[1].id]));
+      const leftovers = rows.filter(
+        (row) => !pairedIds.has(row.id) && (row.type === 'pass_entry' || row.type === 'pass_exit'),
+      );
+
+      const pairTime = (pair: [BitacoraEntryRow, BitacoraEntryRow]) =>
+        dir === 'desc'
+          ? Math.max(...pair.map((row) => new Date(row.createdAt).getTime()))
+          : Math.min(...pair.map((row) => new Date(row.createdAt).getTime()));
+      pairs.sort((a, b) =>
+        dir === 'desc' ? pairTime(b) - pairTime(a) : pairTime(a) - pairTime(b),
+      );
+
+      for (const pair of pairs) {
+        result.push(...(dir === 'desc' ? [pair[1], pair[0]] : [pair[0], pair[1]]));
+      }
+
+      const rest = [...leftovers, ...others].sort((a, b) =>
+        dir === 'desc' ? byCreatedAtAsc(b, a) : byCreatedAtAsc(a, b),
+      );
+      result.push(...rest);
+    }
+
+    return result;
+  }, [items, group, dir]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -1175,9 +1225,9 @@ export function AccessBitacoraView({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {items.map((entry, index) => {
-                const startsPair = group && startsUsePair(items, index, dir);
-                const endsPair = group && index > 0 && startsUsePair(items, index - 1, dir);
+              {displayItems.map((entry, index) => {
+                const startsPair = group && startsUsePair(displayItems, index, dir);
+                const endsPair = group && index > 0 && startsUsePair(displayItems, index - 1, dir);
                 const inPair = startsPair || endsPair;
                 return (
                   <TableRow
@@ -1413,14 +1463,16 @@ export function AccessBitacoraView({
                         label="Acción"
                         value={MOVE_ACTION_LABEL[selected.type] ?? selected.type}
                       />
-                      <InlineField
-                        label="Duración"
-                        value={
-                          selected.passDurationSeconds != null
-                            ? formatDuration(selected.passDurationSeconds)
-                            : '—'
-                        }
-                      />
+                      {selected.type === 'pass_exit' ? (
+                        <InlineField
+                          label="Duración"
+                          value={
+                            selected.passDurationSeconds != null
+                              ? formatDuration(selected.passDurationSeconds)
+                              : '—'
+                          }
+                        />
+                      ) : null}
                     </DetailGrid>
                   </section>
 

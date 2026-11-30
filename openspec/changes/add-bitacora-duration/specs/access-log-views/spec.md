@@ -11,10 +11,10 @@ and exit of the same use.
 - **THEN** «Duración» muestra la diferencia entre la salida y la entrada
 - **THEN** se presenta en horas y minutos cuando aplica
 
-#### Scenario: Uso abierto
+#### Scenario: Solo en la salida
 
-- **WHEN** la entrada todavía no tiene salida
-- **THEN** «Duración» muestra `—`
+- **WHEN** el movimiento es una entrada (o un rechazo, novedad o turno)
+- **THEN** «Duración» no se muestra
 
 #### Scenario: Movimiento sin pase
 

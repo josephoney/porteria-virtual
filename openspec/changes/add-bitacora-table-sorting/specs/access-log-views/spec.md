@@ -65,3 +65,8 @@ order.
 - **WHEN** «Agrupar usos» está activo y un par entrada/salida queda contiguo
 - **THEN** solo esas dos filas llevan un borde más grueso y más oscuro que el resto
 - **THEN** los movimientos sin pareja no se enmarcan
+#### Scenario: Rechazo entre entrada y salida
+
+- **WHEN** entre la entrada y la salida del mismo uso hay un intento rechazado
+- **THEN** la entrada y la salida quedan juntas y enmarcadas
+- **THEN** el rechazo se muestra aparte, sin enmarcar
