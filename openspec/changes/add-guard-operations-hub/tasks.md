@@ -34,4 +34,4 @@
 - [ ] 4.5 E2E: primer ingreso del guardia pide nombre; el resto del perfil se completa después.
 - [x] 4.6 E2E: la sección Turnos de Análisis filtra y exporta.
 - [x] 4.7 Docs del centro de operación, del perfil y de la sección de turnos.
-- [ ] 4.8 `tsc`, `eslint` y `openspec validate --strict`.
+- [x] 4.8 `tsc`, `eslint` y `openspec validate --strict`.
