@@ -201,3 +201,15 @@ Don't:
 (`--bg`, `--surface`, `--green`, `--amber`, etc.) y el import de Google Fonts se
 eliminaron. Si encontrás una clase legacy, migrala a tokens/utilidades o documentá la
 excepción acá.
+## Ayudas contextuales
+
+Los textos de ayuda breves van detrás de un icono de interrogante (`HelpHint`), no
+como párrafo permanente.
+
+- `tooltip`: ayuda breve (≤160 caracteres), hover a 500 ms y foco inmediato.
+- `popover`: ayuda larga o con enlaces; se abre con clic/Enter.
+- Los errores, advertencias, consentimiento y términos siguen visibles.
+- El icono es un botón con `aria-label="Ayuda: {tema}"` y área táctil de 24 px.
+- Un solo icono por concepto; no se duplica el texto debajo del campo.
+
+Componente: `apps/dashboard/src/components/ui/help-hint.tsx`.

@@ -6,6 +6,7 @@ import { Button } from './ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { Field, FieldDescription, FieldGroup, FieldLabel } from './ui/field';
 import { Input } from './ui/input';
+import { HelpHint } from './ui/help-hint';
 import { RiErrorWarningLine, RiLoader4Line } from '@remixicon/react';
 
 interface SelectionState {
@@ -242,7 +243,12 @@ export function LoginForm({
             <form onSubmit={handleSignup}>
               <FieldGroup>
                 <Field>
-                  <FieldLabel htmlFor="invite-token">Código o enlace de invitación</FieldLabel>
+                  <div className="flex items-center gap-1.5">
+                    <FieldLabel htmlFor="invite-token">Código o enlace de invitación</FieldLabel>
+                    <HelpHint label="Código o enlace de invitación">
+                      Si no tienes una invitación, pídesela al administrador de tu comunidad.
+                    </HelpHint>
+                  </div>
                   <Input
                     id="invite-token"
                     value={inviteToken}
@@ -252,9 +258,6 @@ export function LoginForm({
                     aria-describedby={error ? 'signup-error' : undefined}
                     required
                   />
-                  <FieldDescription>
-                    Si no tienes una invitación, pídesela al administrador de tu comunidad.
-                  </FieldDescription>
                 </Field>
                 {error && (
                   <Field>

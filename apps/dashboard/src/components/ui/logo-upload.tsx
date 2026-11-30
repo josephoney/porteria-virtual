@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { Button } from './button';
-import { Label } from './label';
+import { LabelWithHelp } from './help-hint';
 
 const MAX_LOGO_BYTES = 500 * 1024;
 const ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
@@ -53,7 +53,7 @@ export function LogoUpload({
 
   return (
     <div className="space-y-2">
-      <Label htmlFor={id}>{label}</Label>
+      <LabelWithHelp htmlFor={id} label={label} help={hint} />
       <div className="flex items-center gap-4">
         <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted/40 text-center">
           {previewUrl ? (
@@ -84,7 +84,6 @@ export function LogoUpload({
             {disabled ? 'Subiendo…' : hasLogo ? 'Cambiar logo' : 'Elegir logo'}
           </Button>
           {fileName && <p className="truncate text-xs text-muted-foreground">{fileName}</p>}
-          <p className="text-xs text-muted-foreground">{hint}</p>
           {(validationError || error) && (
             <p className="text-xs text-destructive">{validationError ?? error}</p>
           )}

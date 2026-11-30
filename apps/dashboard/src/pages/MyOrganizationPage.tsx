@@ -6,6 +6,7 @@ import { Alert, AlertDescription } from '../components/ui/alert';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
+import { HelpHint, LabelWithHelp } from '../components/ui/help-hint';
 import { LogoUpload } from '../components/ui/logo-upload';
 import { NativeSelect } from '../components/ui/native-select';
 import { Skeleton } from '../components/ui/skeleton';
@@ -336,7 +337,16 @@ export function MyOrganizationPage() {
           <div className="space-y-4">
             <h2 className="text-sm font-semibold">Datos de la empresa</h2>
             <div className="max-w-[30rem] space-y-1">
-              <Label htmlFor="org-name">Nombre de la organización</Label>
+              <LabelWithHelp
+                htmlFor="org-name"
+                label="Nombre de la organización"
+                help={
+                  <>
+                    El slug <span className="font-mono">{organization?.slug}</span> se mantiene para
+                    los enlaces existentes.
+                  </>
+                }
+              />
               <Input
                 id="org-name"
                 value={form.name}
@@ -344,13 +354,10 @@ export function MyOrganizationPage() {
                 maxLength={255}
                 required
               />
-              <p className="text-xs text-muted-foreground">
-                El slug {organization?.slug} se mantiene para los enlaces existentes.
-              </p>
             </div>
             <div className="grid gap-4 sm:grid-cols-[8rem_13rem_minmax(0,1fr)]">
               <div className="space-y-1">
-                <Label htmlFor="org-nit">NIT</Label>
+                <LabelWithHelp htmlFor="org-nit" label="NIT" help="Sin dígito de verificación." />
                 <Input
                   id="org-nit"
                   value={form.nit}
@@ -364,10 +371,13 @@ export function MyOrganizationPage() {
                   maxLength={9}
                   inputMode="numeric"
                 />
-                <p className="text-xs text-muted-foreground">Sin dígito de verificación.</p>
               </div>
               <div className="space-y-1">
-                <Label htmlFor="org-phone">Teléfono</Label>
+                <LabelWithHelp
+                  htmlFor="org-phone"
+                  label="Teléfono"
+                  help="10 dígitos + indicativo del país."
+                />
                 <Input
                   id="org-phone"
                   value={form.phone}
@@ -376,7 +386,6 @@ export function MyOrganizationPage() {
                   maxLength={20}
                   inputMode="tel"
                 />
-                <p className="text-xs text-muted-foreground">10 dígitos + indicativo del país.</p>
               </div>
               <div className="space-y-1">
                 <Label htmlFor="org-address">Dirección</Label>
@@ -426,11 +435,11 @@ export function MyOrganizationPage() {
           </div>
 
           <div className="space-y-4">
-            <div className="space-y-1">
+            <div className="flex items-center gap-1.5">
               <h2 className="text-sm font-semibold">Representante legal</h2>
-              <p className="text-xs text-muted-foreground">
+              <HelpHint label="Representante legal">
                 Es un dato informativo; no necesita ser un usuario del sistema.
-              </p>
+              </HelpHint>
             </div>
             <div className="grid gap-4 sm:grid-cols-[16rem_9rem_15rem]">
               <div className="space-y-1">
@@ -493,11 +502,23 @@ export function MyOrganizationPage() {
       </div>
 
       <div className="rounded-xl border border-border bg-card p-4">
-        <h2 className="mb-1 text-sm font-bold">Retención y preservación de datos</h2>
-        <p className="mb-4 max-w-3xl text-xs text-muted-foreground">
-          Define cuánto tiempo se conserva la identidad del visitante y preserva rangos puntuales si
-          ocurre un incidente.
-        </p>
+        <div className="mb-4 flex items-center gap-1.5">
+          <h2 className="text-sm font-bold">Retención y preservación de datos</h2>
+          <HelpHint label="Retención y preservación de datos" mode="popover">
+            <div className="space-y-2">
+              <p>
+                Define cuánto tiempo se conserva la identidad del visitante y preserva rangos
+                puntuales si ocurre un incidente.
+              </p>
+              <p>
+                Días que se conserva la identidad del visitante con nombre y documento legibles.
+                Después de ese plazo la bitácora pierde al visitante completo y el pase conserva el
+                nombre como constancia del residente, pero sin documento. El mínimo es 30 días
+                porque una investigación de seguridad suele abrirse semanas después del hecho.
+              </p>
+            </div>
+          </HelpHint>
+        </div>
 
         <form onSubmit={saveRetention} className="mb-4 flex flex-wrap items-end gap-3">
           <div className="space-y-1">
@@ -507,7 +528,6 @@ export function MyOrganizationPage() {
               className="w-28"
               value={form.retentionDays}
               onChange={(event) => setForm({ ...form, retentionDays: event.target.value })}
-              aria-describedby="org-retention-help"
             >
               {windowOptions.map((days) => (
                 <option key={days} value={String(days)}>
@@ -521,19 +541,14 @@ export function MyOrganizationPage() {
           </Button>
         </form>
 
-        <p id="org-retention-help" className="mb-6 max-w-3xl text-xs text-muted-foreground">
-          Días que se conserva la identidad del visitante con nombre y documento legibles. Después
-          de ese plazo la bitácora pierde al visitante completo y el pase conserva el nombre como
-          constancia del residente, pero sin documento. El mínimo es 30 días porque una
-          investigación de seguridad suele abrirse semanas después del hecho.
-        </p>
-
-        <h3 className="mb-1 text-sm font-semibold">Preservaciones</h3>
-        <p className="mb-3 max-w-3xl text-xs text-muted-foreground">
-          Si ocurrió un incidente, preserva el rango de fechas que lo cubre antes de que la
-          retención lo anonimice. La preservación no impide la anonimización de otros días y vence
-          sola en la fecha que indiques.
-        </p>
+        <div className="mb-3 flex items-center gap-1.5">
+          <h3 className="text-sm font-semibold">Preservaciones</h3>
+          <HelpHint label="Preservaciones" mode="popover">
+            Si ocurrió un incidente, preserva el rango de fechas que lo cubre antes de que la
+            retención lo anonimice. La preservación no impide la anonimización de otros días y vence
+            sola en la fecha que indiques.
+          </HelpHint>
+        </div>
 
         {holds.length === 0 ? (
           <p className="text-sm text-muted-foreground">No hay preservaciones registradas.</p>

@@ -5,6 +5,7 @@ import { get, del, patch, post } from '../../lib/apiClient';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
+import { HelpHint, LabelWithHelp } from '../ui/help-hint';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Skeleton } from '../ui/skeleton';
@@ -144,10 +145,7 @@ export function StructureTreeWorkspace({
     Boolean(user?.isPlatformAdmin) ||
     activeMembership?.role === 'org_admin' ||
     activeMembership?.role === 'community_admin';
-  const selectedIds = useMemo(
-    () => new Set(selectedUnits.map((unit) => unit.id)),
-    [selectedUnits],
-  );
+  const selectedIds = useMemo(() => new Set(selectedUnits.map((unit) => unit.id)), [selectedUnits]);
 
   const selectedCommunity = useMemo(
     () => communities.find((community) => community.id === communityId) ?? null,
@@ -274,9 +272,7 @@ export function StructureTreeWorkspace({
     setNodeDialog({ mode: 'edit', node });
     setNodeName(node.name);
     setNodeCode(node.code ?? '');
-    setNodeSectionType(
-      normalizeNodeType(node.nodeType ?? node.sectionType ?? NO_TYPE),
-    );
+    setNodeSectionType(normalizeNodeType(node.nodeType ?? node.sectionType ?? NO_TYPE));
     setNodeSectionTypeLabel(node.nodeTypeLabel ?? node.sectionTypeLabel ?? '');
     const branch = Math.min(
       node.branchLevelCount ?? structure?.levelCount ?? 3,
@@ -700,7 +696,11 @@ export function StructureTreeWorkspace({
               </div>
             )}
             <div className="space-y-1">
-              <Label htmlFor="unit-node-section-type">Tipo de {dialogLevelName}</Label>
+              <LabelWithHelp
+                htmlFor="unit-node-section-type"
+                label={`Tipo de ${dialogLevelName}`}
+                help="Opcional. El nivel 1 describe contenedores; los niveles 2 y 3, espacios."
+              />
               <Select
                 value={nodeSectionType}
                 onValueChange={(value) => {
@@ -723,9 +723,6 @@ export function StructureTreeWorkspace({
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-muted-foreground">
-                Opcional. El nivel 1 describe contenedores; los niveles 2 y 3, espacios.
-              </p>
             </div>
             {nodeSectionType === 'other' && (
               <div className="space-y-1">
@@ -741,10 +738,12 @@ export function StructureTreeWorkspace({
             )}
             {dialogLevel === 1 && structure && (
               <div className="space-y-2 rounded-md border border-border p-3">
-                <p className="text-sm font-medium">Niveles de esta sección</p>
-                <p className="text-xs text-muted-foreground">
-                  La rama puede terminar antes que el máximo de la estructura.
-                </p>
+                <div className="flex items-center gap-1.5">
+                  <p className="text-sm font-medium">Niveles de esta sección</p>
+                  <HelpHint label="Niveles de esta sección">
+                    La rama puede terminar antes que el máximo de la estructura.
+                  </HelpHint>
+                </div>
                 {structure.levelCount >= 2 && (
                   <label className="flex items-center gap-2 text-sm">
                     <input
@@ -796,7 +795,10 @@ export function StructureTreeWorkspace({
                       : `Nivel ${levelPosition}`;
                     const enabled = index === 0 || row.enabled;
                     return (
-                      <div key={levelPosition} className="space-y-2 rounded-md border border-border/60 p-2">
+                      <div
+                        key={levelPosition}
+                        className="space-y-2 rounded-md border border-border/60 p-2"
+                      >
                         <div className="flex items-center justify-between gap-2">
                           <label className="flex items-center gap-2 text-sm">
                             <input
@@ -851,7 +853,9 @@ export function StructureTreeWorkspace({
                                 onChange={(event) => {
                                   setBulkRows((current) =>
                                     current.map((item, position) =>
-                                      position === index ? { ...item, count: event.target.value } : item,
+                                      position === index
+                                        ? { ...item, count: event.target.value }
+                                        : item,
                                     ),
                                   );
                                   setPreview(null);
@@ -868,7 +872,9 @@ export function StructureTreeWorkspace({
                                 onChange={(event) => {
                                   setBulkRows((current) =>
                                     current.map((item, position) =>
-                                      position === index ? { ...item, start: event.target.value } : item,
+                                      position === index
+                                        ? { ...item, start: event.target.value }
+                                        : item,
                                     ),
                                   );
                                   setPreview(null);
@@ -909,7 +915,9 @@ export function StructureTreeWorkspace({
                                 onChange={(event) => {
                                   setBulkRows((current) =>
                                     current.map((item, position) =>
-                                      position === index ? { ...item, prefix: event.target.value } : item,
+                                      position === index
+                                        ? { ...item, prefix: event.target.value }
+                                        : item,
                                     ),
                                   );
                                   setPreview(null);
@@ -927,7 +935,9 @@ export function StructureTreeWorkspace({
                                 onChange={(event) => {
                                   setBulkRows((current) =>
                                     current.map((item, position) =>
-                                      position === index ? { ...item, padding: event.target.value } : item,
+                                      position === index
+                                        ? { ...item, padding: event.target.value }
+                                        : item,
                                     ),
                                   );
                                   setPreview(null);
@@ -942,7 +952,19 @@ export function StructureTreeWorkspace({
 
                   {visibleBulkRows.some((row) => row.enabled && row.simplified) && (
                     <div className="space-y-1">
-                      <Label htmlFor="bulk-template">Plantilla de nombres simplificados</Label>
+                      <LabelWithHelp
+                        htmlFor="bulk-template"
+                        label="Plantilla de nombres simplificados"
+                        mode="popover"
+                        help={
+                          <>
+                            {'{1}'}, {'{2}'} y {'{3}'} son los números o letras de cada nivel;{' '}
+                            {'{p1}'}, {'{p2}'} y {'{p3}'} son sus prefijos. Ejemplo:{' '}
+                            <span className="font-mono">{'{p1} {1}-{2}'}</span> produce
+                            &quot;Albatroz 1-02&quot;. Los separadores del final se recortan solos.
+                          </>
+                        }
+                      />
                       <Input
                         id="bulk-template"
                         value={bulkTemplate}
@@ -952,12 +974,6 @@ export function StructureTreeWorkspace({
                           setPreview(null);
                         }}
                       />
-                      <p className="text-xs text-muted-foreground">
-                        {'{1}'}, {'{2}'} y {'{3}'} son los números o letras de cada nivel;{' '}
-                        {'{p1}'}, {'{p2}'} y {'{p3}'} son sus prefijos. Ejemplo:{' '}
-                        <span className="font-mono">{'{p1} {1}-{2}'}</span> produce
-                        &quot;Albatroz 1-02&quot;. Los separadores del final se recortan solos.
-                      </p>
                     </div>
                   )}
 
@@ -981,9 +997,7 @@ export function StructureTreeWorkspace({
                       <p className="font-medium">{preview.total} elementos</p>
                       <p className="text-xs text-muted-foreground">
                         {preview.names.slice(0, 12).join(', ')}
-                        {preview.names.length > 12
-                          ? ` … y ${preview.names.length - 12} más`
-                          : ''}
+                        {preview.names.length > 12 ? ` … y ${preview.names.length - 12} más` : ''}
                       </p>
                       {preview.conflicts.length > 0 && (
                         <div className="space-y-1">

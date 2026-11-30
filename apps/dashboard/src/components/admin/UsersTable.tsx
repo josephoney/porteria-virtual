@@ -8,6 +8,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '.
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
+import { LabelWithHelp } from '../ui/help-hint';
 import { Alert, AlertDescription } from '../ui/alert';
 import { LoadingState } from '../ui/loading-state';
 import {
@@ -90,8 +91,7 @@ const ROLE_LABELS: Record<string, string> = {
 const DELETE_ERRORS: Record<string, string> = {
   last_org_admin: 'No puedes eliminar la última asignación de administrador de la organización.',
   own_active_membership: 'No puedes eliminar la asignación de tu propio contexto activo.',
-  open_shift:
-    'La persona tiene un turno abierto. Fuerza el cierre del turno y vuelve a intentar.',
+  open_shift: 'La persona tiene un turno abierto. Fuerza el cierre del turno y vuelve a intentar.',
   'Role out of scope': 'No puedes eliminar una asignación con un rol que no puedes asignar.',
   tenant_read_only: 'El administrador de plataforma no puede modificar datos del conjunto.',
 };
@@ -647,7 +647,11 @@ export function UsersTable() {
                         Cuenta de acceso
                       </p>
                       <div className="space-y-1">
-                        <Label htmlFor="new-email">Correo</Label>
+                        <LabelWithHelp
+                          htmlFor="new-email"
+                          label="Correo"
+                          help="La persona define su contraseña con el enlace de activación que le enviamos al crear la cuenta."
+                        />
                         <Input
                           id="new-email"
                           type="email"
@@ -664,10 +668,6 @@ export function UsersTable() {
                           </p>
                         )}
                       </div>
-                      <p className="text-xs text-muted-foreground">
-                        La persona define su contraseña con el enlace de activación que le enviamos
-                        al crear la cuenta.
-                      </p>
                     </div>
                     <div className="space-y-1">
                       <Label htmlFor="new-role">Rol</Label>
@@ -710,7 +710,10 @@ export function UsersTable() {
                     </div>
                     {form.role !== 'org_admin' && (
                       <div className="space-y-1">
-                        <Label>Comunidades asignadas</Label>
+                        <LabelWithHelp
+                          label="Comunidades asignadas"
+                          help="Para staff/community admin se puede asignar más de una comunidad."
+                        />
                         <div className="grid max-h-32 gap-1 overflow-y-auto rounded border border-border p-2">
                           {communities.map((c) => (
                             <label key={c.id} className="flex items-center gap-2 text-xs">
@@ -729,9 +732,6 @@ export function UsersTable() {
                             </label>
                           ))}
                         </div>
-                        <p className="text-xs text-muted-foreground">
-                          Para staff/community admin se puede asignar más de una comunidad.
-                        </p>
                       </div>
                     )}
                     <div className="space-y-1">
@@ -987,28 +987,31 @@ export function UsersTable() {
                               <RiMailSendLine />
                             </Button>
                           )}
-                          {m && canManageMembership && m.role === 'guard' && !user?.isPlatformAdmin && (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="icon-xs"
-                              title="Puesto por defecto"
-                              aria-label={`Puesto por defecto de ${u.email} en ${m.communityName ?? 'la comunidad'}`}
-                              onClick={() =>
-                                setWorkstationTarget({
-                                  email: u.email,
-                                  target: {
-                                    membershipId: m.id,
-                                    communityId: m.communityId,
-                                    communityName: m.communityName ?? null,
-                                    accessPointId: m.defaultAccessPointId ?? null,
-                                  },
-                                })
-                              }
-                            >
-                              <RiMapPinLine />
-                            </Button>
-                          )}
+                          {m &&
+                            canManageMembership &&
+                            m.role === 'guard' &&
+                            !user?.isPlatformAdmin && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon-xs"
+                                title="Puesto por defecto"
+                                aria-label={`Puesto por defecto de ${u.email} en ${m.communityName ?? 'la comunidad'}`}
+                                onClick={() =>
+                                  setWorkstationTarget({
+                                    email: u.email,
+                                    target: {
+                                      membershipId: m.id,
+                                      communityId: m.communityId,
+                                      communityName: m.communityName ?? null,
+                                      accessPointId: m.defaultAccessPointId ?? null,
+                                    },
+                                  })
+                                }
+                              >
+                                <RiMapPinLine />
+                              </Button>
+                            )}
                           {m && canManageMembership && (
                             <Button
                               type="button"

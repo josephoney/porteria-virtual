@@ -7,6 +7,7 @@ import { Button } from '../components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
+import { LabelWithHelp } from '../components/ui/help-hint';
 import {
   fieldA11y,
   hasErrors,
@@ -192,7 +193,11 @@ export function InvitePage() {
                 )}
               </div>
               <div className="space-y-1">
-                <Label htmlFor="invite-password">Contraseña</Label>
+                <LabelWithHelp
+                  htmlFor="invite-password"
+                  label="Contraseña"
+                  help="Mínimo ocho caracteres."
+                />
                 <Input
                   id="invite-password"
                   type="password"
@@ -205,7 +210,6 @@ export function InvitePage() {
                   minLength={8}
                   {...fieldA11y('invite-password', fieldErrors.password)}
                 />
-                <p className="text-xs text-muted-foreground">Mínimo ocho caracteres.</p>
                 {fieldErrors.password && (
                   <p id="invite-password-error" role="alert" className="text-xs text-destructive">
                     {fieldErrors.password}
