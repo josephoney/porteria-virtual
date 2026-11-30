@@ -20,7 +20,7 @@ export function UnitInviteSelectionBar({ count, onInvite, onClear }: UnitInviteS
       aria-live="polite"
       className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4"
     >
-      <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2 rounded-full border border-border bg-background/95 px-4 py-2 shadow-lg backdrop-blur">
+      <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2 rounded-xl border border-border bg-background/95 px-4 py-2 shadow-lg backdrop-blur">
         <span className="text-sm text-muted-foreground">
           {count} {unitLabel} seleccionada{count === 1 ? '' : 's'}
         </span>

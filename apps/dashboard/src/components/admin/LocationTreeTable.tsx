@@ -80,9 +80,9 @@ export function LocationTreeTable({
   onInvite,
 }: LocationTreeTableProps) {
   /** Un color de la paleta por nivel, para leer la jerarquía de un vistazo. */
-const LEVEL_COLORS = ['var(--chart-1)', 'var(--chart-5)', 'var(--chart-2)'];
-/** Acento tipografico por nivel: el peso baja a medida que se profundiza. */
-const LEVEL_TEXT = ['font-semibold tracking-tight', 'font-normal', 'italic'];
+  const LEVEL_COLORS = ['var(--chart-1)', 'var(--chart-5)', 'var(--chart-2)'];
+  /** Acento tipografico por nivel: el peso baja a medida que se profundiza. */
+  const LEVEL_TEXT = ['font-semibold tracking-tight', 'font-normal', 'italic'];
 
   const manage = mode === 'manage';
   const showSelection = manage && canInvite;
@@ -167,9 +167,7 @@ const LEVEL_TEXT = ['font-semibold tracking-tight', 'font-normal', 'italic'];
     const canSelect = showSelection && !inviteIssue;
     const selected = selectedIds?.has(node.id) ?? false;
     const childLevelName =
-      node.levelPosition < leafLevel
-        ? structureLevelName(structure, node.levelPosition + 1)
-        : null;
+      node.levelPosition < leafLevel ? structureLevelName(structure, node.levelPosition + 1) : null;
 
     const rows: ReactNode[] = [
       <TableRow
@@ -185,7 +183,8 @@ const LEVEL_TEXT = ['font-semibold tracking-tight', 'font-normal', 'italic'];
           if (canExpand) toggleFocused(node.id);
         }}
       >
-        {showSelection && (          <TableCell>
+        {showSelection && (
+          <TableCell>
             <input
               type="checkbox"
               className="size-4 accent-foreground"
@@ -249,9 +248,7 @@ const LEVEL_TEXT = ['font-semibold tracking-tight', 'font-normal', 'italic'];
             {hasChildren ? (
               <span
                 aria-hidden={!showChildCount}
-                className={
-                  'text-xs text-muted-foreground' + (showChildCount ? '' : ' invisible')
-                }
+                className={'text-xs text-muted-foreground' + (showChildCount ? '' : ' invisible')}
               >
                 {pluralizeCount(childLevelName ?? 'nivel', children.length)}
               </span>
@@ -375,7 +372,7 @@ const LEVEL_TEXT = ['font-semibold tracking-tight', 'font-normal', 'italic'];
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-7 gap-1.5 rounded-full px-3 text-xs"
+                className="h-7 gap-1.5 rounded-md px-3 text-xs"
                 style={{
                   borderColor: childColor,
                   backgroundColor: `color-mix(in oklab, ${childColor} 14%, transparent)`,
@@ -385,8 +382,7 @@ const LEVEL_TEXT = ['font-semibold tracking-tight', 'font-normal', 'italic'];
                   onAdd?.(node, node.levelPosition + 1);
                 }}
               >
-                <RiAddLine style={{ color: childColor }} /> Agregar{' '}
-                {childLevelName.toLowerCase()}
+                <RiAddLine style={{ color: childColor }} /> Agregar {childLevelName.toLowerCase()}
               </Button>
             </div>
           </TableCell>
@@ -422,56 +418,58 @@ const LEVEL_TEXT = ['font-semibold tracking-tight', 'font-normal', 'italic'];
         </div>
       )}
       <div className="overflow-x-auto">
-      <Table className="table-fixed">
-        <TableHeader>
-          <TableRow>
-            {showSelection && (
-              <TableHead className="w-10">
-                <span className="sr-only">Seleccionar</span>
-              </TableHead>
-            )}
-            <TableHead className={manage ? 'w-[38%]' : 'w-[48%]'}>Nombre</TableHead>
-            <TableHead className={manage ? 'w-[14%] whitespace-nowrap' : 'w-[18%] whitespace-nowrap'}>
-              Nivel
-            </TableHead>
-            <TableHead className={manage ? 'w-[11%]' : 'w-[14%]'}>Código</TableHead>
-            <TableHead className={manage ? 'w-[16%]' : 'w-[20%]'}>Estado</TableHead>
-            {manage && <TableHead className="w-[21%]">Acciones</TableHead>}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {roots.length === 0 && (
+        <Table className="table-fixed">
+          <TableHeader>
             <TableRow>
-              <TableCell colSpan={columnCount} className="py-8 text-center text-muted-foreground">
-                Todavía no hay {structure.level1Name.toLowerCase()}s cargadas.
-              </TableCell>
+              {showSelection && (
+                <TableHead className="w-10">
+                  <span className="sr-only">Seleccionar</span>
+                </TableHead>
+              )}
+              <TableHead className={manage ? 'w-[38%]' : 'w-[48%]'}>Nombre</TableHead>
+              <TableHead
+                className={manage ? 'w-[14%] whitespace-nowrap' : 'w-[18%] whitespace-nowrap'}
+              >
+                Nivel
+              </TableHead>
+              <TableHead className={manage ? 'w-[11%]' : 'w-[14%]'}>Código</TableHead>
+              <TableHead className={manage ? 'w-[16%]' : 'w-[20%]'}>Estado</TableHead>
+              {manage && <TableHead className="w-[21%]">Acciones</TableHead>}
             </TableRow>
-          )}
+          </TableHeader>
+          <TableBody>
+            {roots.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={columnCount} className="py-8 text-center text-muted-foreground">
+                  Todavía no hay {structure.level1Name.toLowerCase()}s cargadas.
+                </TableCell>
+              </TableRow>
+            )}
 
-          {roots.flatMap((node) => renderNode(node, 0))}
+            {roots.flatMap((node) => renderNode(node, 0))}
 
-          {manage && focusedId === null && (
-            <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={columnCount} className="py-1">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-7 gap-1.5 rounded-full px-3 text-xs"
-                  style={{
-                    borderColor: LEVEL_COLORS[0],
-                    backgroundColor: `color-mix(in oklab, ${LEVEL_COLORS[0]} 14%, transparent)`,
-                  }}
-                  onClick={() => onAdd?.(null, 1)}
-                >
-                  <RiAddLine style={{ color: LEVEL_COLORS[0] }} /> Agregar{' '}
-                  {structure.level1Name.toLowerCase()}
-                </Button>
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
+            {manage && focusedId === null && (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={columnCount} className="py-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-7 gap-1.5 rounded-md px-3 text-xs"
+                    style={{
+                      borderColor: LEVEL_COLORS[0],
+                      backgroundColor: `color-mix(in oklab, ${LEVEL_COLORS[0]} 14%, transparent)`,
+                    }}
+                    onClick={() => onAdd?.(null, 1)}
+                  >
+                    <RiAddLine style={{ color: LEVEL_COLORS[0] }} /> Agregar{' '}
+                    {structure.level1Name.toLowerCase()}
+                  </Button>
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

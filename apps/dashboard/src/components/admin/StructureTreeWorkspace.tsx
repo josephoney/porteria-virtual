@@ -1008,7 +1008,7 @@ export function StructureTreeWorkspace({
                             type="button"
                             size="sm"
                             variant="outline"
-                            className="h-7 rounded-full text-xs"
+                            className="h-7 rounded-md text-xs"
                             onClick={() => void applySuggestedStart()}
                           >
                             Empezar después del último existente

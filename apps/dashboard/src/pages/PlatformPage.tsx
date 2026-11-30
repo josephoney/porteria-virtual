@@ -907,8 +907,19 @@ export function PlatformPage() {
                   {editingOrganizationId ? (
                     <>
                       <div className="space-y-1">
-                        <Label>Slug</Label>
-                        <p className="font-mono text-sm text-muted-foreground">{orgForm.slug}</p>
+                        <Label htmlFor="platform-organization-slug-edit">Slug</Label>
+                        <Input
+                          id="platform-organization-slug-edit"
+                          value={orgForm.slug}
+                          onChange={(e) =>
+                            setOrgForm({ ...orgForm, slug: e.target.value.toLowerCase() })
+                          }
+                          maxLength={60}
+                          className="font-mono"
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Identificador único de la organización.
+                        </p>
                       </div>
                       <div className="space-y-1">
                         <Label>Administrador actual</Label>
@@ -1481,126 +1492,126 @@ export function PlatformPage() {
                   description="Invita a una persona a la plataforma."
                   triggerLabel="Invitar"
                 >
-                <form onSubmit={createInvitation} className="space-y-4" noValidate>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-1">
-                      <Label htmlFor="platform-invite-email">Correo</Label>
-                      <Input
-                        id="platform-invite-email"
-                        type="email"
-                        value={inviteForm.email}
-                        onChange={(e) => {
-                          setInviteForm({ ...inviteForm, email: e.target.value });
-                          setInviteFieldErrors((prev) => ({ ...prev, email: '' }));
-                        }}
-                        {...fieldA11y('platform-invite-email', inviteFieldErrors.email)}
-                      />
-                      {inviteFieldErrors.email && (
-                        <p
-                          id="platform-invite-email-error"
-                          role="alert"
-                          className="text-xs text-destructive"
-                        >
-                          {inviteFieldErrors.email}
-                        </p>
-                      )}
-                    </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="platform-invite-role">Rol</Label>
-                      <NativeSelect
-                        id="platform-invite-role"
-                        value={inviteForm.role}
-                        onChange={(e) => setInviteForm({ ...inviteForm, role: e.target.value })}
-                      >
-                        {ROLES.map((r) => (
-                          <option key={r} value={r}>
-                            {r}
-                          </option>
-                        ))}
-                      </NativeSelect>
-                    </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="platform-invite-organization">Organización</Label>
-                      <NativeSelect
-                        id="platform-invite-organization"
-                        value={inviteForm.organizationId}
-                        onChange={(e) => {
-                          setInviteForm({
-                            ...inviteForm,
-                            organizationId: e.target.value,
-                            communityId: '',
-                            unitId: '',
-                          });
-                          setInviteFieldErrors((prev) => ({ ...prev, organizationId: '' }));
-                        }}
-                        {...fieldA11y(
-                          'platform-invite-organization',
-                          inviteFieldErrors.organizationId,
+                  <form onSubmit={createInvitation} className="space-y-4" noValidate>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="space-y-1">
+                        <Label htmlFor="platform-invite-email">Correo</Label>
+                        <Input
+                          id="platform-invite-email"
+                          type="email"
+                          value={inviteForm.email}
+                          onChange={(e) => {
+                            setInviteForm({ ...inviteForm, email: e.target.value });
+                            setInviteFieldErrors((prev) => ({ ...prev, email: '' }));
+                          }}
+                          {...fieldA11y('platform-invite-email', inviteFieldErrors.email)}
+                        />
+                        {inviteFieldErrors.email && (
+                          <p
+                            id="platform-invite-email-error"
+                            role="alert"
+                            className="text-xs text-destructive"
+                          >
+                            {inviteFieldErrors.email}
+                          </p>
                         )}
-                      >
-                        <option value="">Elegir…</option>
-                        {organizations.map((o) => (
-                          <option key={o.id} value={o.id}>
-                            {o.name}
-                          </option>
-                        ))}
-                      </NativeSelect>
-                      {inviteFieldErrors.organizationId && (
-                        <p
-                          id="platform-invite-organization-error"
-                          role="alert"
-                          className="text-xs text-destructive"
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="platform-invite-role">Rol</Label>
+                        <NativeSelect
+                          id="platform-invite-role"
+                          value={inviteForm.role}
+                          onChange={(e) => setInviteForm({ ...inviteForm, role: e.target.value })}
                         >
-                          {inviteFieldErrors.organizationId}
-                        </p>
-                      )}
-                    </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="platform-invite-community">Comunidad</Label>
-                      <NativeSelect
-                        id="platform-invite-community"
-                        value={inviteForm.communityId}
-                        onChange={(e) =>
-                          setInviteForm({
-                            ...inviteForm,
-                            communityId: e.target.value,
-                            unitId: '',
-                          })
-                        }
-                      >
-                        <option value="">Sin comunidad</option>
-                        {communities
-                          .filter((c) => c.organizationId === inviteForm.organizationId)
-                          .map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.name}
+                          {ROLES.map((r) => (
+                            <option key={r} value={r}>
+                              {r}
                             </option>
                           ))}
-                      </NativeSelect>
-                    </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="platform-invite-unit">Unidad</Label>
-                      <NativeSelect
-                        id="platform-invite-unit"
-                        value={inviteForm.unitId}
-                        onChange={(e) => setInviteForm({ ...inviteForm, unitId: e.target.value })}
-                      >
-                        <option value="">Sin unidad</option>
-                        {units
-                          .filter((u) => u.communityId === inviteForm.communityId)
-                          .map((u) => (
-                            <option key={u.id} value={u.id}>
-                              {u.path || u.sectionName} · {u.code}
+                        </NativeSelect>
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="platform-invite-organization">Organización</Label>
+                        <NativeSelect
+                          id="platform-invite-organization"
+                          value={inviteForm.organizationId}
+                          onChange={(e) => {
+                            setInviteForm({
+                              ...inviteForm,
+                              organizationId: e.target.value,
+                              communityId: '',
+                              unitId: '',
+                            });
+                            setInviteFieldErrors((prev) => ({ ...prev, organizationId: '' }));
+                          }}
+                          {...fieldA11y(
+                            'platform-invite-organization',
+                            inviteFieldErrors.organizationId,
+                          )}
+                        >
+                          <option value="">Elegir…</option>
+                          {organizations.map((o) => (
+                            <option key={o.id} value={o.id}>
+                              {o.name}
                             </option>
                           ))}
-                      </NativeSelect>
+                        </NativeSelect>
+                        {inviteFieldErrors.organizationId && (
+                          <p
+                            id="platform-invite-organization-error"
+                            role="alert"
+                            className="text-xs text-destructive"
+                          >
+                            {inviteFieldErrors.organizationId}
+                          </p>
+                        )}
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="platform-invite-community">Comunidad</Label>
+                        <NativeSelect
+                          id="platform-invite-community"
+                          value={inviteForm.communityId}
+                          onChange={(e) =>
+                            setInviteForm({
+                              ...inviteForm,
+                              communityId: e.target.value,
+                              unitId: '',
+                            })
+                          }
+                        >
+                          <option value="">Sin comunidad</option>
+                          {communities
+                            .filter((c) => c.organizationId === inviteForm.organizationId)
+                            .map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.name}
+                              </option>
+                            ))}
+                        </NativeSelect>
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="platform-invite-unit">Unidad</Label>
+                        <NativeSelect
+                          id="platform-invite-unit"
+                          value={inviteForm.unitId}
+                          onChange={(e) => setInviteForm({ ...inviteForm, unitId: e.target.value })}
+                        >
+                          <option value="">Sin unidad</option>
+                          {units
+                            .filter((u) => u.communityId === inviteForm.communityId)
+                            .map((u) => (
+                              <option key={u.id} value={u.id}>
+                                {u.path || u.sectionName} · {u.code}
+                              </option>
+                            ))}
+                        </NativeSelect>
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex justify-end">
-                    <Button type="submit">Invitar</Button>
-                  </div>
-                </form>
-              </FormDialog>
+                    <div className="flex justify-end">
+                      <Button type="submit">Invitar</Button>
+                    </div>
+                  </form>
+                </FormDialog>
                 <Button variant="outline" onClick={() => setBulkInvitationsOpen(true)}>
                   <RiFileUploadLine className="size-4" aria-hidden="true" />
                   Carga masiva

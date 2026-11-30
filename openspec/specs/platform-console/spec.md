@@ -39,6 +39,14 @@ Platform administrators SHALL manage organizations, including their name, geogra
 - **WHEN** a platform admin updates the name or slug
 - **THEN** the change is persisted and audited as `organization.updated`
 
+#### Scenario: Superadmin edits the organization slug
+
+- **WHEN** a platform admin edits the slug
+- **THEN** it is normalized to lowercase, unique and 3–60 characters
+- **THEN** invalid or duplicate slugs are rejected with 400 or 409
+- **THEN** the organization slug does not change user authentication or the
+  community public routes, which use their own community slug
+
 #### Scenario: Rename does not change the slug
 
 - **WHEN** a platform admin changes only the organization name

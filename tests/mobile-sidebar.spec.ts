@@ -35,6 +35,8 @@ test.describe('mobile sidebar sheet', () => {
     await page.getByRole('button', { name: 'Toggle Sidebar' }).click();
     await expect(sheet).toBeVisible();
     await expect(sheet).toContainText('Administración');
+    const background = await sheet.evaluate((element) => getComputedStyle(element).backgroundImage);
+    expect(background).toContain('/brand/sidebar-contours.svg');
 
     await sheet.getByRole('link', { name: 'Usuarios', exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/users$/);

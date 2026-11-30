@@ -316,7 +316,7 @@ export function GuardOperationsView() {
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold">Bitácora de hoy</h2>
-            <div className="flex gap-1 rounded-full bg-muted p-1">
+            <div className="flex gap-1 rounded-lg bg-muted p-1">
               <Button
                 type="button"
                 size="sm"

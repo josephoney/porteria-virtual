@@ -48,8 +48,7 @@
   background-image:
     radial-gradient(90% 60% at 100% 0%, var(--brand-glow), transparent 62%),
     radial-gradient(70% 50% at 0% 100%, var(--brand-glow-deep), transparent 70%),
-    linear-gradient(145deg, var(--brand-sheen), transparent 42%),
-    url('/brand/sidebar-contours.svg');
+    linear-gradient(145deg, var(--brand-sheen), transparent 42%), url('/brand/sidebar-contours.svg');
   background-position: center;
   background-repeat: no-repeat;
   background-size: auto, auto, auto, cover;
@@ -222,4 +221,57 @@
 
 .auth-panel a {
   color: var(--brand-accent);
+}
+/* Tabs y controles segmentados: dejar de usar píldoras completas. */
+[data-slot='tabs-list'] {
+  border-radius: var(--radius-lg);
+}
+
+[data-slot='tabs-list'][data-variant='line'] {
+  border-radius: 0;
+}
+
+[data-slot='tabs-trigger'] {
+  border-radius: var(--radius-md);
+}
+
+/* Sidebar movil: el Sheet no recibe la clase .app-sidebar del escritorio. */
+[data-slot='sidebar'][data-mobile='true'] {
+  color: var(--brand-ink);
+  --sidebar: var(--brand-navy);
+  --sidebar-foreground: var(--brand-ink);
+  --sidebar-primary: var(--brand-accent);
+  --sidebar-primary-foreground: var(--brand-white);
+  --sidebar-accent: var(--brand-accent);
+  --sidebar-accent-foreground: var(--brand-white);
+  --sidebar-border: var(--brand-border);
+  --sidebar-ring: var(--brand-ring);
+  background-color: var(--brand-navy);
+  background-image:
+    radial-gradient(90% 60% at 100% 0%, var(--brand-glow), transparent 62%),
+    radial-gradient(70% 50% at 0% 100%, var(--brand-glow-deep), transparent 70%),
+    linear-gradient(145deg, var(--brand-sheen), transparent 42%), url('/brand/sidebar-contours.svg');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: auto, auto, auto, cover;
+}
+
+[data-slot='sidebar'][data-mobile='true'] [data-slot='sidebar-inner'] {
+  background-color: transparent;
+}
+
+[data-slot='sidebar'][data-mobile='true'] [data-slot='sidebar-menu-button'],
+[data-slot='sidebar'][data-mobile='true'] [data-slot='sidebar-header'],
+[data-slot='sidebar'][data-mobile='true'] [data-slot='sidebar-footer'] {
+  color: var(--brand-ink);
+}
+
+[data-slot='sidebar'][data-mobile='true'] [data-sidebar='group-label'] {
+  color: var(--brand-muted);
+}
+
+[data-slot='sidebar'][data-mobile='true']
+  [data-slot='sidebar-menu-button']:hover:not([data-active='true']) {
+  background-color: var(--brand-hover);
+  color: var(--brand-white);
 }
