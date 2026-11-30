@@ -162,18 +162,25 @@
 
 ### 13. Push notifications
 
-- [ ] 13.1 Implement `add-notification-service` (tables, templates, preferences, worker)
-- [ ] 13.2 Emit `notification.requested` with topic `notifications` on entry, exit,
-      rejection, and missing exit
-- [ ] 13.3 Register Expo push devices and deep links
-- [ ] 13.4 Enable the notification worker and test `FOR UPDATE SKIP LOCKED`
+- [x] 13.1 Implement `add-notification-service` (tables, templates, preferences,
+      worker). Cubierta por ese change.
+- [x] 13.2 Emit `notification.requested` con topic `notifications` en entrada,
+      salida, rechazo y salida faltante. Movida a `add-notification-service` 12.8.
+- [x] 13.3 Register Expo push devices and deep links. Cubierta por
+      `add-notification-service` 8.x/11.x y `add-zima-qr-access-app` 8.x.
+- [x] 13.4 Enable the notification worker and test `FOR UPDATE SKIP LOCKED`.
+      Cubierta por `add-notification-service` 6.x/11.4-11.6.
 
 ### 14. Subusers and delegation
 
-- [ ] 14.1 Implement `add-delegated-subusers` (tables, permissions, `/api/me/subusers`)
-- [ ] 14.2 Add the FK for `authorized_by_delegation_id`
-- [ ] 14.3 Validate `authorize_visitors` and location scope during pass creation
-- [ ] 14.4 Show the subuser authorizer in the scan and bitácora
+- [x] 14.1 Implement `add-delegated-subusers` (tables, permissions,
+      `/api/me/subusers`). Cubierta por ese change.
+- [x] 14.2 Add the FK for `authorized_by_delegation_id`. Cubierta por
+      `add-delegated-subusers` 5.1 y `align-qr-access-with-locations` 2.3.
+- [x] 14.3 Validate `authorize_visitors` and location scope during pass creation.
+      Cubierta por `add-delegated-subusers` 3.5/5.2 y `align...` 3.x.
+- [x] 14.4 Show the subuser authorizer in the scan and bitácora. Cubierta por
+      `add-delegated-subusers` 4.5/5.3, `align...` 4.x y la app 10.2.
 
 ### 15. Recurring passes
 
@@ -191,8 +198,8 @@
       `pass_alert_open_idx` en la migración `0012`; el worker captura la carrera.
 - [x] 16.3 Resolve alerts on exit. `access-scan.service.ts` resuelve la alerta
       abierta al registrar el egreso, con `resolved_by_person_id` y su motivo.
-- [ ] 16.4 Send notifications to resident, guard, and `community_admin`. Depende
-      de 13.1–13.4.
+- [x] 16.4 Send notifications to resident, guard, and `community_admin`. Cubierta
+      por `add-notification-service` 12.2 y el disparo 12.8.
 - [x] 16.5 Resolve an open alert by manual admin action. `GET /api/alerts`
       (guard/operator/community_admin/org_admin, acotado por organización y
       comunidad) y `POST /api/alerts/:id/resolve` con nota obligatoria; 404 fuera
