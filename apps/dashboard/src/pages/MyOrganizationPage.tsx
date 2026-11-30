@@ -26,7 +26,9 @@ interface OrganizationProfile {
   welcomeMessage: string | null;
   /** Days the organization keeps visitor identity in the access record. */
   retentionDays: number;
-  legalRepresentativePersonId: string | null;
+  legalRepresentativeName: string | null;
+  legalRepresentativeDocument: string | null;
+  legalRepresentativePhone: string | null;
   logoAssetId: string | null;
   profileCompletedAt: string | null;
 }
@@ -55,17 +57,8 @@ interface RetentionHold {
 /** Windows the platform accepts; the API rejects anything else. */
 const RETENTION_WINDOWS = [30, 60, 90] as const;
 
-interface PersonOption {
-  id: string;
-  firstName: string;
-  lastName: string;
-  documentNumber: string | null;
-  contactEmail: string | null;
-}
-
 export function MyOrganizationPage() {
   const [organization, setOrganization] = useState<OrganizationProfile | null>(null);
-  const [people, setPeople] = useState<PersonOption[]>([]);
   const [runs, setRuns] = useState<RetentionRun[]>([]);
   const [holds, setHolds] = useState<RetentionHold[]>([]);
   const [holdForm, setHoldForm] = useState({ fromDate: '', toDate: '', reason: '', expiresAt: '' });
@@ -86,14 +79,18 @@ export function MyOrganizationPage() {
     country: '',
     welcomeMessage: '',
     retentionDays: '30',
-    legalRepresentativePersonId: '',
+    legalRepresentativeName: '',
+    legalRepresentativeDocument: '',
+    legalRepresentativePhone: '',
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [retentionSaving, setRetentionSaving] = useState(false);
   const [logoUploading, setLogoUploading] = useState(false);
   const [logoPreview, setLogoPreview] = useState('');
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
+  const [savedLabel, setSavedLabel] = useState('Perfil actualizado.');
   const { refresh: refreshWorkspace } = useWorkspace();
 
   useEffect(() => {
@@ -125,14 +122,12 @@ export function MyOrganizationPage() {
     setLoading(true);
     setError('');
     try {
-      const [result, peopleResult, runsResult, holdsResult] = await Promise.all([
+      const [result, runsResult, holdsResult] = await Promise.all([
         get<OrganizationProfile>('/api/organizations/me'),
-        get<PersonOption[]>('/api/people?pageSize=100'),
         get<RetentionRun[]>('/api/organizations/me/retention-runs'),
         get<RetentionHold[]>('/api/organizations/me/retention-holds'),
       ]);
       setOrganization(result.data);
-      setPeople(peopleResult.data);
       setRuns(runsResult.data);
       setHolds(holdsResult.data);
       setForm({
@@ -144,7 +139,9 @@ export function MyOrganizationPage() {
         country: result.data.country ?? '',
         welcomeMessage: result.data.welcomeMessage ?? '',
         retentionDays: String(result.data.retentionDays ?? 30),
-        legalRepresentativePersonId: result.data.legalRepresentativePersonId ?? '',
+        legalRepresentativeName: result.data.legalRepresentativeName ?? '',
+        legalRepresentativeDocument: result.data.legalRepresentativeDocument ?? '',
+        legalRepresentativePhone: result.data.legalRepresentativePhone ?? '',
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo cargar la organización.');
@@ -167,6 +164,7 @@ export function MyOrganizationPage() {
       const result = await upload<{ id: string }>('/api/assets', formData);
       await patch('/api/organizations/me', { logoAssetId: result.data.id });
       setSaved(true);
+      setSavedLabel('Perfil actualizado.');
       await load();
       refreshWorkspace();
     } catch (err) {
@@ -189,16 +187,37 @@ export function MyOrganizationPage() {
         municipality: form.municipality || null,
         department: form.department || null,
         country: form.country || null,
-        legalRepresentativePersonId: form.legalRepresentativePersonId || null,
+        legalRepresentativeName: form.legalRepresentativeName || null,
+        legalRepresentativeDocument: form.legalRepresentativeDocument || null,
+        legalRepresentativePhone: form.legalRepresentativePhone || null,
         welcomeMessage: form.welcomeMessage || null,
-        retentionDays: Number(form.retentionDays) || 30,
       });
       setOrganization(result.data);
       setSaved(true);
+      setSavedLabel('Perfil actualizado.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo guardar el perfil.');
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function saveRetention(event: React.FormEvent) {
+    event.preventDefault();
+    setRetentionSaving(true);
+    setError('');
+    setSaved(false);
+    try {
+      const result = await patch<OrganizationProfile>('/api/organizations/me', {
+        retentionDays: Number(form.retentionDays) || 30,
+      });
+      setOrganization(result.data);
+      setSaved(true);
+      setSavedLabel('Retención actualizada.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo guardar la retención.');
+    } finally {
+      setRetentionSaving(false);
     }
   }
 
@@ -268,7 +287,7 @@ export function MyOrganizationPage() {
   }
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="mx-auto max-w-5xl space-y-6 p-6">
       <PageHeader
         title="Mi Organización"
         description="Completa los datos de contacto, legales y la bienvenida de tu organización."
@@ -281,7 +300,7 @@ export function MyOrganizationPage() {
       )}
       {saved && (
         <p role="status" className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
-          Perfil actualizado.
+          {savedLabel}
         </p>
       )}
 
@@ -312,108 +331,176 @@ export function MyOrganizationPage() {
           <DetailField label="País" value={organization?.country} />
         </DetailGrid>
 
-        <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <LogoUpload
-              id="org-logo"
-              label="Logo de la organización"
-              previewUrl={logoPreview || null}
-              hasLogo={Boolean(organization?.logoAssetId)}
-              onSelect={uploadLogo}
-              disabled={logoUploading}
-              hint="PNG, JPG o WEBP. Máximo 500 KB. Se recomienda una imagen cuadrada."
-            />
+        <form onSubmit={save} className="max-w-3xl space-y-6">
+          <LogoUpload
+            id="org-logo"
+            label="Logo de la organización"
+            previewUrl={logoPreview || null}
+            hasLogo={Boolean(organization?.logoAssetId)}
+            onSelect={uploadLogo}
+            disabled={logoUploading}
+            hint="PNG, JPG o WEBP. Máximo 500 KB. Se recomienda una imagen cuadrada."
+          />
+
+          <div className="space-y-4">
+            <h2 className="text-sm font-semibold">Datos de la empresa</h2>
+            <div className="grid gap-4 sm:grid-cols-[9.5rem_15rem]">
+              <div className="space-y-1">
+                <Label htmlFor="org-nit">NIT</Label>
+                <Input
+                  id="org-nit"
+                  value={form.nit}
+                  onChange={(event) =>
+                    setForm({
+                      ...form,
+                      nit: event.target.value.replace(/\\D/g, '').slice(0, 9),
+                    })
+                  }
+                  placeholder="9 dígitos"
+                  maxLength={9}
+                  inputMode="numeric"
+                />
+                <p className="text-xs text-muted-foreground">Sin dígito de verificación.</p>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="org-phone">Teléfono</Label>
+                <Input
+                  id="org-phone"
+                  value={form.phone}
+                  onChange={(event) => setForm({ ...form, phone: event.target.value })}
+                  placeholder="+57 300 123 4567"
+                  maxLength={20}
+                  inputMode="tel"
+                />
+                <p className="text-xs text-muted-foreground">10 dígitos + indicativo del país.</p>
+              </div>
+              <div className="space-y-1 sm:col-span-2">
+                <Label htmlFor="org-address">Dirección</Label>
+                <Input
+                  id="org-address"
+                  value={form.address}
+                  onChange={(event) => setForm({ ...form, address: event.target.value })}
+                  maxLength={80}
+                />
+              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-[12rem_9rem_12rem]">
+              <div className="space-y-1">
+                <Label htmlFor="org-municipality">Municipio</Label>
+                <Input
+                  id="org-municipality"
+                  value={form.municipality}
+                  onChange={(event) => setForm({ ...form, municipality: event.target.value })}
+                  maxLength={30}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="org-department">Departamento</Label>
+                <Input
+                  id="org-department"
+                  value={form.department}
+                  onChange={(event) => setForm({ ...form, department: event.target.value })}
+                  maxLength={15}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="org-country">País</Label>
+                <NativeSelect
+                  id="org-country"
+                  value={form.country}
+                  onChange={(event) => setForm({ ...form, country: event.target.value })}
+                >
+                  <option value="">Sin especificar</option>
+                  {COUNTRIES.map((country) => (
+                    <option key={country} value={country}>
+                      {country}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </div>
+            </div>
           </div>
+
+          <div className="space-y-4">
+            <div className="space-y-1">
+              <h2 className="text-sm font-semibold">Representante legal</h2>
+              <p className="text-xs text-muted-foreground">
+                Es un dato informativo; no necesita ser un usuario del sistema.
+              </p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-[16rem_9rem_15rem]">
+              <div className="space-y-1">
+                <Label htmlFor="org-legal-name">Nombre completo</Label>
+                <Input
+                  id="org-legal-name"
+                  value={form.legalRepresentativeName}
+                  onChange={(event) =>
+                    setForm({ ...form, legalRepresentativeName: event.target.value })
+                  }
+                  maxLength={40}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="org-legal-document">Cédula</Label>
+                <Input
+                  id="org-legal-document"
+                  value={form.legalRepresentativeDocument}
+                  onChange={(event) =>
+                    setForm({
+                      ...form,
+                      legalRepresentativeDocument: event.target.value.replace(/\\D/g, ''),
+                    })
+                  }
+                  maxLength={10}
+                  inputMode="numeric"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="org-legal-phone">Teléfono de contacto</Label>
+                <Input
+                  id="org-legal-phone"
+                  value={form.legalRepresentativePhone}
+                  onChange={(event) =>
+                    setForm({ ...form, legalRepresentativePhone: event.target.value })
+                  }
+                  placeholder="+57 300 123 4567"
+                  maxLength={20}
+                  inputMode="tel"
+                />
+              </div>
+            </div>
+          </div>
+
           <div className="space-y-1">
-            <Label htmlFor="org-nit">NIT</Label>
-            <Input
-              id="org-nit"
-              value={form.nit}
-              onChange={(event) => setForm({ ...form, nit: event.target.value })}
-              placeholder="Sin dígito de verificación"
-            />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="org-phone">Teléfono</Label>
-            <Input
-              id="org-phone"
-              value={form.phone}
-              onChange={(event) => setForm({ ...form, phone: event.target.value })}
-            />
-          </div>
-          <div className="space-y-1 sm:col-span-2">
-            <Label htmlFor="org-address">Dirección</Label>
-            <Input
-              id="org-address"
-              value={form.address}
-              onChange={(event) => setForm({ ...form, address: event.target.value })}
-            />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="org-municipality">Municipio</Label>
-            <Input
-              id="org-municipality"
-              value={form.municipality}
-              onChange={(event) => setForm({ ...form, municipality: event.target.value })}
-            />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="org-department">Departamento</Label>
-            <Input
-              id="org-department"
-              value={form.department}
-              onChange={(event) => setForm({ ...form, department: event.target.value })}
-            />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="org-country">País</Label>
-            <NativeSelect
-              id="org-country"
-              value={form.country}
-              onChange={(event) => setForm({ ...form, country: event.target.value })}
-            >
-              <option value="">Sin especificar</option>
-              {COUNTRIES.map((country) => (
-                <option key={country} value={country}>
-                  {country}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
-          <div className="space-y-1 sm:col-span-2">
-            <Label htmlFor="org-legal-representative">Representante legal</Label>
-            <NativeSelect
-              id="org-legal-representative"
-              value={form.legalRepresentativePersonId}
-              onChange={(event) =>
-                setForm({
-                  ...form,
-                  legalRepresentativePersonId: event.target.value,
-                })
-              }
-            >
-              <option value="">Sin asignar</option>
-              {people.map((person) => (
-                <option key={person.id} value={person.id}>
-                  {person.firstName} {person.lastName}
-                  {person.documentNumber ? ` · ${person.documentNumber}` : ''}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
-          <div className="space-y-1 sm:col-span-2">
             <Label htmlFor="org-welcome">Mensaje de bienvenida</Label>
             <Input
               id="org-welcome"
               value={form.welcomeMessage}
               onChange={(event) => setForm({ ...form, welcomeMessage: event.target.value })}
               placeholder="Opcional"
+              maxLength={160}
             />
           </div>
-          <div className="space-y-1 sm:col-span-2">
+
+          <Button type="submit" disabled={saving}>
+            {saving ? 'Guardando…' : 'Guardar cambios'}
+          </Button>
+        </form>
+      </div>
+
+      <div className="rounded-xl border border-border bg-card p-4">
+        <h2 className="mb-1 text-sm font-bold">Retención y preservación de datos</h2>
+        <p className="mb-4 max-w-3xl text-xs text-muted-foreground">
+          Define cuánto tiempo se conserva la identidad del visitante y preserva rangos puntuales si
+          ocurre un incidente.
+        </p>
+
+        <form onSubmit={saveRetention} className="mb-4 flex flex-wrap items-end gap-3">
+          <div className="space-y-1">
             <Label htmlFor="org-retention">Retención de datos</Label>
             <NativeSelect
               id="org-retention"
+              className="w-28"
               value={form.retentionDays}
               onChange={(event) => setForm({ ...form, retentionDays: event.target.value })}
               aria-describedby="org-retention-help"
@@ -424,28 +511,21 @@ export function MyOrganizationPage() {
                 </option>
               ))}
             </NativeSelect>
-            <p id="org-retention-help" className="text-xs text-muted-foreground">
-              Días que se conserva la identidad del visitante con nombre y documento legibles.
-              Después de ese plazo la bitácora pierde al visitante completo y el pase conserva el
-              nombre como constancia del residente, pero sin documento. El mínimo es 30 días porque
-              una investigación de seguridad suele abrirse semanas después del hecho.
-            </p>
-            <p className="text-xs text-muted-foreground">
-              El aviso que ve el visitante y la política de tratamiento están en{' '}
-              <span className="font-mono">docs/tratamiento-datos-personales.md</span>.
-            </p>
           </div>
-          <div className="sm:col-span-2">
-            <Button type="submit" disabled={saving}>
-              {saving ? 'Guardando…' : 'Guardar cambios'}
-            </Button>
-          </div>
+          <Button type="submit" size="sm" disabled={retentionSaving}>
+            {retentionSaving ? 'Guardando…' : 'Guardar retención'}
+          </Button>
         </form>
-      </div>
 
-      <div className="rounded-lg border border-border bg-card p-4">
-        <h2 className="mb-1 text-sm font-bold">Preservaciones</h2>
-        <p className="mb-3 text-xs text-muted-foreground">
+        <p id="org-retention-help" className="mb-6 max-w-3xl text-xs text-muted-foreground">
+          Días que se conserva la identidad del visitante con nombre y documento legibles. Después
+          de ese plazo la bitácora pierde al visitante completo y el pase conserva el nombre como
+          constancia del residente, pero sin documento. El mínimo es 30 días porque una
+          investigación de seguridad suele abrirse semanas después del hecho.
+        </p>
+
+        <h3 className="mb-1 text-sm font-semibold">Preservaciones</h3>
+        <p className="mb-3 max-w-3xl text-xs text-muted-foreground">
           Si ocurrió un incidente, preserva el rango de fechas que lo cubre antes de que la
           retención lo anonimice. La preservación no impide la anonimización de otros días y vence
           sola en la fecha que indiques.

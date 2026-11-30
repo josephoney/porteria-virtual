@@ -9,8 +9,8 @@ The system SHALL store organization contact, legal and branding profile data.
 
 #### Scenario: Profile fields
 - **WHEN** an organization profile is read
-- **THEN** it includes name, slug, NIT, phone, address, legal representative, logo and
-  welcome message
+- **THEN** it includes name, slug, NIT, phone, address, legal representative name,
+  document and phone, logo and welcome message
 - **THEN** every profile field except name/slug may be null until completed
 
 #### Scenario: NIT optional at creation
@@ -52,28 +52,28 @@ The organization profile SHALL resolve its administrator from membership data.
 
 ### Requirement: Legal representative
 
-The organization SHALL reference a person as its legal representative.
+The organization SHALL store its legal representative as informational data, without
+requiring a person account or membership.
 
-#### Scenario: Person without account
-- **WHEN** an organization admin assigns a legal representative person without an account
-- **THEN** the reference is saved
-- **THEN** the legal representative can be displayed without login credentials
+#### Scenario: Informational fields
 
-#### Scenario: Reuse person
-- **WHEN** the same document is used for another organization role
-- **THEN** the existing person is reused instead of creating a duplicate
+- **WHEN** an organization admin completes the legal representative
+- **THEN** the name (max 40), document (max 10) and phone (max 20) are saved
+- **THEN** no user account or membership is created
+- **THEN** the representative can be displayed without login credentials
 
-#### Scenario: Legal representative privacy
-- **WHEN** a non-admin lists people
-- **THEN** document and phone are masked or omitted according to role
+#### Scenario: Optional fields
+
+- **WHEN** the organization has no legal representative data
+- **THEN** the fields are stored as null and the profile remains editable
 
 ### Requirement: Profile permissions
 
 Organization profile edits SHALL be scoped.
 
 #### Scenario: Org admin edits own profile
-- **WHEN** an `org_admin` updates NIT, phone, address, legal representative or welcome
-  message for their organization
+- **WHEN** an `org_admin` updates NIT, phone, address, legal representative data or
+  welcome message for their organization
 - **THEN** the update is allowed and audited
 
 #### Scenario: Superadmin reads only

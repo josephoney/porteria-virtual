@@ -41,6 +41,28 @@ function normalizeNit(value: unknown): string | null {
   return normalized || null;
 }
 
+const PROFILE_LIMITS = {
+  phone: 20,
+  address: 80,
+  municipality: 30,
+  department: 15,
+  country: 60,
+  legalRepresentativeName: 40,
+  legalRepresentativeDocument: 10,
+  legalRepresentativePhone: 20,
+  welcomeMessage: 160,
+} as const;
+
+function trimOrNull(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed === '' ? null : trimmed;
+}
+
+function exceeds(value: unknown, max: number): boolean {
+  return typeof value === 'string' && value.trim().length > max;
+}
+
 function parseCoordinates(
   latitude: unknown,
   longitude: unknown,
@@ -329,6 +351,9 @@ export async function organizationAdminRoutes(app: FastifyInstance) {
         department?: string | null;
         country?: string | null;
         legalRepresentativePersonId?: string | null;
+        legalRepresentativeName?: string | null;
+        legalRepresentativeDocument?: string | null;
+        legalRepresentativePhone?: string | null;
         logoAssetId?: string | null;
         welcomeMessage?: string | null;
         retentionDays?: number;
@@ -340,6 +365,30 @@ export async function organizationAdminRoutes(app: FastifyInstance) {
           statusCode: 400,
           error: 'Bad Request',
           message: 'Invalid geography fields',
+        });
+      }
+
+      if (
+        exceeds(body.phone, PROFILE_LIMITS.phone) ||
+        exceeds(body.address, PROFILE_LIMITS.address) ||
+        exceeds(body.welcomeMessage, PROFILE_LIMITS.welcomeMessage) ||
+        exceeds(body.legalRepresentativeName, PROFILE_LIMITS.legalRepresentativeName) ||
+        exceeds(body.legalRepresentativeDocument, PROFILE_LIMITS.legalRepresentativeDocument) ||
+        exceeds(body.legalRepresentativePhone, PROFILE_LIMITS.legalRepresentativePhone)
+      ) {
+        return reply.status(400).send({
+          statusCode: 400,
+          error: 'Bad Request',
+          message: 'Profile field exceeds the allowed length',
+        });
+      }
+
+      const normalizedNit = body.nit !== undefined ? normalizeNit(body.nit) : undefined;
+      if (normalizedNit && normalizedNit.length !== 9) {
+        return reply.status(400).send({
+          statusCode: 400,
+          error: 'Bad Request',
+          message: 'NIT must have exactly 9 digits',
         });
       }
 
@@ -371,15 +420,21 @@ export async function organizationAdminRoutes(app: FastifyInstance) {
         .from(organizations)
         .where(eq(organizations.id, user.orgId))
         .limit(1);
-      const nextNit = body.nit !== undefined ? normalizeNit(body.nit) : existingOrganization?.nit;
+      const nextNit =
+        body.nit !== undefined ? normalizedNit : existingOrganization?.nit;
       const nextPhone =
         body.phone !== undefined ? body.phone?.trim() || null : existingOrganization?.phone;
       const nextAddress =
         body.address !== undefined ? body.address?.trim() || null : existingOrganization?.address;
+      const nextLegalRepresentativeName =
+        body.legalRepresentativeName !== undefined
+          ? trimOrNull(body.legalRepresentativeName)
+          : existingOrganization?.legalRepresentativeName;
       const nextLegalRepresentative =
-        body.legalRepresentativePersonId !== undefined
+        nextLegalRepresentativeName ||
+        (body.legalRepresentativePersonId !== undefined
           ? body.legalRepresentativePersonId || null
-          : existingOrganization?.legalRepresentativePersonId;
+          : existingOrganization?.legalRepresentativePersonId);
       const profileComplete = Boolean(
         nextNit && nextPhone && nextAddress && nextLegalRepresentative,
       );
@@ -389,11 +444,25 @@ export async function organizationAdminRoutes(app: FastifyInstance) {
           .update(organizations)
           .set({
             ...geography,
-            ...(body.nit !== undefined ? { nit: normalizeNit(body.nit) } : {}),
+            ...(body.nit !== undefined ? { nit: normalizedNit } : {}),
             ...(body.phone !== undefined ? { phone: body.phone?.trim() || null } : {}),
             ...(body.address !== undefined ? { address: body.address?.trim() || null } : {}),
             ...(body.legalRepresentativePersonId !== undefined
               ? { legalRepresentativePersonId: body.legalRepresentativePersonId || null }
+              : {}),
+            ...(body.legalRepresentativeName !== undefined
+              ? { legalRepresentativeName: trimOrNull(body.legalRepresentativeName) }
+              : {}),
+            ...(body.legalRepresentativeDocument !== undefined
+              ? { legalRepresentativeDocument: trimOrNull(body.legalRepresentativeDocument) }
+              : {}),
+            ...(body.legalRepresentativePhone !== undefined
+              ? { legalRepresentativePhone: trimOrNull(body.legalRepresentativePhone) }
+              : {}),
+            ...(body.legalRepresentativeName !== undefined ||
+            body.legalRepresentativeDocument !== undefined ||
+            body.legalRepresentativePhone !== undefined
+              ? { legalRepresentativePersonId: null }
               : {}),
             ...(body.logoAssetId !== undefined ? { logoAssetId: body.logoAssetId || null } : {}),
             ...(body.welcomeMessage !== undefined

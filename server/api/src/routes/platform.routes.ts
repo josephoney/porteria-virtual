@@ -359,20 +359,26 @@ export async function platformRoutes(app: FastifyInstance) {
       });
     }
 
-    const [legalRepresentative] = await db
+    const [legalRepresentativeRow] = await db
       .select({
-        id: people.id,
-        firstName: people.firstName,
-        lastName: people.lastName,
-        documentType: people.documentType,
-        documentNumber: people.documentNumber,
-        phone: people.phone,
-        contactEmail: people.contactEmail,
+        name: organizations.legalRepresentativeName,
+        document: organizations.legalRepresentativeDocument,
+        phone: organizations.legalRepresentativePhone,
       })
       .from(organizations)
-      .innerJoin(people, eq(organizations.legalRepresentativePersonId, people.id))
       .where(eq(organizations.id, id))
       .limit(1);
+
+    const legalRepresentative = legalRepresentativeRow?.name
+      ? {
+          firstName: legalRepresentativeRow.name,
+          lastName: '',
+          documentType: legalRepresentativeRow.document ? 'CC' : null,
+          documentNumber: legalRepresentativeRow.document,
+          phone: legalRepresentativeRow.phone,
+          contactEmail: null,
+        }
+      : null;
 
     const [administratorRow] = await db
       .select({

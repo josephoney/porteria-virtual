@@ -9,6 +9,13 @@ The system SHALL have an `organizations` table with UUID primary key, name, and 
 - **WHEN** a row is inserted into `organizations` with a name
 - **THEN** the row is persisted with an auto-generated UUID, `created_at`, and `updated_at`
 
+#### Scenario: Legal representative fields
+- **WHEN** the schema is inspected
+- **THEN** `organizations` includes `legal_representative_name` varchar(40),
+  `legal_representative_document` varchar(10) and `legal_representative_phone`
+  varchar(17)
+- **THEN** the legacy `legal_representative_person_id` remains nullable for compatibility
+
 #### Scenario: Unique organization name
 - **WHEN** a row is inserted with a name that already exists
 - **THEN** the database rejects the insertion with a unique constraint violation

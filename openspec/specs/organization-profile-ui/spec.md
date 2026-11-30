@@ -44,6 +44,57 @@ The logo preview box MUST center its placeholder horizontally and vertically.
 - **WHEN** the viewport is 390 pixels wide
 - **THEN** the preview box keeps the placeholder centered and the button stays reachable
 
+### Requirement: Compact organization profile form
+
+The Mi Organización form MUST size each field for the data it captures instead of
+stretching every input to the full row.
+
+#### Scenario: Field limits
+
+- **WHEN** the organization form renders
+- **THEN** NIT accepts at most 9 digits
+- **THEN** phone and legal representative phone accept at most 20 characters and show
+  the country-code hint
+- **THEN** address accepts at most 80 characters
+- **THEN** municipality accepts at most 30 characters, department at most 15 and
+  country at most 60
+- **THEN** legal representative name accepts at most 40 characters and document at
+  most 10
+
+#### Scenario: Field widths
+
+- **WHEN** the form renders on desktop
+- **THEN** NIT, document and department use narrow fields
+- **THEN** phone and legal representative fields use medium fields
+- **THEN** address and welcome message use wide fields without reaching the full
+  container width
+
+### Requirement: Legal representative is informational
+
+The legal representative section MUST capture name, document and contact phone without
+requiring a system user.
+
+#### Scenario: No user selector
+
+- **WHEN** the org admin edits the legal representative
+- **THEN** the form offers free-text name, document and phone fields
+- **THEN** it does not require selecting a person or membership
+
+### Requirement: Retention and preservation section
+
+Data retention MUST live in its own section, together with preservation holds.
+
+#### Scenario: Separate section
+
+- **WHEN** the org admin opens Mi Organización
+- **THEN** retention days and preservation holds appear under “Retención y preservación
+  de datos”
+- **THEN** the retention control is separate from the company data form
+- **THEN** the retention selector is only as wide as its text
+- **THEN** changing retention has its own save action
+
+
+
 ### Requirement: Prominent workspace name
 
 The organization name in Mi Organización and the community name in the community detail MUST render at `text-base font-bold`, while the field label stays muted and uppercase.

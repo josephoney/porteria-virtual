@@ -17,6 +17,9 @@ export const organizations = pgTable(
       () => people.id,
       { onDelete: 'set null' },
     ),
+    legalRepresentativeName: varchar('legal_representative_name', { length: 40 }),
+    legalRepresentativeDocument: varchar('legal_representative_document', { length: 10 }),
+    legalRepresentativePhone: varchar('legal_representative_phone', { length: 17 }),
     logoAssetId: uuid('logo_asset_id'),
     welcomeMessage: text('welcome_message'),
     /**
