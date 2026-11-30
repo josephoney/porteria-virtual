@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { RiCameraLine, RiNewspaperLine, RiStickyNoteLine } from '@remixicon/react';
 import { ApiError, get, post } from '../../lib/apiClient';
@@ -40,6 +48,15 @@ interface GuardOption {
 }
 
 type BitacoraResultValue = 'authorized' | 'denied' | 'code_failure' | 'observation';
+
+type SortField =
+  | 'date'
+  | 'person'
+  | 'guard'
+  | 'authorizer'
+  | 'destination'
+  | 'accessPoint'
+  | 'community';
 
 interface BitacoraEntryRow {
   id: string;
@@ -318,6 +335,43 @@ function InlineField({
   return <DetailField label={label} value={value} span={span} inline />;
 }
 
+function SortableHead({
+  label,
+  field,
+  activeSort,
+  dir,
+  onSort,
+  className,
+  style,
+}: {
+  label: string;
+  field: SortField;
+  activeSort: SortField;
+  dir: 'asc' | 'desc';
+  onSort: (field: SortField) => void;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  const active = activeSort === field;
+  return (
+    <TableHead
+      className={className}
+      style={style}
+      aria-sort={active ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+    >
+      <button
+        type="button"
+        onClick={() => onSort(field)}
+        className="inline-flex w-full items-center gap-1 text-left font-semibold uppercase tracking-wide hover:text-foreground"
+      >
+        {label}
+        <span aria-hidden className={active ? '' : 'opacity-30'}>
+          {active ? (dir === 'asc' ? '↑' : '↓') : '↕'}
+        </span>
+      </button>
+    </TableHead>
+  );
+}
 function ResultBadge({ result }: { result: BitacoraResultValue }) {
   const config = resultConfig[result] ?? resultConfig.observation;
   return (
@@ -426,6 +480,10 @@ export function AccessBitacoraView({
   const [guardId, setGuardId] = useState<string>('all');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const [sort, setSort] = useState<SortField>('date');
+  const [dir, setDir] = useState<'asc' | 'desc'>('desc');
+  const [group, setGroup] = useState(false);
+  const [groupNotice, setGroupNotice] = useState(false);
   const [items, setItems] = useState<BitacoraEntryRow[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -522,6 +580,31 @@ export function AccessBitacoraView({
     };
   }, [communityId]);
 
+  function changeSort(field: SortField) {
+    setGroup(false);
+    setGroupNotice(false);
+    if (field === sort) {
+      setDir(dir === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSort(field);
+      setDir(field === 'date' ? 'desc' : 'asc');
+    }
+    setPage(1);
+  }
+
+  function toggleGroup(checked: boolean) {
+    setGroup(checked);
+    setPage(1);
+    if (!checked) {
+      setGroupNotice(false);
+      return;
+    }
+    if (sort !== 'date') {
+      setSort('date');
+      setGroupNotice(true);
+    }
+  }
+
   const buildQueryParams = useCallback(
     (pageValue: number, pageSizeValue: number) => {
       const params = new URLSearchParams({
@@ -535,9 +618,12 @@ export function AccessBitacoraView({
       applyTypeFilter(params, type);
       if (from) params.set('from', new Date(`${from}T00:00:00`).toISOString());
       if (to) params.set('to', new Date(`${to}T23:59:59`).toISOString());
+      params.set('sort', group ? 'date' : sort);
+      params.set('dir', dir);
+      params.set('group', group ? 'pass' : 'none');
       return params;
     },
-    [communityId, accessPointId, guardId, result, type, from, to],
+    [communityId, accessPointId, guardId, result, type, from, to, sort, dir, group],
   );
 
   const load = useCallback(async () => {
@@ -947,6 +1033,18 @@ export function AccessBitacoraView({
         <Button type="button" variant="outline" onClick={resetFilters}>
           Limpiar
         </Button>
+        <label className="flex items-center gap-2 pb-2 text-sm">
+          <input
+            type="checkbox"
+            className="size-4 accent-primary"
+            checked={group}
+            onChange={(event) => toggleGroup(event.target.checked)}
+          />
+          Agrupar usos
+        </label>
+        {groupNotice ? (
+          <span className="pb-2 text-xs text-muted-foreground">Ordenado por fecha</span>
+        ) : null}
         {compact && (
           <Button
             type="button"
@@ -993,17 +1091,67 @@ export function AccessBitacoraView({
           <Table className="w-full table-fixed text-xs [&_td]:px-2.5 [&_td]:py-2.5 [&_td]:align-middle [&_th]:px-2.5">
             <TableHeader className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:whitespace-nowrap [&_th]:text-[13px] [&_th]:font-semibold">
               <TableRow>
-                <TableHead className="w-[7%]">Fecha</TableHead>
+                <SortableHead
+                  label="Fecha"
+                  field="date"
+                  activeSort={sort}
+                  dir={dir}
+                  onSort={changeSort}
+                  className="w-[7%]"
+                />
                 <TableHead className="w-[5.5%]">Hora</TableHead>
-                <TableHead className="w-[12%]" style={{ paddingLeft: '1.75rem' }}>
-                  Persona
-                </TableHead>
+                <SortableHead
+                  label="Persona"
+                  field="person"
+                  activeSort={sort}
+                  dir={dir}
+                  onSort={changeSort}
+                  className="w-[12%]"
+                  style={{ paddingLeft: '1.75rem' }}
+                />
                 <TableHead className="w-[5.5%]">Vehículo</TableHead>
-                <TableHead className="w-[8%]">Guardia</TableHead>
-                <TableHead className="w-[13%]">Autorizó</TableHead>
-                <TableHead className="w-[11%]">Destino</TableHead>
-                <TableHead className="w-[9%]">Acceso</TableHead>
-                {showCommunity && <TableHead className="w-[7%]">Comunidad</TableHead>}
+                <SortableHead
+                  label="Guardia"
+                  field="guard"
+                  activeSort={sort}
+                  dir={dir}
+                  onSort={changeSort}
+                  className="w-[8%]"
+                />
+                <SortableHead
+                  label="Autorizó"
+                  field="authorizer"
+                  activeSort={sort}
+                  dir={dir}
+                  onSort={changeSort}
+                  className="w-[13%]"
+                />
+                <SortableHead
+                  label="Destino"
+                  field="destination"
+                  activeSort={sort}
+                  dir={dir}
+                  onSort={changeSort}
+                  className="w-[11%]"
+                />
+                <SortableHead
+                  label="Acceso"
+                  field="accessPoint"
+                  activeSort={sort}
+                  dir={dir}
+                  onSort={changeSort}
+                  className="w-[9%]"
+                />
+                {showCommunity && (
+                  <SortableHead
+                    label="Comunidad"
+                    field="community"
+                    activeSort={sort}
+                    dir={dir}
+                    onSort={changeSort}
+                    className="w-[7%]"
+                  />
+                )}
                 <TableHead className="w-[13%]">Observación</TableHead>
                 <TableHead className="w-[9%]">Notas</TableHead>
               </TableRow>

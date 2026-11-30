@@ -7,6 +7,7 @@ process.env.OUTBOX_WORKER_ENABLED = 'false';
 
 import { createDb } from '@porteria/database';
 import {
+  accessPasses,
   accessPoints,
   accounts,
   bitacoraComments,
@@ -26,12 +27,18 @@ const db = createDb();
 let organizationId: string;
 let communityId: string;
 let accessPointId: string;
+let structureId: string;
+let unitId: string;
 let authorizerPersonId: string;
 let adminPersonId: string;
 let requester: BitacoraRequester;
 const entryIds: string[] = [];
 
-function adminRequester(personId: string, accountId: string, membershipId: string): BitacoraRequester {
+function adminRequester(
+  personId: string,
+  accountId: string,
+  membershipId: string,
+): BitacoraRequester {
   return {
     sub: accountId,
     personId,
@@ -44,8 +51,8 @@ function adminRequester(personId: string, accountId: string, membershipId: strin
   };
 }
 
-async function list() {
-  const result = await listBitacora(requester, { communityId, page: 1, pageSize: 50 });
+async function list(params: Partial<Parameters<typeof listBitacora>[1]> = {}) {
+  const result = await listBitacora(requester, { communityId, page: 1, pageSize: 50, ...params });
   assert.equal(result.ok, true);
   if (!result.ok) throw new Error('list failed');
   return result.data.items;
@@ -88,6 +95,7 @@ describe('bitacora authorizer context and counters', () => {
         level1Name: 'Casa',
       })
       .returning();
+    structureId = structure.id;
     const [unit] = await db
       .insert(locationUnits)
       .values({
@@ -99,6 +107,7 @@ describe('bitacora authorizer context and counters', () => {
         status: 'active',
       })
       .returning();
+    unitId = unit.id;
 
     const [authorizer] = await db
       .insert(people)
@@ -163,6 +172,7 @@ describe('bitacora authorizer context and counters', () => {
       await db.delete(bitacoraComments).where(inArray(bitacoraComments.entryId, entryIds));
       await db.delete(bitacoraEntries).where(inArray(bitacoraEntries.id, entryIds));
     }
+    await db.delete(accessPasses).where(eq(accessPasses.communityId, communityId));
     await db.delete(locationUnits).where(eq(locationUnits.communityId, communityId));
     await db.delete(locationStructures).where(eq(locationStructures.communityId, communityId));
     await db.delete(accessPoints).where(eq(accessPoints.communityId, communityId));
@@ -267,5 +277,84 @@ describe('bitacora authorizer context and counters', () => {
     assert.ok(item);
     assert.match(item.authorizedByUnitPath ?? '', /Casa 14/);
     assert.equal(item.authorizedByDocument, '1020304050');
+  });
+
+  it('sorts by person name in both directions', async () => {
+    const insert = async (firstName: string, createdAt: Date) => {
+      const [row] = await db
+        .insert(bitacoraEntries)
+        .values({
+          communityId,
+          accessPointId,
+          accessPointName: 'Portón',
+          type: 'pass_entry',
+          source: 'app',
+          summary: `Ingreso ${firstName}`,
+          details: { visitor: { firstName, lastName: 'Prueba' } },
+          createdAt,
+        })
+        .returning();
+      entryIds.push(row.id);
+      return row.id;
+    };
+
+    const zeta = await insert('Zeta', new Date('2026-01-01T10:00:00Z'));
+    const alfa = await insert('Alfa', new Date('2026-01-01T11:00:00Z'));
+
+    const asc = await list({ sort: 'person', dir: 'asc' });
+    assert.ok(asc.findIndex((row) => row.id === alfa) < asc.findIndex((row) => row.id === zeta));
+
+    const desc = await list({ sort: 'person', dir: 'desc' });
+    assert.ok(desc.findIndex((row) => row.id === zeta) < desc.findIndex((row) => row.id === alfa));
+  });
+
+  it('groups the entry and exit of the same pass', async () => {
+    const [pass] = await db
+      .insert(accessPasses)
+      .values({
+        communityId,
+        locationUnitId: unitId,
+        structureId,
+        createdByPersonId: adminPersonId,
+        authorizedByPersonId: adminPersonId,
+        visitorFirstName: 'Grupo',
+        visitorLastName: 'Par',
+        visitorDocument: '99887766',
+        type: 'entry_exit',
+        maxUses: 1,
+        validFrom: new Date('2026-02-01T00:00:00Z'),
+        validUntil: new Date('2026-02-02T00:00:00Z'),
+        linkTokenHash: 'a'.repeat(64),
+        linkExpiresAt: new Date('2026-03-01T00:00:00Z'),
+      })
+      .returning();
+    const passId = pass.id;
+    const insert = async (type: 'pass_entry' | 'pass_exit', createdAt: Date) => {
+      const [row] = await db
+        .insert(bitacoraEntries)
+        .values({
+          communityId,
+          accessPointId,
+          accessPointName: 'Portón',
+          type,
+          source: 'app',
+          passId,
+          summary: type === 'pass_entry' ? 'Entrada del grupo' : 'Salida del grupo',
+          details: { visitor: { firstName: 'Grupo', lastName: 'Par' } },
+          createdAt,
+        })
+        .returning();
+      entryIds.push(row.id);
+      return row.id;
+    };
+
+    const entry = await insert('pass_entry', new Date('2026-02-01T10:00:00Z'));
+    const exit = await insert('pass_exit', new Date('2026-02-01T12:00:00Z'));
+
+    const desc = await list({ group: 'pass', dir: 'desc' });
+    assert.ok(desc.findIndex((row) => row.id === exit) < desc.findIndex((row) => row.id === entry));
+
+    const asc = await list({ group: 'pass', dir: 'asc' });
+    assert.ok(asc.findIndex((row) => row.id === entry) < asc.findIndex((row) => row.id === exit));
   });
 });

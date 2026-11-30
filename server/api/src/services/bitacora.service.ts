@@ -1,4 +1,18 @@
-import { and, count, desc, eq, gte, inArray, isNotNull, isNull, lte, notInArray, or, sql } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  notInArray,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { publishBitacoraEvent } from '../lib/bitacora-bus.js';
 import { createDb } from '@porteria/database';
 import {
@@ -143,6 +157,9 @@ export interface BitacoraQuery {
   excludeTypes?: string;
   from?: string;
   to?: string;
+  sort?: 'date' | 'person' | 'guard' | 'authorizer' | 'destination' | 'accessPoint' | 'community';
+  dir?: 'asc' | 'desc';
+  group?: 'none' | 'pass';
   page: number;
   pageSize: number;
 }
@@ -244,10 +261,8 @@ export async function insertBitacoraEntry(
       destinationPath: input.destinationPath ?? null,
       authorizedByPersonId: input.authorizedByPersonId ?? null,
       authorizedByName: input.authorizedByName ?? null,
-      authorizedByUnitPath:
-        input.authorizedByUnitPath ?? authorizerContext?.unitPath ?? null,
-      authorizedByDocument:
-        input.authorizedByDocument ?? authorizerContext?.document ?? null,
+      authorizedByUnitPath: input.authorizedByUnitPath ?? authorizerContext?.unitPath ?? null,
+      authorizedByDocument: input.authorizedByDocument ?? authorizerContext?.document ?? null,
       authorizedByPhone: input.authorizedByPhone ?? authorizerContext?.phone ?? null,
       shiftId: input.shiftId ?? null,
       type: input.type,
@@ -343,10 +358,8 @@ function toEntryDto(
     destinationPath: row.destinationPath,
     authorizedByPersonId: row.authorizedByPersonId,
     authorizedByName: row.authorizedByName,
-    authorizedByUnitPath:
-      row.authorizedByUnitPath ?? authorizerContext?.unitPath ?? null,
-    authorizedByDocument:
-      row.authorizedByDocument ?? authorizerContext?.document ?? null,
+    authorizedByUnitPath: row.authorizedByUnitPath ?? authorizerContext?.unitPath ?? null,
+    authorizedByDocument: row.authorizedByDocument ?? authorizerContext?.document ?? null,
     authorizedByPhone: row.authorizedByPhone ?? authorizerContext?.phone ?? null,
     authorizedByEmail: authorizerContext?.email ?? null,
     shiftId: row.shiftId,
@@ -366,6 +379,27 @@ function toEntryDto(
     missingExitAlert,
     createdAt: row.createdAt.toISOString(),
   };
+}
+
+/** Expresión SQL del orden elegido; los textos se comparan sin mayúsculas. */
+function bitacoraSortExpression(sort: NonNullable<BitacoraQuery['sort']>): SQL {
+  switch (sort) {
+    case 'person':
+      return sql`nullif(lower(coalesce(${bitacoraEntries.details}->'visitor'->>'firstName', '') || ' ' || coalesce(${bitacoraEntries.details}->'visitor'->>'lastName', '')), '')`;
+    case 'guard':
+      return sql`nullif(lower(coalesce(${people.firstName}, '') || ' ' || coalesce(${people.lastName}, '') || ' ' || coalesce(${accounts.email}, '')), '')`;
+    case 'authorizer':
+      return sql`nullif(lower(coalesce(${bitacoraEntries.authorizedByName}, '')), '')`;
+    case 'destination':
+      return sql`nullif(lower(coalesce(${bitacoraEntries.destinationPath}, '')), '')`;
+    case 'accessPoint':
+      return sql`nullif(lower(${bitacoraEntries.accessPointName}), '')`;
+    case 'community':
+      return sql`nullif(lower(coalesce(${communities.name}, '')), '')`;
+    case 'date':
+    default:
+      return sql`${bitacoraEntries.createdAt}`;
+  }
 }
 
 async function canReadEntry(requester: BitacoraRequester, entry: EntryRow): Promise<boolean> {
@@ -553,6 +587,27 @@ export async function listBitacora(
   const [totalRow] = await db.select({ value: count() }).from(bitacoraEntries).where(where);
   const total = Number(totalRow?.value ?? 0);
 
+  const direction = query.dir === 'asc' ? sql`asc` : sql`desc`;
+  // Clave de grupo: el pase cuando existe; si no, la propia fila.
+  const groupKey = sql`coalesce(${bitacoraEntries.passId}, ${bitacoraEntries.id})`;
+  const groupDate =
+    query.dir === 'asc'
+      ? sql`min(${bitacoraEntries.createdAt}) over (partition by ${groupKey})`
+      : sql`max(${bitacoraEntries.createdAt}) over (partition by ${groupKey})`;
+  const sortExpression = bitacoraSortExpression(query.sort ?? 'date');
+  const orderClauses =
+    query.group === 'pass'
+      ? [
+          sql`${groupDate} ${direction} nulls last`,
+          sql`${bitacoraEntries.createdAt} ${direction} nulls last`,
+          sql`${bitacoraEntries.id} asc`,
+        ]
+      : [
+          sql`${sortExpression} ${direction} nulls last`,
+          sql`${bitacoraEntries.createdAt} desc`,
+          sql`${bitacoraEntries.id} asc`,
+        ];
+
   const rows = await db
     .select({
       entry: bitacoraEntries,
@@ -566,7 +621,7 @@ export async function listBitacora(
     .leftJoin(people, eq(bitacoraEntries.authorPersonId, people.id))
     .leftJoin(accounts, eq(bitacoraEntries.authorAccountId, accounts.id))
     .where(where)
-    .orderBy(desc(bitacoraEntries.createdAt))
+    .orderBy(...orderClauses)
     .limit(query.pageSize)
     .offset((query.page - 1) * query.pageSize);
 
@@ -593,11 +648,7 @@ export async function listBitacora(
   }
 
   const scanIds = [
-    ...new Set(
-      rows
-        .map((row) => row.entry.passScanId)
-        .filter((id): id is string => Boolean(id)),
-    ),
+    ...new Set(rows.map((row) => row.entry.passScanId).filter((id): id is string => Boolean(id))),
   ];
   const photoCounts = new Map<string, number>();
   if (scanIds.length > 0) {

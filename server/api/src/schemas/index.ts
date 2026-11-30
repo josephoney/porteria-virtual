@@ -485,6 +485,12 @@ export const bitacoraQuerySchema = z.object({
   excludeTypes: z.string().optional(),
   from: z.string().datetime().optional(),
   to: z.string().datetime().optional(),
+  sort: z
+    .enum(['date', 'person', 'guard', 'authorizer', 'destination', 'accessPoint', 'community'])
+    .default('date'),
+  dir: z.enum(['asc', 'desc']).default('desc'),
+  /** pass empareja la entrada y la salida del mismo pase. */
+  group: z.enum(['none', 'pass']).default('none'),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });
