@@ -10,6 +10,7 @@ import type {
 
 import { useAuth } from '../../contexts/AuthContext';
 import { get, patch } from '../../lib/apiClient';
+import { useBitacoraStream } from '../../lib/use-bitacora-stream';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
@@ -135,6 +136,32 @@ export function GuardOperationsView() {
   useEffect(() => {
     void loadRoster();
   }, [loadRoster]);
+
+  // El turno del guardia se abre y se cierra desde la app; el stream de la
+  // bitácora avisa de `shift_start`/`shift_end` y refresca el roster sin esperar
+  // a que el admin recargue.
+  useBitacoraStream({
+    communityId,
+    enabled: Boolean(communityId && accessPointId),
+    onEntry: (event) => {
+      if (!event.type.startsWith('shift_')) return;
+      void loadRoster();
+    },
+  });
+
+  // Respaldo por si el stream se cae o la pestaña estuvo dormida.
+  useEffect(() => {
+    if (!communityId || !accessPointId) return;
+    const refresh = () => {
+      if (document.visibilityState === 'visible') void loadRoster();
+    };
+    const timer = window.setInterval(refresh, 15_000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [communityId, accessPointId, loadRoster]);
 
   async function openDetail(item: GuardRosterItem) {
     if (!communityId) return;
