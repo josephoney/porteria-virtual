@@ -130,6 +130,8 @@ interface AccessBitacoraViewProps {
   includeShifts?: boolean;
   /** Fija los tipos exactos (coma separada); oculta el selector de tipo. */
   types?: string;
+  /** Oculta las columnas de visitante (persona, vehículo, autorizó, destino). */
+  shiftOnly?: boolean;
   /**
    * Bump this value to refetch the current page. It is a deliberate retrigger:
    * the filters and the pagination stay where the user left them, unlike a
@@ -501,6 +503,7 @@ export function AccessBitacoraView({
   defaultTo,
   includeShifts = false,
   types,
+  shiftOnly = false,
 }: AccessBitacoraViewProps) {
   const { user, activeMembership } = useAuth();
   const isOrgAdmin = activeMembership?.role === 'org_admin';
@@ -1205,16 +1208,18 @@ export function AccessBitacoraView({
                   className="w-[7%]"
                 />
                 <TableHead className="w-[5.5%]">Hora</TableHead>
-                <SortableHead
-                  label="Persona"
-                  field="person"
-                  activeSort={sort}
-                  dir={dir}
-                  onSort={changeSort}
-                  className="w-[12%]"
-                  style={{ paddingLeft: '1.75rem' }}
-                />
-                <TableHead className="w-[5.5%]">Vehículo</TableHead>
+                {!shiftOnly && (
+                  <SortableHead
+                    label="Persona"
+                    field="person"
+                    activeSort={sort}
+                    dir={dir}
+                    onSort={changeSort}
+                    className="w-[12%]"
+                    style={{ paddingLeft: '1.75rem' }}
+                  />
+                )}
+                {!shiftOnly && <TableHead className="w-[5.5%]">Vehículo</TableHead>}
                 <SortableHead
                   label="Guardia"
                   field="guard"
@@ -1223,22 +1228,26 @@ export function AccessBitacoraView({
                   onSort={changeSort}
                   className="w-[8%]"
                 />
-                <SortableHead
-                  label="Autorizó"
-                  field="authorizer"
-                  activeSort={sort}
-                  dir={dir}
-                  onSort={changeSort}
-                  className="w-[13%]"
-                />
-                <SortableHead
-                  label="Destino"
-                  field="destination"
-                  activeSort={sort}
-                  dir={dir}
-                  onSort={changeSort}
-                  className="w-[11%]"
-                />
+                {!shiftOnly && (
+                  <SortableHead
+                    label="Autorizó"
+                    field="authorizer"
+                    activeSort={sort}
+                    dir={dir}
+                    onSort={changeSort}
+                    className="w-[13%]"
+                  />
+                )}
+                {!shiftOnly && (
+                  <SortableHead
+                    label="Destino"
+                    field="destination"
+                    activeSort={sort}
+                    dir={dir}
+                    onSort={changeSort}
+                    className="w-[11%]"
+                  />
+                )}
                 <SortableHead
                   label="Acceso"
                   field="accessPoint"
@@ -1285,33 +1294,41 @@ export function AccessBitacoraView({
                     <TableCell className="whitespace-nowrap">
                       {formatTime(entry.createdAt)}
                     </TableCell>
-                    <TableCell
-                      className="truncate"
-                      style={{ paddingLeft: '1.75rem' }}
-                      title={entryVisitorName(entry) ?? '—'}
-                    >
-                      {entryVisitorName(entry) ?? '—'}
-                    </TableCell>
-                    <TableCell className="truncate">{entryVehicle(entry) ?? '—'}</TableCell>
+                    {!shiftOnly && (
+                      <TableCell
+                        className="truncate"
+                        style={{ paddingLeft: '1.75rem' }}
+                        title={entryVisitorName(entry) ?? '—'}
+                      >
+                        {entryVisitorName(entry) ?? '—'}
+                      </TableCell>
+                    )}
+                    {!shiftOnly && (
+                      <TableCell className="truncate">{entryVehicle(entry) ?? '—'}</TableCell>
+                    )}
                     <TableCell className="truncate" title={entry.guardName ?? '—'}>
                       {entry.guardName ?? '—'}
                     </TableCell>
-                    <TableCell>
-                      <p className="truncate" title={entry.authorizedByName ?? '—'}>
-                        {entry.authorizedByName ?? '—'}
-                      </p>
-                      {entry.authorizedByUnitPath ? (
-                        <p
-                          className="truncate text-[11px] text-muted-foreground"
-                          title={entry.authorizedByUnitPath}
-                        >
-                          {entry.authorizedByUnitPath}
+                    {!shiftOnly && (
+                      <TableCell>
+                        <p className="truncate" title={entry.authorizedByName ?? '—'}>
+                          {entry.authorizedByName ?? '—'}
                         </p>
-                      ) : null}
-                    </TableCell>
-                    <TableCell className="truncate" title={entry.destinationPath ?? '—'}>
-                      {entry.destinationPath ?? '—'}
-                    </TableCell>
+                        {entry.authorizedByUnitPath ? (
+                          <p
+                            className="truncate text-[11px] text-muted-foreground"
+                            title={entry.authorizedByUnitPath}
+                          >
+                            {entry.authorizedByUnitPath}
+                          </p>
+                        ) : null}
+                      </TableCell>
+                    )}
+                    {!shiftOnly && (
+                      <TableCell className="truncate" title={entry.destinationPath ?? '—'}>
+                        {entry.destinationPath ?? '—'}
+                      </TableCell>
+                    )}
                     <TableCell className="truncate" title={entry.accessPointName}>
                       {entry.accessPointName}
                     </TableCell>

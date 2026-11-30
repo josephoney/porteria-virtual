@@ -343,6 +343,7 @@ export function GuardOperationsView() {
               compact
               includeShifts={false}
               types={logTab === 'shifts' ? 'shift_start,shift_end' : undefined}
+              shiftOnly={logTab === 'shifts'}
               defaultFrom={date}
               defaultTo={date}
             />

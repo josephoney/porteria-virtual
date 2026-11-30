@@ -27,6 +27,10 @@ test.describe('guard operations hub', () => {
     await expect(page.getByText(/Turno iniciado|Turno finalizado/).first()).toBeVisible({
       timeout: 10_000,
     });
+    for (const column of ['Persona', 'Vehículo', 'Autorizó', 'Destino']) {
+      await expect(page.getByRole('columnheader', { name: column })).toHaveCount(0);
+    }
+    await expect(page.getByRole('columnheader', { name: 'Guardia' })).toBeVisible();
   });
 
   test('analysis turnos section lists the history', async ({ page }) => {
