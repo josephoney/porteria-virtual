@@ -344,6 +344,7 @@ export async function organizationAdminRoutes(app: FastifyInstance) {
         });
       }
       const body = request.body as {
+        name?: string;
         nit?: string | null;
         phone?: string | null;
         address?: string | null;
@@ -365,6 +366,15 @@ export async function organizationAdminRoutes(app: FastifyInstance) {
           statusCode: 400,
           error: 'Bad Request',
           message: 'Invalid geography fields',
+        });
+      }
+
+      const nextName = body.name !== undefined ? trimOrNull(body.name) : undefined;
+      if (body.name !== undefined && (!nextName || nextName.length > 255)) {
+        return reply.status(400).send({
+          statusCode: 400,
+          error: 'Bad Request',
+          message: 'Organization name must have between 1 and 255 characters',
         });
       }
 
@@ -444,6 +454,7 @@ export async function organizationAdminRoutes(app: FastifyInstance) {
           .update(organizations)
           .set({
             ...geography,
+            ...(body.name !== undefined ? { name: nextName ?? '' } : {}),
             ...(body.nit !== undefined ? { nit: normalizedNit } : {}),
             ...(body.phone !== undefined ? { phone: body.phone?.trim() || null } : {}),
             ...(body.address !== undefined ? { address: body.address?.trim() || null } : {}),
@@ -494,7 +505,7 @@ export async function organizationAdminRoutes(app: FastifyInstance) {
           return reply.status(409).send({
             statusCode: 409,
             error: 'Conflict',
-            message: 'NIT already exists',
+            message: `${(err as { constraint?: string }).constraint?.includes('name') ? 'Organization name' : 'NIT'} already exists`,
           });
         }
         throw err;

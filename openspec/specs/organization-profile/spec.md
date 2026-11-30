@@ -72,9 +72,10 @@ requiring a person account or membership.
 Organization profile edits SHALL be scoped.
 
 #### Scenario: Org admin edits own profile
-- **WHEN** an `org_admin` updates NIT, phone, address, legal representative data or
-  welcome message for their organization
+- **WHEN** an `org_admin` updates the organization name, NIT, phone, address, legal
+  representative data or welcome message for their organization
 - **THEN** the update is allowed and audited
+- **THEN** the slug remains unchanged
 
 #### Scenario: Superadmin reads only
 - **WHEN** a platform admin requests an organization profile

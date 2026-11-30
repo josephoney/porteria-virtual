@@ -70,6 +70,7 @@ export function MyOrganizationPage() {
   const [creatingHold, setCreatingHold] = useState(false);
   const [holdError, setHoldError] = useState('');
   const [form, setForm] = useState({
+    name: '',
     nit: '',
     phone: '',
     address: '',
@@ -130,6 +131,7 @@ export function MyOrganizationPage() {
       setRuns(runsResult.data);
       setHolds(holdsResult.data);
       setForm({
+        name: result.data.name,
         nit: result.data.nit ?? '',
         phone: result.data.phone ?? '',
         address: result.data.address ?? '',
@@ -180,6 +182,7 @@ export function MyOrganizationPage() {
     setSaved(false);
     try {
       const result = await patch<OrganizationProfile>('/api/organizations/me', {
+        name: form.name.trim(),
         nit: form.nit || null,
         phone: form.phone || null,
         address: form.address || null,
@@ -192,6 +195,7 @@ export function MyOrganizationPage() {
         welcomeMessage: form.welcomeMessage || null,
       });
       setOrganization(result.data);
+      refreshWorkspace();
       setSaved(true);
       setSavedLabel('Perfil actualizado.');
     } catch (err) {
@@ -304,14 +308,16 @@ export function MyOrganizationPage() {
       )}
 
       <div className="rounded-xl border border-border p-4">
-        <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border pb-3">
-          <span className="text-sm font-semibold">{organization?.name}</span>
-          <span className="font-mono text-[11px] text-muted-foreground">{organization?.slug}</span>
+        <div className="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-border pb-3">
+          <span className="text-sm font-semibold">{form.name || organization?.name}</span>
           <span className="text-xs text-muted-foreground">
-            {[organization?.municipality, organization?.department, organization?.country]
+            {[form.address, form.municipality, form.department, form.country]
               .filter(Boolean)
-              .join(' · ') || 'Sin ubicación'}
+              .join(' · ') || 'Sin dirección'}
           </span>
+          {form.phone ? (
+            <span className="text-xs text-muted-foreground">Tel. {form.phone}</span>
+          ) : null}
           <span className="ml-auto rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">
             {organization?.profileCompletedAt ? 'Perfil completo' : 'Perfil incompleto'}
           </span>
@@ -329,6 +335,19 @@ export function MyOrganizationPage() {
 
           <div className="space-y-4">
             <h2 className="text-sm font-semibold">Datos de la empresa</h2>
+            <div className="max-w-[30rem] space-y-1">
+              <Label htmlFor="org-name">Nombre de la organización</Label>
+              <Input
+                id="org-name"
+                value={form.name}
+                onChange={(event) => setForm({ ...form, name: event.target.value })}
+                maxLength={255}
+                required
+              />
+              <p className="text-xs text-muted-foreground">
+                El slug {organization?.slug} se mantiene para los enlaces existentes.
+              </p>
+            </div>
             <div className="grid gap-4 sm:grid-cols-[8rem_13rem_minmax(0,1fr)]">
               <div className="space-y-1">
                 <Label htmlFor="org-nit">NIT</Label>
@@ -338,7 +357,7 @@ export function MyOrganizationPage() {
                   onChange={(event) =>
                     setForm({
                       ...form,
-                      nit: event.target.value.replace(/\\D/g, '').slice(0, 9),
+                      nit: event.target.value.replace(/\D/g, '').slice(0, 9),
                     })
                   }
                   placeholder="9 dígitos"
@@ -433,7 +452,7 @@ export function MyOrganizationPage() {
                   onChange={(event) =>
                     setForm({
                       ...form,
-                      legalRepresentativeDocument: event.target.value.replace(/\\D/g, ''),
+                      legalRepresentativeDocument: event.target.value.replace(/\D/g, ''),
                     })
                   }
                   maxLength={10}

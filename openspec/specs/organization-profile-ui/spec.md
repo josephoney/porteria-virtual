@@ -74,9 +74,17 @@ stretching every input to the full row.
 
 - **WHEN** Mi Organización renders
 - **THEN** the content is left-aligned, not centered
-- **THEN** a compact row at the top shows the organization name, slug, location and
-  profile status
+- **THEN** a compact row at the top shows the organization name, address, municipality,
+  department, country and phone
+- **THEN** the slug is not shown in the summary and stays stable when the name changes
 - **THEN** the editable fields appear below that summary
+
+#### Scenario: Editable organization name
+
+- **WHEN** an org admin changes the organization name
+- **THEN** the form offers an editable name field
+- **THEN** saving updates the workspace name
+- **THEN** the slug remains unchanged
 
 ### Requirement: Legal representative is informational
 
