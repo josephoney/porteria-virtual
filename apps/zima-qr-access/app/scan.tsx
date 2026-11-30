@@ -39,7 +39,6 @@ import {
   Button,
   Card,
   CollapsibleSection,
-  Divider,
   EmptyState,
   Field,
   LoadingView,
@@ -173,6 +172,24 @@ export default function GuardScanScreen() {
     }
   }, [loadActivity, request]);
 
+  // Un QR o una cédula sin registro avisan en una ventana que se cierra sola y
+  // devuelve la pantalla al menú de las tres opciones. Este efecto tiene que
+  // quedar antes de los returns: si el rol cambia y la pantalla sale temprano,
+  // React detecta menos hooks que en el render anterior.
+  useEffect(() => {
+    if (!popup) return;
+    const timer = setTimeout(() => {
+      setPopup('');
+      setScanResult(null);
+      setDecision(null);
+      setScanError(null);
+      setScanned(false);
+      setCameraOpen(false);
+      setNote('');
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [popup]);
+
   if (!session) {
     return <Redirect href="/" />;
   }
@@ -270,11 +287,6 @@ export default function GuardScanScreen() {
 
   // Un QR o una cédula sin registro avisan en una ventana que se cierra sola y
   // devuelve la pantalla al menú de las tres opciones.
-  useEffect(() => {
-    if (!popup) return;
-    const timer = setTimeout(closePopup, 4000);
-    return () => clearTimeout(timer);
-  }, [popup]);
 
   /**
    * The camera asks for its permission here, not when the shift starts: a guard
