@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 280" preserveAspectRatio="xMidYMid slice" fill="none">
+  <g stroke="#2d6f8c" stroke-width="1" stroke-opacity=".16">
+    <path d="M-80 80C70 10 190 150 330 80S500 20 620 110"/>
+    <path d="M-80 106C70 36 190 176 330 106S500 46 620 136"/>
+    <path d="M-80 132C70 62 190 202 330 132S500 72 620 162"/>
+    <path d="M-80 158C70 88 190 228 330 158S500 98 620 188"/>
+    <path d="M-80 184C70 114 190 254 330 184S500 124 620 214"/>
+    <path d="M-80 210C70 140 190 280 330 210S500 150 620 240"/>
+  </g>
+  <g stroke="#2d6f8c" stroke-width="1" stroke-opacity=".1">
+    <path d="M-80 28C90 -30 220 70 360 20S520 -20 620 60"/>
+    <path d="M-80 250C80 190 220 290 380 240S540 200 620 270"/>
+  </g>
+</svg>

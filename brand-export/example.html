@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Zima · ejemplo de bandas</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: system-ui, sans-serif; background: #f4f7fc; color: #0a2350; }
+      .brand-band {
+        position: relative;
+        overflow: hidden;
+        background: #071640;
+        color: #e8eeff;
+      }
+      .brand-band::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: url('./band-dark.svg') center / cover no-repeat;
+        opacity: 0.55;
+        pointer-events: none;
+      }
+      .brand-band::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, rgb(2 6 23 / 82%), transparent 65%);
+        pointer-events: none;
+      }
+      .brand-band > * { position: relative; z-index: 1; }
+      header.brand-band { padding: 18px 32px; }
+      .nav { display: flex; align-items: center; justify-content: space-between; gap: 24px; max-width: 1120px; margin: 0 auto; }
+      .logo { font-size: 22px; font-weight: 800; letter-spacing: 0.04em; }
+      .nav-links { display: flex; gap: 22px; font-size: 14px; opacity: 0.8; }
+      .nav-cta { border: 1px solid rgb(255 255 255 / 25%); background: rgb(255 255 255 / 10%); color: #fff; padding: 9px 16px; border-radius: 8px; font: inherit; }
+      main { max-width: 1120px; margin: 0 auto; padding: 80px 32px; }
+      main h1 { font-size: clamp(32px, 6vw, 64px); line-height: 1.05; margin: 0 0 16px; letter-spacing: -0.03em; }
+      main p { max-width: 520px; color: #475569; line-height: 1.6; }
+      footer.brand-band { margin-top: 80px; padding: 48px 32px 28px; }
+      .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 32px; max-width: 1120px; margin: 0 auto; }
+      .footer-grid p, .footer-grid a { color: rgb(232 238 255 / 65%); font-size: 13px; line-height: 1.6; }
+      .footer-grid h3 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.12em; color: rgb(232 238 255 / 55%); }
+      .legal { max-width: 1120px; margin: 32px auto 0; padding-top: 18px; border-top: 1px solid rgb(255 255 255 / 12%); font-size: 11px; color: rgb(232 238 255 / 40%); }
+    </style>
+  </head>
+  <body>
+    <header class="brand-band">
+      <nav class="nav">
+        <span class="logo">ZIMA</span>
+        <div class="nav-links"><span>Plataforma</span><span>Soluciones</span><span>Contacto</span></div>
+        <button class="nav-cta">Hablar con ventas</button>
+      </nav>
+    </header>
+
+    <main>
+      <h1>Seguridad y control de accesos, sin fricción.</h1>
+      <p>Ejemplo de contenido para validar que el motivo del header no compite con el texto y que el footer cierra la página con la misma identidad.</p>
+    </main>
+
+    <footer class="brand-band">
+      <div class="footer-grid">
+        <div>
+          <span class="logo">ZIMA</span>
+          <p>Tecnología para portería virtual, visitantes y control de accesos.</p>
+        </div>
+        <div>
+          <h3>Producto</h3>
+          <p>Plataforma<br />Integraciones<br />Seguridad</p>
+        </div>
+        <div>
+          <h3>Compañía</h3>
+          <p>Nosotros<br />Contacto<br />Privacidad</p>
+        </div>
+      </div>
+      <div class="legal">© 2026 Zima Seguridad Ltda. Todos los derechos reservados.</div>
+    </footer>
+  </body>
+</html>
