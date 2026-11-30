@@ -278,3 +278,51 @@ describe('schema migration 0040', () => {
     assert.equal(result.rows[0]?.count, 0);
   });
 });
+describe('schema migration 0042 and 0043', () => {
+  it('adds the node type columns and backfills the legacy section type', async () => {
+    const columns = await db.execute<{
+      column_name: string;
+      data_type: string;
+      is_nullable: string;
+    }>(sql`
+      select column_name, data_type, is_nullable
+      from information_schema.columns
+      where table_schema = 'public' and table_name = 'location_units'
+        and column_name in ('node_type', 'node_type_label', 'branch_level_count')
+    `);
+    const byName = new Map(columns.rows.map((row) => [row.column_name, row]));
+
+    assert.equal(byName.get('node_type')?.data_type, 'character varying');
+    assert.equal(byName.get('node_type')?.is_nullable, 'YES');
+    assert.equal(byName.get('node_type_label')?.data_type, 'character varying');
+    assert.equal(byName.get('branch_level_count')?.data_type, 'smallint');
+    assert.equal(byName.get('branch_level_count')?.is_nullable, 'YES');
+
+    const pending = await db.execute<{ count: number }>(sql`
+      select count(*)::int as count
+      from location_units
+      where section_type is not null and node_type is null
+    `);
+    assert.equal(pending.rows[0]?.count, 0);
+  });
+
+  it('has the branch depth constraint and index', async () => {
+    const constraint = await db.execute<{ definition: string }>(sql`
+      select pg_get_constraintdef(oid) as definition
+      from pg_constraint
+      where conname = 'location_units_branch_level_count_check'
+    `);
+    const definition = constraint.rows[0]?.definition ?? '';
+    assert.match(definition, />= 1/);
+    assert.match(definition, /<= 3/);
+
+    const index = await db.execute<{ indexname: string }>(sql`
+      select indexname
+      from pg_indexes
+      where schemaname = 'public'
+        and tablename = 'location_units'
+        and indexname = 'location_units_branch_level_idx'
+    `);
+    assert.equal(index.rows.length, 1);
+  });
+});

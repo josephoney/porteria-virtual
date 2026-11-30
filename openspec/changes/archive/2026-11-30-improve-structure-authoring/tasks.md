@@ -4,7 +4,7 @@
 - [x] 1.2 Agregar `node_type` y `node_type_label` (text, nullable) a `location_units`.
 - [x] 1.3 Migración `0042_node_types.sql` con backfill de `node_type`/`node_type_label` desde `section_type` (nivel 1).
 - [x] 1.4 Verificar que las columnas son aditivas y que el comportamiento de hoja no cambia con los datos existentes.
-- [ ] 1.5 Extender `schema-migration.integration.test.ts` con las columnas y el backfill.
+- [x] 1.5 Extender `schema-migration.integration.test.ts` con las columnas y el backfill.
 - [x] 1.6 Backfill de `branch_level_count = level_count` en la migración de la fase 2.
 
 ## 2. Regla de hoja y profundidad
@@ -44,10 +44,10 @@
 
 ## 6. Cierre
 
-- [ ] 6.1 E2E: crear un nivel 1 de dos niveles, generar 5 pisos × 6 unidades y verificar el listado.
-- [ ] 6.2 E2E: renombrar la pestaña y comprobar "Tipo de {nivel}".
+- [x] 6.1 E2E: crear un nivel 1 de dos niveles, generar 5 pisos × 6 unidades y verificar el listado.
+- [x] 6.2 E2E: renombrar la pestaña y comprobar "Tipo de {nivel}".
 - [x] 5.6 Esquema en acordeón: una sola rama abierta, un solo botón de agregar (el del nivel activo) y el botón de nivel 1 solo cuando no hay nada abierto.
 - [x] 5.7 Inicializar «Usa nivel N» solo para los niveles que la estructura tiene y limitar la rama planeada al máximo: evita ranchLevelCount = 3 en estructuras de 2 niveles.
 - [x] 5.8 No cerrar el formulario de agregar/editar al hacer clic fuera; solo con la X o Cancelar.
 - [x] 6.3 `eslint`, `tsc`, `pnpm --filter @porteria/api test` e `test:integration`.
-- [ ] 6.4 `openspec validate improve-structure-authoring --strict` y actualizar `docs/` del flujo de estructura.
+- [x] 6.4 `openspec validate improve-structure-authoring --strict` y actualizar `docs/` del flujo de estructura.

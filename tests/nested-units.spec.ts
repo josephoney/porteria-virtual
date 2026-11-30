@@ -49,16 +49,62 @@ async function deleteNodeByName(
     | Array<{ id: string; name: string }>
     | { data: Array<{ id: string; name: string }> };
   const rows = Array.isArray(body) ? body : body.data;
-  const node = rows.find((candidate) => candidate.name === name);
+  const node = rows.find((candidate) => candidate.name === name || candidate.name.startsWith(name));
   if (!node) return;
   await request.delete(`${API_URL}/api/location-units/${node.id}`, { headers });
+}
+
+interface LocationNodeRow {
+  id: string;
+  name: string;
+  parentId: string | null;
+  levelPosition: number;
+}
+
+async function listNodes(
+  request: APIRequestContext,
+  token: string,
+  communityId: string,
+): Promise<LocationNodeRow[]> {
+  const response = await request.get(`${API_URL}/api/location-units?communityId=${communityId}`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  const body = (await response.json()) as LocationNodeRow[] | { data: LocationNodeRow[] };
+  return Array.isArray(body) ? body : body.data;
+}
+
+/** Deletes a whole generated branch, deepest level first. */
+async function deleteBranch(
+  request: APIRequestContext,
+  token: string,
+  communityId: string,
+  rootName: string,
+) {
+  const headers = { authorization: `Bearer ${token}` };
+  const nodes = await listNodes(request, token, communityId);
+  const root = nodes.find((node) => node.name.startsWith(rootName));
+  if (!root) return;
+
+  const ordered: string[] = [];
+  const walk = (parentId: string) => {
+    for (const child of nodes.filter((node) => node.parentId === parentId)) {
+      walk(child.id);
+      ordered.push(child.id);
+    }
+  };
+  walk(root.id);
+  ordered.push(root.id);
+
+  for (const id of ordered) {
+    await request.delete(`${API_URL}/api/location-units/${id}`, { headers });
+  }
 }
 
 test.describe('nested units workspace', () => {
   test('expands three levels and keeps two branches open', async ({ page }) => {
     await loginAndWait(page, DEMO_USERS.orgAdmin, /\/admin$/);
     await page.goto('/admin/sections');
-    await page.getByRole('tab', { name: 'Árbol' }).click();
+    await page.getByRole('tab', { name: 'Esquema' }).click();
 
     await expect(page.getByLabel('Comunidad')).toContainText(COMMUNITY_NAME);
 
@@ -105,18 +151,24 @@ test.describe('nested units workspace', () => {
 
     await loginAndWait(page, DEMO_USERS.orgAdmin, /\/admin$/);
     await page.goto('/admin/sections');
-    await page.getByRole('tab', { name: 'Árbol' }).click();
+    await page.getByRole('tab', { name: 'Esquema' }).click();
     await expect(page.locator('tbody tr[data-level="1"]').first()).toBeVisible();
 
     try {
       await page
-        .getByRole('button', { name: /Agregar torre/i })
+        .getByRole('button', { name: /^Agregar /i })
         .last()
         .click();
 
       const dialog = page.getByRole('dialog');
       await expect(dialog).toBeVisible();
       await page.locator('#unit-node-name').fill(nodeName);
+      // El nivel se llama Principal, que no está en el catálogo: el formulario
+      // sugiere «Otro» y pide el nombre del tipo.
+      const customType = page.locator('#unit-node-section-type-label');
+      if ((await customType.count()) > 0) {
+        await customType.fill('Principal');
+      }
 
       const created = page.waitForResponse(
         (response) =>
@@ -178,5 +230,56 @@ test.describe('nested units workspace', () => {
       getComputedStyle(document.documentElement).getPropertyValue('--popover').trim(),
     );
     expect(token).toBe('oklch(0.9855 0.0045 258.3245)');
+  });
+
+  test('generates five units by six sub-units from the Esquema tab', async ({ page, request }) => {
+    const rootName = `Principal QA ${Date.now()}`;
+    const token = await orgAdminToken(request);
+    const communityId = await findCommunityId(request, token, COMMUNITY_NAME);
+
+    await loginAndWait(page, DEMO_USERS.orgAdmin, /\/admin$/);
+    await page.goto('/admin/sections');
+    await page.getByRole('tab', { name: 'Esquema' }).click();
+    await expect(page.locator('tbody tr[data-level="1"]').first()).toBeVisible();
+
+    try {
+      await page
+        .getByRole('button', { name: /^Agregar /i })
+        .last()
+        .click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog).toBeVisible();
+      // La pestaña Esquema y el rótulo del tipo usan los nombres de la estructura.
+      await expect(dialog.getByText('Tipo de Principal')).toBeVisible();
+      await page.locator('#unit-node-name').fill(rootName);
+
+      await dialog.getByRole('checkbox', { name: 'Crear varios a la vez' }).check();
+      await dialog.getByRole('checkbox', { name: 'Unidad', exact: true }).check();
+      await dialog.getByRole('checkbox', { name: 'Sub-unidad', exact: true }).check();
+      await page.locator('#bulk-count-1').fill('5');
+      await page.locator('#bulk-count-2').fill('6');
+
+      await dialog.getByRole('button', { name: 'Previsualizar' }).click();
+      await expect(dialog.getByText(/elementos/)).toBeVisible();
+
+      const created = page.waitForResponse(
+        (response) =>
+          response.request().method() === 'POST' &&
+          response.url().endsWith('/api/location-units/generate'),
+      );
+      await dialog.getByRole('button', { name: /^Crear \d+$/ }).click();
+      expect((await created).status()).toBeLessThan(300);
+
+      const nodes = await listNodes(request, token, communityId);
+      const root = nodes.find((node) => node.name.startsWith(rootName));
+      expect(root).toBeTruthy();
+      const children = nodes.filter((node) => node.parentId === root!.id);
+      expect(children).toHaveLength(5);
+      const childIds = new Set(children.map((child) => child.id));
+      const grandchildren = nodes.filter((node) => node.parentId && childIds.has(node.parentId));
+      expect(grandchildren).toHaveLength(30);
+    } finally {
+      await deleteBranch(request, token, communityId, rootName);
+    }
   });
 });

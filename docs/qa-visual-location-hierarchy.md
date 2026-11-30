@@ -19,6 +19,17 @@ Para el caso de 8 torres, 5 pisos y 6 apartamentos:
 - **2 niveles**: creás 8 Torres y, dentro de cada Torre, 30 Apartamentos. No hay nodos de piso.
 - **3 niveles**: creás 8 Torres/Interiores, 5 Pisos por cada uno y 6 Apartamentos por piso. Permite administrar pisos por separado.
 
+## Autoría en el Esquema
+
+La pestaña **Esquema** (antes «Árbol») es donde se crea y edita la jerarquía; «Unidades» lista las hojas.
+
+- **Nivel 1**: al crear una raíz se elige el tipo («Tipo de {nivel}») y hasta dónde llega su rama con «Usa nivel 2» y «Usa nivel 3». Solo se ofrecen los niveles que la estructura tiene; en una estructura de dos niveles el nivel 3 no aparece y no se envía.
+- **Rama más corta que el máximo**: una torre puede terminar en dos niveles aunque la estructura permita tres. La hoja efectiva sale de `branch_level_count`.
+- **Crear varios a la vez**: habilita una fila por nivel con cantidad, número inicial, numeración (números o letras), prefijo, relleno y nombres simplificados. «Previsualizar» calcula el plan y detecta conflictos; «Crear N» genera el árbol. «Empezar después del último existente» ajusta el número inicial.
+- **Ejemplo 5×6**: con una rama de tres niveles, 5 en el nivel 2 y 6 en el nivel 3 genera 5 nodos y 30 hojas. Cubierto por `tests/nested-units.spec.ts`.
+- **Cierre del formulario**: solo con la X o Cancelar; un clic fuera no descarta lo escrito.
+- **Tipos**: el nivel 1 usa el catálogo de contenedores y los niveles 2 y 3 el de espacios; «Sin tipo» es válido.
+
 ## Permisos de creación
 
 | Rol | Puede crear |
