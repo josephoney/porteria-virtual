@@ -84,3 +84,10 @@
 .app-sidebar [data-slot='sidebar-menu-button'][data-active='true']:hover {
   background-color: #3a7f9c;
 }
+/* Al colapsar en modo offcanvas el contenedor exterior conserva el ancho
+   intrínseco de la barra y el contenido no se expande. */
+[data-slot='sidebar'][data-collapsible='offcanvas'][data-state='collapsed'] {
+  flex: 0 0 0;
+  width: 0;
+  max-width: 0;
+}
