@@ -96,6 +96,7 @@ export default function GuardScanScreen() {
   const [scanError, setScanError] = useState<string | null>(null);
   const [scanned, setScanned] = useState(false);
   const [note, setNote] = useState('');
+  const [now, setNow] = useState(() => Date.now());
   const modalScrollRef = useRef<ElementRef<typeof ScrollView>>(null);
 
   /**
@@ -176,6 +177,15 @@ export default function GuardScanScreen() {
   // devuelve la pantalla al menú de las tres opciones. Este efecto tiene que
   // quedar antes de los returns: si el rol cambia y la pantalla sale temprano,
   // React detecta menos hooks que en el render anterior.
+  // La duración se calcula con un reloj local: el API la devuelve solo al
+  // consultar el turno y se quedaba congelada en 0 s.
+  useEffect(() => {
+    if (!current?.shift?.id) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [current?.shift?.id]);
+
   useEffect(() => {
     if (!popup) return;
     const timer = setTimeout(() => {
@@ -202,6 +212,9 @@ export default function GuardScanScreen() {
     (point) => point.id === session.activeMembership.defaultAccessPointId,
   );
   const activeShift = current?.shift ?? null;
+  const elapsedSeconds = activeShift?.startedAt
+    ? Math.max(0, Math.floor((now - new Date(activeShift.startedAt).getTime()) / 1000))
+    : 0;
   const currentAccessPoint = current?.accessPoint ?? null;
 
   // The default access point is preselected, but only while it still exists.
@@ -481,7 +494,7 @@ export default function GuardScanScreen() {
             <Text style={ui.muted}>
               Inicio: {activeShift.startedAt ? formatDateTime(activeShift.startedAt) : '—'}
             </Text>
-            <Text style={ui.muted}>Duración: {formatElapsed(current?.elapsedSeconds ?? 0)}</Text>
+            <Text style={ui.muted}>Duración: {formatElapsed(elapsedSeconds)}</Text>
             <Row>
               <Button
                 label="Cambiar acceso"
