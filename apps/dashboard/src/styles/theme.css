@@ -103,3 +103,47 @@
   --success: oklch(0.74 0.18 152);
   --success-foreground: oklch(0.17 0.03 150);
 }
+/* Paleta de marca para superficies oscuras (sidebar, menú de cuenta y login). */
+:root {
+  --brand-navy: #071640;
+  --brand-ink: #e8eeff;
+  --brand-white: #ffffff;
+  --brand-accent: #2d6f8c;
+  --brand-accent-hover: #3a7f9c;
+  --brand-ring: #5d9bb5;
+  --brand-surface: #0a2350;
+  --brand-border: rgb(255 255 255 / 12%);
+  --brand-border-soft: rgb(255 255 255 / 14%);
+  --brand-glow: rgb(64 96 255 / 48%);
+  --brand-glow-deep: rgb(10 30 96 / 70%);
+  --brand-sheen: rgb(255 255 255 / 6%);
+  --brand-shadow: 0 18px 40px rgb(2 8 30 / 35%);
+  --brand-muted: rgb(232 238 255 / 65%);
+  --brand-muted-soft: rgb(232 238 255 / 60%);
+  --brand-hover: rgb(255 255 255 / 8%);
+  --brand-hover-strong: rgb(255 255 255 / 10%);
+  --brand-separator: rgb(255 255 255 / 12%);
+
+  --auth-canvas: #f4f7fc;
+  --auth-hero-base: #050c2a;
+  --auth-panel-glow: #e7eefb;
+  --auth-card: #ffffff;
+  --auth-card-border: #e1e8f2;
+  --auth-text: #0a2350;
+  --auth-muted: #64748b;
+  --auth-input-border: #d8e1ef;
+  --auth-focus: #2d6f8c;
+  --auth-button: #0a2350;
+  --auth-button-hover: #12356f;
+  --auth-tab-track: #edf2f9;
+  --auth-shadow: 0 28px 70px -34px rgb(10 26 70 / 38%);
+  --auth-shadow-input: 0 1px 2px rgb(10 26 70 / 4%);
+  --auth-shadow-tab: 0 1px 3px rgb(10 26 70 / 12%);
+  --auth-focus-ring: 0 0 0 3px rgb(45 111 140 / 12%);
+  --auth-hero-overlay-strong: rgb(2 6 23 / 85%);
+  --auth-hero-overlay-soft: rgb(2 6 23 / 35%);
+  --auth-hero-overlay-mobile: rgb(2 6 23 / 80%);
+
+  --guard-active: oklch(0.72 0.17 152 / 0.55);
+  --guard-active-off: oklch(0.72 0.17 152 / 0);
+}

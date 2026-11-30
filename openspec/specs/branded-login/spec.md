@@ -11,7 +11,7 @@ The login and signup screens SHALL render inside a shared auth shell with a bran
 
 - **WHEN** the viewport is at least 1024px wide
 - **THEN** the shell shows a left brand panel of approximately 55% width and a right form panel of approximately 45% width
-- **AND** the left panel uses `images/fondo_contacto.png` as a cover background with a theme-aware overlay
+- **AND** the left panel uses `brand/auth-bg.svg` as a cover background with a theme-aware overlay
 - **AND** the right panel contains the auth card with `max-w-md` and is vertically centered
 
 #### Scenario: Mobile layout
@@ -27,9 +27,10 @@ The auth shell SHALL show the Zima identity on the brand panel.
 #### Scenario: Brand copy and logo
 
 - **WHEN** the auth shell is rendered
-- **THEN** the left panel shows `LogoZima_W.svg`
-- **AND** the heading reads “Zima Seguridad”
-- **AND** the supporting text reads “Sistema Portería virtual y accesos”
+- **THEN** the left panel shows `logo-zima-w.svg`
+- **AND** the eyebrow reads “Portería virtual”
+- **AND** the heading reads “Control de accesos simple, seguro y en tiempo real.”
+- **AND** the supporting text reads “Residentes, visitantes, guardias y administración en una sola plataforma.”
 
 ### Requirement: Login and signup in the same shell
 

@@ -138,8 +138,8 @@
   animation: skeleton-reveal 0s linear 250ms both;
 }
 @keyframes guard-breathe {
-  0%, 100% { box-shadow: 0 0 0 0 oklch(0.72 0.17 152 / 0.55); opacity: 1; }
-  50% { box-shadow: 0 0 0 6px oklch(0.72 0.17 152 / 0); opacity: 0.72; }
+  0%, 100% { box-shadow: 0 0 0 0 var(--guard-active); opacity: 1; }
+  50% { box-shadow: 0 0 0 6px var(--guard-active-off); opacity: 0.72; }
 }
 .guard-breathe { animation: guard-breathe 2.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {

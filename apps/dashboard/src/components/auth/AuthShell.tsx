@@ -27,7 +27,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       <section className="auth-hero relative hidden overflow-hidden lg:flex lg:flex-col">
         <div className="auth-hero-bg absolute inset-0" aria-hidden="true" />
         <div
-          className="absolute inset-0 bg-gradient-to-r from-[#020617]/85 via-[#020617]/35 to-transparent"
+          className="auth-hero-overlay absolute inset-0"
           aria-hidden="true"
         />
 
@@ -67,10 +67,10 @@ export function AuthShell({ children }: { children: ReactNode }) {
       </section>
 
       <section className="auth-panel flex min-h-svh flex-col">
-        <div className="auth-mobile-hero relative flex h-44 items-end overflow-hidden p-6 lg:hidden">
+        <div className="auth-mobile-hero relative flex h-48 items-end overflow-hidden p-6 lg:hidden">
           <div className="auth-hero-bg absolute inset-0" aria-hidden="true" />
           <div
-            className="absolute inset-0 bg-gradient-to-r from-[#020617]/80 to-transparent"
+            className="auth-mobile-overlay absolute inset-0"
             aria-hidden="true"
           />
           <div className="relative flex flex-col items-start gap-2 text-white">
