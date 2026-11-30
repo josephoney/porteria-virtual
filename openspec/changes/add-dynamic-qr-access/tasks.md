@@ -210,7 +210,8 @@
       `communities.dynamic_qr_enabled` (default `true`, migración 0032), editable
       en la tarjeta «Reglas» de la comunidad. La env queda como interruptor de
       emergencia global: el QR se emite sólo si la env y la comunidad lo permiten.
-- [ ] 17.3 Define PII retention for passes and scans. Abierto en
+- [x] 17.3 Retención de PII de pases y escaneos definida (30/60/90 días) e
+      implementada en `retention.service.ts`; la verificación operativa queda en
       `docs/produccion-checklist.md`.
 - [x] 17.4 Persist denied scan attempts. Viven en `bitacora_entries` como
       `scan_denied` con motivo y acción (`writeDeniedEntry`), no en `pass_scans`.
