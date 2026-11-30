@@ -170,3 +170,8 @@ The tree SHALL pluralize the level name in Spanish instead of appending an `s`.
 
 - **WHEN** el nivel se llama "Lunes" o "Crisis"
 - **THEN** el plural no cambia
+#### Scenario: Cierre del formulario
+
+- **WHEN** el administrador hace clic fuera del formulario de agregar o editar
+- **THEN** el formulario sigue abierto con los datos que tenía
+- **THEN** solo se cierra con la X o con Cancelar

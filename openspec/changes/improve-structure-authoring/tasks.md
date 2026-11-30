@@ -48,5 +48,6 @@
 - [ ] 6.2 E2E: renombrar la pestaña y comprobar "Tipo de {nivel}".
 - [x] 5.6 Esquema en acordeón: una sola rama abierta, un solo botón de agregar (el del nivel activo) y el botón de nivel 1 solo cuando no hay nada abierto.
 - [x] 5.7 Inicializar «Usa nivel N» solo para los niveles que la estructura tiene y limitar la rama planeada al máximo: evita ranchLevelCount = 3 en estructuras de 2 niveles.
+- [x] 5.8 No cerrar el formulario de agregar/editar al hacer clic fuera; solo con la X o Cancelar.
 - [x] 6.3 `eslint`, `tsc`, `pnpm --filter @porteria/api test` e `test:integration`.
 - [ ] 6.4 `openspec validate improve-structure-authoring --strict` y actualizar `docs/` del flujo de estructura.

@@ -659,7 +659,12 @@ export function StructureTreeWorkspace({
           if (!open) setNodeDialog(null);
         }}
       >
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
+        <DialogContent
+          className="max-h-[85vh] overflow-y-auto sm:max-w-3xl"
+          // El formulario puede tener datos a medio llenar: solo se cierra con la X
+          // (o cancelar), no al hacer clic en el fondo.
+          onInteractOutside={(event) => event.preventDefault()}
+        >
           <DialogHeader>
             <DialogTitle>
               {nodeDialog?.mode === 'edit'
