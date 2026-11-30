@@ -36,12 +36,12 @@
   color: #e8eeff;
   --sidebar: #071640;
   --sidebar-foreground: #e8eeff;
-  --sidebar-primary: #2f6bff;
+  --sidebar-primary: #2d6f8c;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #2f6bff;
+  --sidebar-accent: #2d6f8c;
   --sidebar-accent-foreground: #ffffff;
   --sidebar-border: rgb(255 255 255 / 12%);
-  --sidebar-ring: #6b93ff;
+  --sidebar-ring: #5d9bb5;
   position: relative;
   isolation: isolate;
   background-color: #071640;
@@ -82,5 +82,5 @@
 }
 
 .app-sidebar [data-slot='sidebar-menu-button'][data-active='true']:hover {
-  background-color: #4a82ff;
+  background-color: #3a7f9c;
 }
