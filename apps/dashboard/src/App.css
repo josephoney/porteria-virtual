@@ -128,3 +128,85 @@
   background-color: rgb(255 255 255 / 10%);
   color: #fff;
 }
+/* Pantalla de acceso: hero vectorial y formulario limpio sobre fondo claro. */
+.auth-shell {
+  background-color: #f4f7fc;
+}
+
+.auth-hero-bg {
+  background-color: #050c2a;
+  background-image: url('/brand/auth-bg.svg');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.auth-panel {
+  background:
+    radial-gradient(900px 520px at 100% -10%, #e7eefb, transparent 65%),
+    #f4f7fc;
+}
+
+.auth-panel [data-slot='card'] {
+  background-color: #fff;
+  border: 1px solid #e1e8f2;
+  border-radius: 12px;
+  box-shadow: 0 28px 70px -34px rgb(10 26 70 / 38%);
+}
+
+.auth-panel [data-slot='card-title'] {
+  color: #0a2350;
+  font-size: 1.4rem;
+  letter-spacing: -0.02em;
+}
+
+.auth-panel [data-slot='card-description'] {
+  color: #64748b;
+}
+
+.auth-panel [data-slot='input'] {
+  height: 42px;
+  border-color: #d8e1ef;
+  border-radius: 8px;
+  background-color: #fff;
+  box-shadow: 0 1px 2px rgb(10 26 70 / 4%);
+}
+
+.auth-panel [data-slot='input']:focus-visible {
+  border-color: #2d6f8c;
+  box-shadow: 0 0 0 3px rgb(45 111 140 / 12%);
+}
+
+.auth-panel [role='tablist'] {
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #e1e8f2;
+  border-radius: 10px;
+  background-color: #edf2f9;
+}
+
+.auth-panel [role='tab'] {
+  border-radius: 7px;
+}
+
+.auth-panel [role='tab'][aria-selected='true'] {
+  background-color: #fff;
+  color: #0a2350;
+  box-shadow: 0 1px 3px rgb(10 26 70 / 12%);
+}
+
+.auth-panel button[type='submit'] {
+  height: 44px;
+  border-radius: 8px;
+  background-color: #0a2350;
+  color: #fff;
+  font-weight: 600;
+}
+
+.auth-panel button[type='submit']:hover {
+  background-color: #12356f;
+}
+
+.auth-panel a {
+  color: #2d6f8c;
+}

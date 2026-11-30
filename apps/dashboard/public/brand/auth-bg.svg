@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1400" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#030820"/>
+      <stop offset="0.45" stop-color="#071743"/>
+      <stop offset="1" stop-color="#0b1d5c"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.18" cy="0.22" r="0.72">
+      <stop stop-color="#2f4dff" stop-opacity="0.55"/>
+      <stop offset="0.55" stop-color="#172c8f" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#030820" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wave1" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#141f6b" stop-opacity="0.1"/>
+      <stop offset="0.45" stop-color="#3f58ff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#9fb4ff" stop-opacity="0.25"/>
+    </linearGradient>
+    <linearGradient id="wave2" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#050c2a" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#2337b8" stop-opacity="0.38"/>
+      <stop offset="1" stop-color="#7690ff" stop-opacity="0.16"/>
+    </linearGradient>
+    <linearGradient id="wave3" x1="0" y1="1" x2="0" y2="0">
+      <stop stop-color="#7b8dff" stop-opacity="0.28"/>
+      <stop offset="0.6" stop-color="#2f48d8" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#050c2a" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="vignette" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#020617" stop-opacity="0.55"/>
+      <stop offset="0.5" stop-color="#020617" stop-opacity="0.1"/>
+      <stop offset="1" stop-color="#020617" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="1400" fill="url(#base)"/>
+  <ellipse cx="220" cy="300" rx="720" ry="620" fill="url(#glow)"/>
+
+  <g fill="none" stroke-linecap="round">
+    <path d="M-340 1250C60 1010 170 1320 560 980S1090 520 1540 760" stroke="url(#wave1)" stroke-width="280" opacity="0.55"/>
+    <path d="M-300 880C140 700 200 1050 620 760S1140 300 1520 500" stroke="url(#wave2)" stroke-width="210" opacity="0.7"/>
+    <path d="M-260 1440C120 1180 260 1420 660 1080S1180 700 1500 900" stroke="url(#wave3)" stroke-width="190" opacity="0.8"/>
+    <path d="M-320 620C60 500 180 760 560 520S1060 120 1460 300" stroke="url(#wave2)" stroke-width="120" opacity="0.45"/>
+  </g>
+
+  <g stroke="#9fb4ff" stroke-opacity="0.14" stroke-width="1" fill="none">
+    <path d="M-100 420C120 330 260 520 480 400S820 250 1100 380"/>
+    <path d="M-100 458C120 368 260 558 480 438S820 288 1100 418"/>
+    <path d="M-100 496C120 406 260 596 480 476S820 326 1100 456"/>
+    <path d="M-100 534C120 444 260 634 480 514S820 364 1100 494"/>
+    <path d="M-100 572C120 482 260 672 480 552S820 402 1100 532"/>
+  </g>
+
+  <rect width="1200" height="1400" fill="url(#vignette)"/>
+</svg>
