@@ -295,7 +295,7 @@ export function AppSidebar() {
       : location.pathname === to || location.pathname.startsWith(`${to}/`);
 
   return (
-    <Sidebar>
+    <Sidebar className="app-sidebar">
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
