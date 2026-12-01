@@ -82,7 +82,6 @@ export default function LoginScreen() {
               label="Email"
               value={email}
               onChangeText={setEmail}
-              placeholder="residente@porteria.local"
               keyboardType="email-address"
               autoCapitalize="none"
               autoComplete="email"
@@ -94,7 +93,6 @@ export default function LoginScreen() {
               label="Contraseña"
               value={password}
               onChangeText={setPassword}
-              placeholder="••••••••"
               secureTextEntry
               autoCapitalize="none"
               autoComplete="current-password"

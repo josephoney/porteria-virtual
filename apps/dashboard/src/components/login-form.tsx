@@ -187,7 +187,6 @@ export function LoginForm({
                   <Input
                     id="email"
                     type="email"
-                    placeholder="admin@porteria.local"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     aria-invalid={Boolean(error)}
@@ -202,7 +201,6 @@ export function LoginForm({
                   <Input
                     id="password"
                     type="password"
-                    placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     aria-invalid={Boolean(error)}
@@ -253,7 +251,6 @@ export function LoginForm({
                     id="invite-token"
                     value={inviteToken}
                     onChange={(e) => setInviteToken(e.target.value)}
-                    placeholder="Pega el código o el enlace"
                     aria-invalid={Boolean(error)}
                     aria-describedby={error ? 'signup-error' : undefined}
                     required

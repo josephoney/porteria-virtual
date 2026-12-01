@@ -227,7 +227,6 @@ export function InvitePage() {
                     setPhone(e.target.value);
                     setFieldErrors((current) => ({ ...current, phone: '' }));
                   }}
-                  placeholder="Opcional"
                   {...fieldA11y('invite-phone', fieldErrors.phone)}
                 />
                 {fieldErrors.phone && (
@@ -245,7 +244,6 @@ export function InvitePage() {
                     setDocumentNumber(e.target.value);
                     setFieldErrors((current) => ({ ...current, documentNumber: '' }));
                   }}
-                  placeholder="Opcional"
                   {...fieldA11y('invite-document', fieldErrors.documentNumber)}
                 />
                 {fieldErrors.documentNumber && (
