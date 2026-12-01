@@ -102,9 +102,6 @@ export default function LoginScreen() {
             />
             {error ? <Text style={ui.error}>{error}</Text> : null}
             <Button label="Ingresar" onPress={onSubmit} loading={submitting} />
-            {__DEV__ ? (
-              <Text style={styles.devHint}>Demo: residente@porteria.local · porteria123</Text>
-            ) : null}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -146,10 +143,5 @@ const styles = StyleSheet.create({
     fontSize: typography.tiny,
     fontWeight: '700',
     letterSpacing: 1.6,
-  },
-  devHint: {
-    color: colors.textMuted,
-    fontSize: typography.tiny,
-    textAlign: 'center',
   },
 });
