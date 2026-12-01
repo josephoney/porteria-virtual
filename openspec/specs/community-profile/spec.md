@@ -54,6 +54,12 @@ Community profile writes SHALL follow the administrative hierarchy.
 - **WHEN** a `community_admin` edits a community where they have an active membership
 - **THEN** the update is allowed and audited
 
+#### Scenario: Community admin lists assigned communities
+- **WHEN** a `community_admin` opens Comunidades
+- **THEN** the list only includes communities where they have an active membership
+- **THEN** they can edit those communities
+- **THEN** creating a community or inviting another community admin is not offered
+
 #### Scenario: Community admin creates community
 - **WHEN** a `community_admin` tries to create a community
 - **THEN** the response has status 403

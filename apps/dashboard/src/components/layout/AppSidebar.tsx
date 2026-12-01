@@ -144,7 +144,7 @@ const items: NavItem[] = [
     to: '/admin/communities',
     label: 'Comunidades',
     icon: RiBuilding2Line,
-    roles: ['org_admin'],
+    roles: ['org_admin', 'community_admin'],
     group: 'admin',
   },
   {

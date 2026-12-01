@@ -248,7 +248,7 @@ function DashboardApp() {
           <Route
             path="admin/communities"
             element={
-              <RequireRole role={['org_admin']}>
+              <RequireRole role={['org_admin', 'community_admin']}>
                 <AdminPanel />
               </RequireRole>
             }

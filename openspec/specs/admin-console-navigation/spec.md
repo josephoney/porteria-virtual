@@ -27,9 +27,9 @@ role and active scope.
 
 #### Scenario: Community admin context
 - **WHEN** a community_admin enters a tenant context
-- **THEN** the sidebar shows Operación, Administración (Resumen, Estructura, Unidades,
+- **THEN** the sidebar shows Operación, Administración (Resumen, Comunidades, Estructura, Unidades,
   Invitaciones, Usuarios) and Análisis (Bitácora, Reportes)
-- **THEN** it does not show Organizaciones, Comunidades or Historial
+- **THEN** it does not show Organizaciones or Historial
 
 #### Scenario: Guard and operator context
 - **WHEN** a guard or operator enters a tenant context

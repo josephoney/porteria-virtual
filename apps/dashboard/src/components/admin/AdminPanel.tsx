@@ -45,6 +45,7 @@ import { sectionTypeLabel } from '../../lib/section-types';
 import { invitationStatusLabel } from '../../lib/invitation-status';
 import { queryKeys } from '../../lib/query-keys';
 import { emailError, fieldA11y, hasErrors, requiredError } from '../../lib/form';
+import { useAuth } from '../../contexts/AuthContext';
 import { useWorkspace } from '../../contexts/WorkspaceContext';
 
 interface Community {
@@ -341,6 +342,8 @@ function AdminSectionLoading({ section }: { section: string }) {
 
 export function AdminPanel() {
   const location = useLocation();
+  const { activeMembership } = useAuth();
+  const canCreateCommunity = activeMembership?.role === 'org_admin';
   const { refresh: refreshWorkspace } = useWorkspace();
   const rawSection = location.pathname.split('/').pop() ?? 'dashboard';
   const section = rawSection === 'admin' ? 'dashboard' : rawSection;
@@ -1241,7 +1244,11 @@ export function AdminPanel() {
                 search={search}
                 onSearchChange={setSearch}
                 placeholder="Buscar comunidad…"
-                actions={<Button onClick={openCommunityCreate}>Crear comunidad</Button>}
+                actions={
+                  canCreateCommunity ? (
+                    <Button onClick={openCommunityCreate}>Crear comunidad</Button>
+                  ) : undefined
+                }
               />
               <div className="overflow-x-auto">
                 <Table>
@@ -1318,26 +1325,28 @@ export function AdminPanel() {
                                 >
                                   <RiNodeTree />
                                 </Button>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="icon-xs"
-                                  title="Invitar administrador"
-                                  aria-label={`Invitar administrador a ${community.name}`}
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    setAdminInviteCommunity(community);
-                                    setAdminInviteEmail('');
-                                    setAdminInviteLink('');
-                                    setAdminInviteEmailSent(false);
-                                    setAdminInviteSentTo('');
-                                    setAdminInviteCopied(false);
-                                    setAdminInviteError('');
-                                    setAdminInviteEmailError('');
-                                  }}
-                                >
-                                  <RiUserAddLine />
-                                </Button>
+                                {canCreateCommunity && (
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-xs"
+                                    title="Invitar administrador"
+                                    aria-label={`Invitar administrador a ${community.name}`}
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      setAdminInviteCommunity(community);
+                                      setAdminInviteEmail('');
+                                      setAdminInviteLink('');
+                                      setAdminInviteEmailSent(false);
+                                      setAdminInviteSentTo('');
+                                      setAdminInviteCopied(false);
+                                      setAdminInviteError('');
+                                      setAdminInviteEmailError('');
+                                    }}
+                                  >
+                                    <RiUserAddLine />
+                                  </Button>
+                                )}
                               </div>
                             </TableCell>
                           </TableRow>
