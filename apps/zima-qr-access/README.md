@@ -80,12 +80,36 @@ escaneo. Varios guardias pueden cubrir el mismo acceso al mismo tiempo.
 
 ## Build interno
 
-El APK interno se genera con EAS o un build local de Expo. Requiere configurar
-`android.package` (`com.porteria.zimaqraccess`) y las credenciales de firma.
+Assets de marca (derivados de `images/LogoZima_W.svg` sobre el fondo `#0B1220`):
+
+- `assets/icon.png`: icono 1024×1024 con el ave de Zima.
+- `assets/adaptive-icon.png`: foreground del icono adaptativo de Android, dentro de la
+  zona segura del 66%.
+- `assets/splash-icon.png`: wordmark del splash, configurado con el plugin
+  `expo-splash-screen`.
+
+Development build (cliente nativo con `expo-dev-client`):
+
+```bash
+cd apps/zima-qr-access
+pnpm exec eas build -p android --profile development
+```
+
+APK interno para distribuir a residentes y guardias (perfil `preview`, apunta a
+`https://staging.zimaseguridad.com.co`):
+
+```bash
+cd apps/zima-qr-access
+pnpm exec eas build -p android --profile preview
+```
+
+EAS imprime el enlace de descarga al terminar; el APK se instala abriendo ese enlace o con
+`adb install <archivo>.apk`. Si la cuenta no tiene keystore para `com.porteria.zimaqraccess`,
+la primera vez hay que generarlo con `pnpm exec eas credentials -p android`.
 
 La cámara del modo guardia funciona en Expo Go: `expo-camera` con `CameraView` y
-`useCameraPermissions` está incluido en el cliente. El development build solo hace falta
-para distribuir la app o para usar módulos nativos que Expo Go no trae.
+`useCameraPermissions` está incluido en el cliente. El development build hace falta para
+probar el splash/iconos nativos y para distribuir la app.
 
 ## Fuera del MVP
 

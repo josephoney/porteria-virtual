@@ -69,11 +69,18 @@
 
 ### 6. Configuration, build, and distribution
 
-- [ ] 6.1 Add development build configuration (EAS or local)
+- [x] 6.1 Add development build configuration (EAS or local)
+      (`eas.json` con perfiles `development`/`preview`/`production` y `expo-dev-client`
+      instalado; verificado con `expo config`)
 - [x] 6.2 Configure iOS/Android camera permissions
 - [x] 6.3 Document LAN API URL for physical devices
-- [ ] 6.4 Add app icons, splash screen, and name “Zima QR Access”
-- [ ] 6.5 Generate and distribute an Android internal APK
+- [x] 6.4 Add app icons, splash screen, and name “Zima QR Access”
+      (`assets/icon.png`, `assets/adaptive-icon.png`, `assets/splash-icon.png` y plugin
+      `expo-splash-screen` sobre `#0B1220`)
+- [x] 6.5 Generate and distribute an Android internal APK
+      (perfil `preview` con `distribution: internal`; el último APK se generó el 1/12/2026
+      y queda disponible por el enlace de EAS. El rebuild con los iconos y el splash
+      nuevos se lanza con `pnpm exec eas build -p android --profile preview`.)
 
 ### 7. Verification
 

@@ -8,6 +8,8 @@
 - `app.json` ya no permite tráfico HTTP en claro ni `NSAllowsArbitraryLoads`.
 - `eas.json` con perfiles `development`, `preview` y `production`.
 - Cámara: `expo-camera` con permiso `CAMERA` (sin micrófono en Android).
+- Iconos y splash versionados: `assets/icon.png`, `assets/adaptive-icon.png` y
+  `assets/splash-icon.png` (plugin `expo-splash-screen`, fondo `#0B1220`).
 
 ## Requisitos previos
 
@@ -15,7 +17,8 @@
 - Cuenta de Google Play Console para Android.
 - Apple Developer Program para iOS/TestFlight.
 - API pública con HTTPS y `EXPO_PUBLIC_API_URL` apuntando a ella.
-- Icono 1024×1024 PNG, adaptive icon de Android, splash y favicon. Hoy **no están versionados** en `app.json`; hay que generarlos y agregarlos antes del build de tienda.
+- Iconos y splash ya versionados en `app.json` y `assets/`; falta un favicon propio si se
+  publica la versión web.
 
 ## Variables
 
@@ -74,11 +77,26 @@ Requiere Apple ID, equipo, certificados y provisioning. Para QA usar TestFlight 
 eas submit --platform android --profile production
 ```
 
+## QA en dispositivo (MVP)
+
+Con el APK de `preview` instalado y un entorno con QR dinámico habilitado:
+
+- [ ] Login residente y creación de un pase `entry_only`.
+- [ ] Compartir el link y abrirlo en otro teléfono.
+- [ ] El QR del detalle y el del link rotan.
+- [ ] Login guardia y escaneo del QR.
+- [ ] Confirmar el ingreso y verificar el estado del pase.
+- [ ] Rechazar un escaneo y verificar que el pase sigue activo.
+- [ ] Pase `entry_exit` completo: entrada y salida.
+- [ ] Placa del vehículo y `locationPath` visibles en el resultado del escaneo.
+- [ ] Regenerar el link después de “perder” el teléfono.
+- [ ] `community_admin` ve el aviso de usar el dashboard.
+
 ## Checklist antes de publicar
 
 - [ ] `EXPO_PUBLIC_API_URL` HTTPS y accesible desde redes móviles.
 - [ ] `eas.json` con `production` y `autoIncrement`.
-- [ ] Icono, adaptive icon y splash definitivos.
+- [x] Icono, adaptive icon y splash definitivos.
 - [ ] Nombre visible “Zima QR Access” y descripción de tienda.
 - [ ] Política de privacidad publicada (cámara, documento de visitante, retención): declarar que el número de documento se anonimiza pasado el plazo que define la organización (30, 60 o 90 días) y que el registro de la visita se conserva (ver `docs/tratamiento-datos-personales.md`).
 - [ ] Permiso de cámara explicado en la ficha de tienda.

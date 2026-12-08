@@ -5,6 +5,7 @@
     "scheme": "zima-qr-access",
     "version": "0.1.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
@@ -14,10 +15,11 @@
     "android": {
       "package": "com.porteria.zimaqraccess",
       "versionCode": 1,
-      "permissions": [
-        "CAMERA",
-        "android.permission.CAMERA"
-      ]
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0B1220"
+      },
+      "permissions": ["CAMERA", "android.permission.CAMERA"]
     },
     "plugins": [
       "expo-router",
@@ -30,7 +32,16 @@
         }
       ],
       "expo-status-bar",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#0B1220"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": false
