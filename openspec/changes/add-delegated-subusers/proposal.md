@@ -1,53 +1,68 @@
+# Proposal: Integrantes de la unidad por invitación
+
 ## Why
 
-Un residente principal necesita delegar la autorización de visitantes y la gestión de
-sus ubicaciones sin crear una cuenta con correo para cada familiar o persona de confianza.
-Hoy solo existen usuarios con cuenta y membresías; no hay subusuarios, permisos delegados
-ni trazabilidad individual de quién autorizó cada acceso.
+Una unidad suele tener más de una persona que autoriza visitas: el cónyuge, un hijo, el
+arrendatario o el personal de confianza. Hoy la plataforma solo conoce la membresía que
+crea el administrador y no tiene forma de que el residente sume a esas personas; la
+alternativa real es compartir la contraseña de la cuenta principal, que rompe la
+trazabilidad y no se puede revocar por persona.
+
+Se necesita un modelo simple: **un responsable por unidad** que invita por correo a las
+personas que viven o trabajan en ella. Quien acepta entra con su correo —sin crear una
+cuenta completa— y comparte la información y las autorizaciones de la unidad.
 
 ## What Changes
 
-- Crear `subuser_delegations`: persona principal ↔ subusuario, relación, modo, estado y
-  vigencia.
-- Crear `subuser_permissions` y `subuser_locations`: permisos y alcance por ubicación.
-- Soportar dos modalidades:
-  1. **Subusuario gestionado**: persona sin cuenta; el principal actúa por él y lo
-     selecciona como autorizador. No inicia sesión.
-  2. **Subusuario con cuenta**: persona con cuenta propia y permisos delegados; inicia
-     sesión y opera dentro del alcance.
-- Permitir al principal:
-  - crear/editar/revocar subusuarios;
-  - asignar permisos;
-  - permitir que un subusuario autorice visitantes;
-  - gestionar sus ubicaciones;
-  - ver el historial de autorizaciones.
-- Registrar en cada pase quién autorizó: principal, subusuario o ambos.
-- **Non-goals:** no se modifica el flujo QR en esta propuesta (7), ni la jerarquía
-  administrativa (3), ni la estructura de ubicaciones (4). Depende de persona/cuenta (5).
-
-- **Acceso por enlace delegado:** el subusuario gestionado puede operar por sí
-  mismo mediante un enlace con vigencia, vinculado al primer dispositivo, sin
-  contraseña.
+- **Responsable único por unidad.** Cada unidad tiene exactamente un residente
+  responsable. Se asigna al crear la primera membresía, se puede transferir y queda
+  auditado.
+- **Invitación por correo.** El responsable invita por correo a un integrante de su
+  unidad, con vigencia, reenvío y revocación. La invitación no se puede duplicar.
+- **Aceptación sin cuenta completa.** Quien acepta solo confirma su nombre: la plataforma
+  crea persona, cuenta sin contraseña, membresía, registro de residente e integrante de
+  la unidad en una transacción.
+- **Ingreso con el correo.** El integrante entra con un enlace de un solo uso enviado a su
+  correo, vinculado al dispositivo. Definir contraseña queda como opción, no como
+  requisito.
+- **Información compartida.** Todos los integrantes ven la unidad, sus pases activos y su
+  historial de accesos, y pueden autorizar visitas.
+- **Trazabilidad.** Cada pase registra qué integrante lo autorizó y la bitácora muestra
+  integrante y responsable.
+- **Revocación inmediata.** El responsable o el administrador revoca a un integrante; los
+  pases usados quedan en el historial y los pendientes se revocan según la política.
+- **Correo transaccional.** Adaptador de correo (SMTP) alimentado por la outbox, con
+  plantillas de invitación e ingreso y reintentos.
+- **Non-goals:** no cambia la jerarquía administrativa, no reemplaza las invitaciones que
+  hace el administrador, no agrega permisos granulares por integrante y no cubre
+  invitaciones por SMS ni WhatsApp.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `delegated-subusers`: subusuarios gestionados/con cuenta, permisos, alcance,
-  revocación y trazabilidad.
+- `unit-members`: responsable único, invitación, aceptación, ingreso sin contraseña,
+  información compartida, revocación, transferencia y trazabilidad.
+- `email-delivery`: correo transaccional por outbox, plantillas y manejo de fallos.
 
 ### Modified Capabilities
 
-- `membership-rbac`: permisos delegados y autorización de visitantes.
-- `user-management`: APIs de subusuarios y delegaciones.
+- `membership-rbac`: alcance del integrante dentro de la unidad.
+- `user-management`: API de integrantes, invitaciones y responsable de la unidad.
 
 ## Impact
 
-- **DB**: `subuser_delegations`, `subuser_permissions`, `subuser_locations`.
-- **API**: CRUD de subusuarios, permisos, autorización de pases.
-- **Shared**: tipos/DTOs de delegación/permiso.
-- **Dashboard/app**: gestión de subusuarios en el modo residente.
-- **QR**: el pase agrega `authorized_by_person_id`/`authorized_by_delegation_id` en la
-  propuesta 7.
-- **Depende de:** `separate-people-and-accounts` y `extend-admin-hierarchy`.
-- **Prioridad:** P2, después de 3/5.
+- **DB**: `unit_members`; `invitations.kind`/`unit_member_role`/`invited_by_person_id`
+  reutilizado; `accounts.password_hash` nullable; `login_tokens`; migración con backfill
+  del responsable por unidad.
+- **API**: `/api/me/unit`, `/api/me/unit/invitations`, `/api/me/unit/members`,
+  `/api/me/unit/responsible/transfer`, `/api/auth/passwordless/*`, worker de correo.
+- **Shared**: DTOs de integrante, invitación de unidad y enlace de ingreso.
+- **Dashboard**: "Mi unidad" en el modo residente (invitar, reenviar, revocar,
+  transferir) y aceptación de invitación simplificada.
+- **App**: la pantalla "Mi unidad" y el selector de autorizador viven en
+  `add-zima-app-shell` y `add-zima-app-notifications`; este change deja el API listo.
+- **Depende de**: `separate-people-and-accounts`, `extend-admin-hierarchy` y
+  `add-reliable-event-outbox` (para el correo).
+- **Prioridad:** P1. Es la base del autorizador delegado y de las notificaciones por
+  correo.

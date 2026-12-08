@@ -1,22 +1,24 @@
 ## ADDED Requirements
 
-### Requirement: Delegated permission evaluation
+### Requirement: Unit member scope
 
-Authorization SHALL combine membership role, delegation permissions and location scope.
+Authorization SHALL consider the person's unit membership in addition to the membership
+role.
 
-#### Scenario: Main user
-- **WHEN** the main person acts
-- **THEN** their membership role and location associations apply
+#### Scenario: Responsible acts
+- **WHEN** the responsible of a unit acts on that unit
+- **THEN** their membership role and their unit member role apply
+- **THEN** they can invite, revoke and transfer within the unit
 
-#### Scenario: Subuser with permission
-- **WHEN** a subuser acts
-- **THEN** the requested action must be granted in the delegation
-- **THEN** the target location must be in the delegation scope
+#### Scenario: Member acts
+- **WHEN** a unit member acts on their unit
+- **THEN** they can read the unit, its passes and its history
+- **THEN** they can create passes for that unit
 
-#### Scenario: Revoked delegation
-- **WHEN** a delegation is inactive
-- **THEN** the subuser's delegated permissions are denied
+#### Scenario: Outside the unit
+- **WHEN** a person acts on a unit where they have no unit membership
+- **THEN** the request is rejected with 403
 
-#### Scenario: No implicit escalation
-- **WHEN** a subuser has no permission for an action
-- **THEN** the response is 403
+#### Scenario: Revoked membership
+- **WHEN** the unit member row is revoked
+- **THEN** every unit action is denied immediately

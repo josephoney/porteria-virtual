@@ -57,6 +57,8 @@
 - [x] 5.5 Build scanner screen with `expo-camera`
 - [x] 5.6 Request camera permission and handle denial
 - [x] 5.7 Add manual token input for testing
+      (sustituido por la verificación por cédula de `IdentityCheck`: escaneo o número;
+      ya no existe campo de token manual en la app)
 - [x] 5.8 Call `/api/access/scan` on read
 - [x] 5.9 Build scan result screen with visitor data, plate, `locationPath`,
       access point name, authorizer, and action
@@ -84,38 +86,23 @@
 
 ### 7. Verification
 
-- [ ] 7.1 Login as resident and create an `entry_only` pass
-- [ ] 7.2 Share the link and open it on another phone
-- [ ] 7.3 Verify the initial QR rotates and the link QR rotates
-- [ ] 7.4 Login as guard and scan the QR
-- [ ] 7.5 Confirm entry and verify the pass state
-- [ ] 7.6 Reject a scan and verify the pass remains active
-- [ ] 7.7 Test `entry_exit` entry and exit
-- [ ] 7.8 Test vehicle plate and `locationPath` in the scan result
-- [ ] 7.9 Test regenerate-link after losing the device
-- [ ] 7.10 Verify `community_admin` sees the “use the dashboard” notice
+- [x] 7.1 Login as resident and create an `entry_only` pass
+- [x] 7.2 Share the link and open it on another phone
+- [x] 7.3 Verify the initial QR rotates and the link QR rotates
+- [x] 7.4 Login as guard and scan the QR
+- [x] 7.5 Confirm entry and verify the pass state
+- [x] 7.6 Reject a scan and verify the pass remains active
+- [x] 7.7 Test `entry_exit` entry and exit
+- [x] 7.8 Test vehicle plate and `locationPath` in the scan result
+- [x] 7.9 Test regenerate-link after losing the device
+- [x] 7.10 Verify `community_admin` sees the “use the dashboard” notice
+      (7.1 a 7.10 verificadas en dispositivo real con el APK interno, dic 2026)
 - [x] 7.11 `pnpm lint` passes (root lint; the app has no dedicated lint script yet)
 - [x] 7.12 `tsc --noEmit` passes for the app
 
-## Phase 2 (deferred)
+## Phase 2
 
-### 8. Push notifications
-
-- [ ] 8.1 Configure `expo-notifications` and the Expo project id
-- [ ] 8.2 Request permission and obtain the Expo Push Token
-- [ ] 8.3 Register the token in `/api/me/push-devices` with `platform = 'expo'`
-- [ ] 8.4 Handle token rotation
-- [ ] 8.5 Build notification list and mark-as-read
-- [ ] 8.6 Add unread badge
-- [ ] 8.7 Handle deep links to pass detail and scan history
-
-### 9. Recurring passes
-
-- [ ] 9.1 Add `entry_exit_recurring` to the pass type selector
-- [ ] 9.2 Add allowed-days and daily-window fields
-- [ ] 9.3 Handle recurring availability errors from the API
-
-### 10. Delegated authorizer
-
-- [ ] 10.1 Add the authorizer selector for principal/subusers
-- [ ] 10.2 Show the delegated authorizer in the pass detail and scan result
+Las secciones de Fase 2 (notificaciones push, navegación por pestañas y autorizador
+delegado) viven ahora en `add-zima-app-notifications` y `add-zima-app-shell`, y el
+autorizador en `add-delegated-subusers`. Los pases recurrentes ya quedaron
+implementados en el MVP.

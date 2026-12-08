@@ -1,145 +1,157 @@
 ## Context
 
-El modelo de personas/cuentas y la jerarquía administrativa permiten separar identidad de
-credenciales. Falta representar la delegación dentro de una unidad: el residente
-principal crea subusuarios y les permite autorizar visitantes o administrar ubicaciones,
-con o sin cuenta propia.
+`memberships` ya vincula persona, organización, comunidad y unidad hoja con un rol
+(`owner`, `tenant`, `resident`, …). `invitations` ya invita por correo con token hasheado,
+vigencia y aceptación, pero solo lo usa el administrador y la aceptación exige crear una
+cuenta con contraseña. `access_passes` ya guarda `authorized_by_person_id` y
+`authorized_by_delegation_id` (nullable y sin FK, según `database-schema`). No existe
+transporte de correo ni ingreso sin contraseña.
 
 ## Goals / Non-Goals
 
 **Goals:**
 
-- Subusuarios gestionados sin correo.
-- Subusuarios con cuenta y permisos delegados.
-- Permisos acotados a ubicaciones.
-- Trazabilidad individual de autorizaciones.
-- Revocación inmediata de permisos.
+- Un responsable por unidad, transferible y auditado.
+- Invitación por correo desde el responsable, sin pasar por el administrador.
+- Aceptación de dos campos y sesión sin contraseña.
+- Información de la unidad compartida entre integrantes.
+- Trazabilidad individual de quién autorizó cada pase.
+- Revocación inmediata.
 
 **Non-Goals:**
 
-- No se modifica el flujo QR (se integra en la propuesta 7).
-- No se implementa la jerarquía administrativa.
-- No se implementa la estructura de ubicaciones.
+- Permisos granulares por integrante.
+- Invitaciones por SMS o WhatsApp.
+- Cambiar la jerarquía administrativa ni las invitaciones que hace el administrador.
+- Resolver el QR o los turnos: este change solo alimenta el autorizador.
 
 ## Decisions
 
-### 1. Delegación como entidad
+### 1. La delegación es la integrante de la unidad, no un subusuario aparte
 
-**Decisión:** `subuser_delegations` vincula `main_person_id` con `subuser_person_id`,
-relación, modo (`managed` | `account`), estado y vigencia. Un subusuario puede estar
-delegado por un principal; el modelo permite futuras delegaciones múltiples.
+**Decisión:** `unit_members(location_unit_id, person_id, role, status, invited_by_person_id,
+invitation_id, joined_at, revoked_at)` con `role in ('responsible','member')` y un índice
+único parcial `(location_unit_id) WHERE role = 'responsible'`.
 
-**Alternativas:** un campo `parent_user_id` en users. Se descarta: no modela permisos ni
-alcance.
+**Alternativas:** las tres tablas `subuser_delegations` + `subuser_permissions` +
+`subuser_locations` de la versión anterior de esta propuesta. Se descartan: modelan una
+matriz de permisos que el público objetivo no va a configurar y duplican en una tabla
+propia una relación que la membresía ya expresa.
 
-### 2. Dos modalidades
+### 2. Sin permisos granulares
 
-**Decisión:**
-- `managed`: el subusuario es una persona sin cuenta. No inicia sesión. El principal lo
-  selecciona como autorizador en la app.
-- `account`: el subusuario tiene cuenta propia (email). Inicia sesión y ve solo lo
-  delegado.
+**Decisión:** integrante = ver la unidad, crear y autorizar pases de su unidad y ver el
+historial de su unidad. Responsable = lo anterior más invitar, revocar y transferir. Nada
+más.
 
-**Alternativas:** obligar a todos a tener cuenta. Se descarta por fricción.
+**Alternativas:** switches por permiso (`authorize_visitors`, `view_history`, …). Se
+descartan: cada permiso extra es una pantalla más y una decisión más para una persona
+mayor que solo quiere que su hijo pueda autorizar una visita.
 
-### 3. Permisos
+### 3. Reutilizar `invitations` en lugar de una tabla nueva
 
-**Decisión:** `subuser_permissions` con permisos:
-- `authorize_visitors`
-- `manage_locations`
-- `view_history`
+**Decisión:** `invitations` gana `kind ('admin'|'unit_member')` y
+`unit_member_role ('responsible'|'member')`, y `invited_by_person_id` admite al
+responsable. Un índice único parcial impide dos invitaciones `pending` para el mismo
+correo y la misma unidad.
 
-`manage_subusers` queda reservado al principal. Los permisos son acumulables y se
-evalúan junto con el alcance por ubicación.
+**Motivo:** la tabla ya resuelve token hasheado, vigencia, revocación y aceptación; solo
+le falta quién puede emitirla y qué crea al aceptar.
 
-### 4. Alcance por ubicación
+### 4. Cuenta sin contraseña
 
-**Decisión:** `subuser_locations` define las ubicaciones sobre las que el subusuario
-puede operar. El principal solo puede delegar ubicaciones que administra.
+**Decisión:** `accounts.password_hash` pasa a `NULL`-able. `activated_at` marca la primera
+aceptación. Un integrante sin contraseña solo puede entrar por enlace; puede definir una
+desde su perfil y entonces también entra con email y contraseña.
 
-**Alternativas:** alcance por comunidad. Se descarta: demasiado amplio para un familiar.
+**Alternativas:** contraseña temporal obligatoria al aceptar. Se descarta: es justo la
+"cuenta completa" que se quiere evitar.
 
-### 5. Trazabilidad de autorizaciones
+### 5. Ingreso por enlace de un solo uso
 
-**Decisión:** cada pase registra:
-- `created_by_person_id` (principal o subusuario);
-- `authorized_by_person_id` (quien autorizó);
-- `authorized_by_delegation_id` (si aplica).
-La bitácora muestra el nombre del autorizador y el principal.
+**Decisión:** `login_tokens(id, account_id, token_hash, purpose, expires_at,
+consumed_at, device_key, created_at)`. Vigencia de 15 minutos, un solo uso, máximo 5
+emisiones por correo por hora. El token viaja solo por correo; nunca se muestra en
+pantalla ni se registra en logs. Mismo patrón que `password_reset_tokens`.
 
-**Alternativas:** solo el principal. Se descarta: no hay trazabilidad individual.
+**Alternativas:** código de 6 dígitos. Se descarta en esta fase: el enlace ya tiene el
+token y evita el paso de transcribir; el código queda como extensión si el correo se abre
+en otro dispositivo.
 
-### 6. Revocación
+### 6. Correo transaccional por outbox
 
-**Decisión:** revocar una delegación:
-- impide crear nuevos pases;
-- no invalida pases ya emitidos (quedan auditados);
-- puede revocar pases pendientes según política;
-- registra evento `subuser.revoked`.
+**Decisión:** el API publica `email.requested` en `outbox_events` con `topic = 'email'`.
+Un worker lo consume y llama a `EmailProvider` (SMTP con `nodemailer`). Plantillas en
+español para invitación y enlace de ingreso. Sin SMTP configurado, la invitación se crea,
+la respuesta incluye `email_unavailable` y la interfaz muestra el enlace para compartir a
+mano: el flujo nunca queda bloqueado por el correo.
 
-### 7. Autenticación
+**Alternativas:** enviar dentro del request HTTP. Se descarta: un SMTP lento bloquea la
+petición y un fallo pierde la invitación, que ya está creada en base.
 
-**Decisión:** un subusuario `account` inicia sesión con su cuenta y contexto; el token
-incluye su `personId` y las delegaciones activas. Un subusuario `managed` no tiene token;
-el principal lo representa y el pase guarda su identidad.
+### 7. Trazabilidad sin migrar el pase
 
-### 8. UI
+**Decisión:** `authorized_by_person_id` es el integrante que crea el pase y
+`authorized_by_delegation_id` guarda su `unit_members.id`. Se mantiene sin FK, como
+declara `database-schema`, y la integridad la valida el servicio. La bitácora agrega el
+nombre del integrante y el del responsable de la unidad.
 
-**Decisión:** en el modo residente:
-- lista de subusuarios;
-- crear/editar/revocar;
-- permisos por switch;
-- ubicaciones por selector;
-- al crear un pase, selector de autorizador (principal o subusuario con permiso).
+**Motivo:** el pase ya tiene las columnas; no hace falta otra migración de datos históricos.
+
+### 8. Transferencia del responsable
+
+**Decisión:** `POST /api/me/unit/responsible/transfer` en una transacción: el responsable
+actual pasa a `member` y el destino a `responsible`, con evento `unit.responsible_changed`.
+Solo el responsable actual o el administrador pueden ejecutarlo.
 
 ## Modelo de datos
 
 ```mermaid
 erDiagram
-  PERSON ||--o{ SUBUSER_DELEGATION : principal
-  PERSON ||--o{ SUBUSER_DELEGATION : subusuario
-  SUBUSER_DELEGATION ||--o{ SUBUSER_PERMISSION : tiene
-  SUBUSER_DELEGATION ||--o{ SUBUSER_LOCATION : scope
-  LOCATION_UNIT ||--o{ SUBUSER_LOCATION : ubicacion
+  LOCATION_UNIT ||--o{ UNIT_MEMBER : tiene
+  PERSON ||--o{ UNIT_MEMBER : integra
+  INVITATION ||--o| UNIT_MEMBER : origina
+  UNIT_MEMBER ||--o{ ACCESS_PASS : autoriza
+  ACCOUNT ||--o{ LOGIN_TOKEN : emite
 
-  SUBUSER_DELEGATION {
+  UNIT_MEMBER {
     uuid id PK
-    uuid main_person_id FK
-    uuid subuser_person_id FK
-    varchar relationship
-    varchar mode
-    varchar status
-    date valid_from
-    date valid_to
-    uuid created_by FK
-  }
-  SUBUSER_PERMISSION {
-    uuid id PK
-    uuid delegation_id FK
-    varchar permission
-    boolean granted
-  }
-  SUBUSER_LOCATION {
-    uuid id PK
-    uuid delegation_id FK
     uuid location_unit_id FK
+    uuid person_id FK
+    varchar role
+    varchar status
+    uuid invited_by_person_id FK
+    uuid invitation_id FK
+    timestamp joined_at
+    timestamp revoked_at
+  }
+  LOGIN_TOKEN {
+    uuid id PK
+    uuid account_id FK
+    varchar token_hash
+    varchar purpose
+    timestamp expires_at
+    timestamp consumed_at
+    varchar device_key
   }
 ```
 
 ## Risks / Trade-offs
 
-- **[Riesgo] Escalada por delegación** → Mitigación: validar que el principal administre
-  la ubicación y el permiso.
-- **[Riesgo] Pases de subusuarios revocados** → Mitigación: política de revocación y
-  auditoría.
-- **[Trade-off] Subusuario sin cuenta** → No puede autenticarse; el principal lo
-  representa.
-- **[Riesgo] Duplicar personas** → Mitigación: reutilizar el modelo de personas.
+- **[Riesgo] Correo no configurado o en spam** → Mitigación: el enlace se puede copiar
+  desde el dashboard y el worker reintenta; el estado de la invitación es visible.
+- **[Riesgo] Enlace reenviado** → Mitigación: un solo uso, vencimiento corto y `device_key`
+  en la sesión emitida.
+- **[Riesgo] Backfill del responsable** → Mitigación: se toma el residente con
+  `relationship = 'owner'` y, si no hay, el más antiguo; queda en las notas de migración.
+- **[Trade-off] Sin permisos** → un integrante ve todo lo de la unidad; se acepta porque
+  el responsable puede revocarlo en cualquier momento y la bitácora lo identifica.
+- **[Riesgo] `password_hash` nullable** → Mitigación: todos los caminos de login exigen
+  hash o `login_tokens`; un test cubre la cuenta sin contraseña.
 
 ## Open Questions
 
-- ¿Un subusuario puede tener varias delegaciones? Propuesta: sí, con permisos por
-  delegación.
-- ¿Un subusuario con cuenta puede ser principal de otros? Propuesta: no en Fase 1.
-- ¿Revocar una delegación invalida pases pendientes? Propuesta: sí, los pendientes; los
-  usados quedan.
+- Límite de integrantes por unidad: propuesta 10, alineado con el máximo de acompañantes
+  por pase.
+- ¿Un integrante puede ser responsable de una segunda unidad? Propuesta: no en esta
+  fase; el cambio de contexto muestra la unidad donde es integrante.

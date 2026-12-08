@@ -1,0 +1,87 @@
+## ADDED Requirements
+
+### Requirement: Touch targets for one-handed use
+
+Every touchable control SHALL be large enough to be used with one hand and without
+precision.
+
+#### Scenario: Minimum size
+- **WHEN** a control is rendered
+- **THEN** its touch area is at least 48 by 48 dp
+- **THEN** nearby controls are separated by at least 8 dp
+
+#### Scenario: Guard with one hand
+- **WHEN** the guard uses the app standing, holding the phone with one hand
+- **THEN** the primary actions of the shift and the scan are reachable in the lower half of
+  the screen
+- **THEN** no primary action requires a precise tap
+
+### Requirement: Legibility for older residents
+
+Text SHALL remain readable without zooming or guessing.
+
+#### Scenario: Body text
+- **WHEN** any screen renders body text
+- **THEN** it uses at least 16 px
+- **THEN** secondary text uses at least 15 px
+
+#### Scenario: Contrast
+- **WHEN** text is drawn over the background or a card
+- **THEN** the contrast reaches AA
+- **THEN** a state is never communicated by color alone: it also has a label or an icon
+
+#### Scenario: Labels instead of symbols
+- **WHEN** a control uses an icon
+- **THEN** a visible text label accompanies it
+- **THEN** the accessible name matches the visible label
+
+### Requirement: Progressive disclosure of optional settings
+
+Screens SHALL show the common fields first and hide the rest behind an explicit control.
+
+#### Scenario: Default view
+- **WHEN** a screen with optional settings opens
+- **THEN** only the required fields and the primary action are visible
+- **THEN** the optional block is closed and names what it contains
+
+#### Scenario: Expand
+- **WHEN** the person opens the optional block
+- **THEN** the fields appear in place, without leaving the screen
+- **THEN** the block can be closed again without losing the entered values
+
+#### Scenario: Configured summary
+- **WHEN** the optional block is closed and has values
+- **THEN** its header summarises what is configured
+
+#### Scenario: Validation errors
+- **WHEN** a field inside a closed block fails validation
+- **THEN** the screen opens the block and shows the error next to the field
+- **THEN** the error is visible without scrolling away from the primary action
+
+### Requirement: One primary action per screen
+
+Each screen SHALL have a single primary action.
+
+#### Scenario: Single primary
+- **WHEN** a screen renders
+- **THEN** only one button uses the primary style
+- **THEN** the other actions use secondary or ghost styles
+
+#### Scenario: Disabled primary
+- **WHEN** the primary action is disabled
+- **THEN** the screen states what is missing to enable it
+- **THEN** it does not leave a disabled button without explanation
+
+### Requirement: Destructive actions are confirmed
+
+Destructive actions SHALL ask for confirmation that names the action.
+
+#### Scenario: Confirm
+- **WHEN** the person triggers a destructive action
+- **THEN** a dialog explains the consequence in one sentence
+- **THEN** the confirming button names the action and the cancel button is explicit
+
+#### Scenario: Consequence stated
+- **WHEN** the destructive action has an irreversible effect
+- **THEN** the dialog says what cannot be undone
+- **THEN** the default focus stays on cancel

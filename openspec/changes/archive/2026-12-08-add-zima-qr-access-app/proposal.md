@@ -25,9 +25,9 @@ Este change implementa el **MVP** de la app y deja las notificaciones para Phase
   - Confirmar/Rechazar;
   - historial de escaneos del turno.
 - **Phase 2 (fuera del MVP):**
-  - notificaciones push, lista y deep links;
-  - pases recurrentes;
-  - selector de autorizador subusuario.
+  - notificaciones push, lista y deep links (`add-zima-app-notifications`);
+  - navegación por pestañas y usabilidad (`add-zima-app-shell`);
+  - los pases recurrentes ya están implementados en el MVP.
 - **Non-goals:** no reemplaza el dashboard admin/operador, no biometría, no pagos, no
   modo offline, no escaneo desde el dashboard, no modo `community_admin` ni `operator`.
 - **Distribución:** APK interno de Android primero; iOS/TestFlight después.
@@ -40,7 +40,9 @@ Este change implementa el **MVP** de la app y deja las notificaciones para Phase
 - `zima-pass-creation`: formulario de pase, vehículo, PIN y horarios.
 - `zima-pass-sharing`: QR inicial, compartir link, historial, revocar/regenerar.
 - `zima-guard-scan`: cámara, escaneo, confirmar/rechazar e historial.
-- `zima-notifications`: registro de Expo Push, lista y deep links (Phase 2).
+
+`zima-notifications` no forma parte de este change: se movió a
+`add-zima-app-notifications` porque depende de `add-notification-service`.
 
 ## Impact
 

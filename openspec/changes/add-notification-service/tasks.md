@@ -97,3 +97,15 @@
 - [ ] 12.5 Deduplicate per pass/cycle and per open missing-exit alert
 - [ ] 12.6 Add deep links to the pass detail
 - [ ] 12.7 Test entry, exit, rejection, vehicle, and missing-exit delivery
+
+## 13. Dashboard surface
+
+- [ ] 13.1 Replace the fixed placeholder dialog in `NavUser` with the real notification
+  center.
+- [ ] 13.2 Add the bell badge with the unread count and real-time updates over Socket.io.
+- [ ] 13.3 Implement `GET /api/me/notifications` with cursor pagination and unread count.
+- [ ] 13.4 Implement mark-as-read and mark-all-as-read endpoints.
+- [ ] 13.5 Add the preferences view: type switches and quiet hours with community
+  timezone help.
+- [ ] 13.6 Navigation from a notification to the pass or bitácora entry.
+- [ ] 13.7 Add empty, loading and error states.

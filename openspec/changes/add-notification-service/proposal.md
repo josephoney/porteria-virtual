@@ -27,6 +27,10 @@ confiable.
   - salida faltante a residente, guardia y `community_admin`;
   - ingreso de vehículo con placa.
 - Deduplicar, aplicar rate limits y limpiar tokens inválidos.
+- **Superficie del dashboard**: campana con contador de no leídas, lista con marca de
+  leída, preferencias por tipo y horario de silencio. Hoy el menú de usuario abre un
+  diálogo con el texto fijo "No tienes notificaciones pendientes"; este change lo
+  reemplaza por el centro real.
 - **Non-goals:** no email/SMS en esta fase (la interfaz queda preparada), ni campañas
   masivas, ni constructor visual de plantillas.
 
@@ -40,6 +44,7 @@ confiable.
 - `push-device-registry`: alta/baja de tokens de dispositivo, incluido Expo, y limpieza
   de inválidos.
 - `pass-notifications`: ingreso, salida, rechazo, salida faltante y vehículo.
+- `dashboard-notifications`: campana, lista, marca de leída y preferencias.
 
 ### Modified Capabilities
 
@@ -54,6 +59,7 @@ confiable.
 - **Shared**: tipos/DTOs de notificaciones.
 - **Realtime**: entrega in-app por Socket.io.
 - **App móvil**: registra el Expo Push Token.
+- **Dashboard**: centro de notificaciones en el menú de usuario y preferencias.
 - **Depende de**: `establish-domain-foundation`, `add-reliable-event-outbox`.
 - **Consume eventos de**: `add-dynamic-qr-access` (`notification.requested` con
   `topic = 'notifications'`).
