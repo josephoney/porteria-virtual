@@ -69,7 +69,7 @@ Si el usuario tiene más de una membresía activa, la app muestra el selector de
    tiene `defaultAccessPointId`, ese acceso aparece preseleccionado.
 4. Con turno: la app muestra el acceso actual, la hora de inicio y la duración.
 5. **Cambiar acceso** cierra el tramo anterior y abre uno nuevo sin cerrar el turno.
-6. Escaneá el QR con la cámara o ingresá el token manualmente.
+6. Escaneá el QR con la cámara o verificá la identidad con la cédula (escaneo o número).
 7. Revisá el visitante, el documento, la patente, la ubicación y el punto de acceso;
    confirmá o rechazá el ingreso.
 8. **Cerrar turno** registra la salida y vuelve al selector de acceso.

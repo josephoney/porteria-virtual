@@ -312,7 +312,7 @@ export default function GuardScanScreen() {
       const next = await requestPermission();
       if (!next.granted) {
         setScanError(
-          'Necesitamos permiso de cámara para escanear el QR. Puedes ingresar el token manualmente.',
+          'Necesitamos permiso de cámara para escanear el QR. Puedes verificar la identidad con la cédula.',
         );
         return;
       }
