@@ -20,6 +20,8 @@ docker/nginx/certs/
 
 # Local artifacts
 .expo/
+# Wiki generada por el IDE (Qoder): caché local, no se versiona.
+.qoder/
 # Carpetas nativas generadas por `expo prebuild`. Si se suben al build de EAS,
 # llevan rutas absolutas del equipo de desarrollo y rompen la compilación.
 apps/zima-qr-access/android/
@@ -30,4 +32,6 @@ __pycache__/
 *.pyc
 server/api/uploads/
 mqtt-msg.json
+# Empaquetado de brand-export/, el directorio de origen ya está versionado.
+/brand-export.zip
 apps/dashboard/vite-log.txt
