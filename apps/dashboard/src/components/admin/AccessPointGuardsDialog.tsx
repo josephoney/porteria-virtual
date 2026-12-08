@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from '../ui/dialog';
 import { Label } from '../ui/label';
+import { HelpHint } from '../ui/help-hint';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Skeleton } from '../ui/skeleton';
 
@@ -160,9 +161,7 @@ export function AccessPointGuardsDialog({
                 >
                   <div>
                     <p className="text-sm font-medium">{guard.personName}</p>
-                    {guard.email && (
-                      <p className="text-xs text-muted-foreground">{guard.email}</p>
-                    )}
+                    {guard.email && <p className="text-xs text-muted-foreground">{guard.email}</p>}
                   </div>
                   <Badge variant={guard.onShift ? 'default' : 'secondary'}>
                     {guard.onShift ? 'En turno' : 'Fuera de turno'}
@@ -173,7 +172,13 @@ export function AccessPointGuardsDialog({
           )}
 
           <div className="space-y-1">
-            <Label htmlFor="assign-guard">Asignar un guardia a este acceso</Label>
+            <div className="flex items-center gap-1.5">
+              <Label htmlFor="assign-guard">Asignar un guardia a este acceso</Label>
+              <HelpHint label="Asignar un guardia a este acceso">
+                El puesto es un valor por defecto: no impide que el guardia cubra otro acceso
+                activo.
+              </HelpHint>
+            </div>
             <div className="flex gap-2">
               <Select value={selected} onValueChange={setSelected}>
                 <SelectTrigger id="assign-guard" className="w-full">
@@ -189,17 +194,10 @@ export function AccessPointGuardsDialog({
                   ))}
                 </SelectContent>
               </Select>
-              <Button
-                type="button"
-                onClick={assign}
-                disabled={saving || selected === 'none'}
-              >
+              <Button type="button" onClick={assign} disabled={saving || selected === 'none'}>
                 {saving ? 'Asignando…' : 'Asignar'}
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground">
-              El puesto es un valor por defecto: no impide que el guardia cubra otro acceso activo.
-            </p>
           </div>
 
           {error && (

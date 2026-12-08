@@ -14,6 +14,7 @@ import {
 } from '../ui/dialog';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
+import { HelpHint } from '../ui/help-hint';
 import { NativeSelect } from '../ui/native-select';
 
 export interface InvitableUnit {
@@ -93,8 +94,7 @@ export function ResidentInviteDialog({
 
     const currentUnits = selectedUnits;
     const validation = validateInviteEmail(email);
-    const nextUnitsError =
-      currentUnits.length === 0 ? 'Selecciona al menos una unidad.' : '';
+    const nextUnitsError = currentUnits.length === 0 ? 'Selecciona al menos una unidad.' : '';
     setEmailError(validation);
     setUnitsError(nextUnitsError);
     if (hasErrors({ email: validation, units: nextUnitsError }) || currentUnits.length === 0) {
@@ -206,7 +206,11 @@ export function ResidentInviteDialog({
                 {...fieldA11y('resident-invite-email', emailError)}
               />
               {emailError && (
-                <p id="resident-invite-email-error" role="alert" className="text-xs text-destructive">
+                <p
+                  id="resident-invite-email-error"
+                  role="alert"
+                  className="text-xs text-destructive"
+                >
                   {emailError}
                 </p>
               )}
@@ -229,10 +233,13 @@ export function ResidentInviteDialog({
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label>Unidades</Label>
-                <span className="text-xs text-muted-foreground">
-                  {unitCount} de 50
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <Label>Unidades</Label>
+                  <HelpHint label="Unidades">
+                    Hasta 50 unidades por invitación, todas de la misma comunidad.
+                  </HelpHint>
+                </div>
+                <span className="text-xs text-muted-foreground">{unitCount} de 50</span>
               </div>
               {unitCount === 0 ? (
                 <p className="rounded-md border border-dashed border-border px-3 py-2 text-sm text-muted-foreground">
@@ -266,7 +273,11 @@ export function ResidentInviteDialog({
                 </ul>
               )}
               {unitsError && (
-                <p id="resident-invite-units-error" role="alert" className="text-xs text-destructive">
+                <p
+                  id="resident-invite-units-error"
+                  role="alert"
+                  className="text-xs text-destructive"
+                >
                   {unitsError}
                 </p>
               )}

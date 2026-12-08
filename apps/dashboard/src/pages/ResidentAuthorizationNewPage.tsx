@@ -6,6 +6,7 @@ import { ApiError, get, post } from '../lib/apiClient';
 import { Button } from '../components/ui/button';
 import { DetailField, DetailGrid } from '../components/ui/detail-field';
 import { Input } from '../components/ui/input';
+import { HelpHint, LabelWithHelp } from '../components/ui/help-hint';
 import { Label } from '../components/ui/label';
 import { PageHeader } from '../components/layout/PageHeader';
 import {
@@ -793,7 +794,13 @@ export function ResidentAuthorizationNewPage() {
       ) : (
         <form onSubmit={handleReview} className="max-w-2xl space-y-5 panel p-6">
           <div className="space-y-1">
-            <Label htmlFor="resident-destination">Destino</Label>
+            <div className="flex items-center gap-1.5">
+              <Label htmlFor="resident-destination">Destino</Label>
+              <HelpHint label="Destino">
+                Tu vivienda o una zona común del conjunto. El guardia ve el camino completo del
+                destino al escanear.
+              </HelpHint>
+            </div>
             <Select
               value={destinationId}
               onValueChange={(value) => {
@@ -895,9 +902,17 @@ export function ResidentAuthorizationNewPage() {
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="resident-max-uses">
-                {recurrence === 'once' ? 'Usos permitidos' : 'Usos por día'}
-              </Label>
+              <LabelWithHelp
+                htmlFor="resident-max-uses"
+                label={recurrence === 'once' ? 'Usos permitidos' : 'Usos por día'}
+                help={
+                  entryOnly
+                    ? 'El pase se consume al entrar.'
+                    : recurrence === 'once'
+                      ? 'Se cuentan en total, sin importar el día.'
+                      : 'Reinicia cada día. 1 uso = entrada y salida.'
+                }
+              />
               <Input
                 id="resident-max-uses"
                 type="number"
@@ -911,13 +926,6 @@ export function ResidentAuthorizationNewPage() {
                 }}
                 aria-invalid={Boolean(fieldErrors.uses)}
               />
-              <p className="text-xs text-muted-foreground">
-                {entryOnly
-                  ? 'El pase se consume al entrar.'
-                  : recurrence === 'once'
-                    ? 'Se cuentan en total, sin importar el día.'
-                    : 'Reinicia cada día. 1 uso = entrada y salida.'}
-              </p>
             </div>
           </div>
 
@@ -934,12 +942,12 @@ export function ResidentAuthorizationNewPage() {
 
           <section className="space-y-3 rounded-2xl border border-border/70 bg-muted/30 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="space-y-1">
+              <div className="flex items-center gap-1.5">
                 <h2 className="text-sm font-semibold">Acompañantes (opcional)</h2>
-                <p className="text-xs text-muted-foreground">
+                <HelpHint label="Acompañantes">
                   Personas que llegan con el visitante principal. Comparten el mismo QR y no
                   consumen usos aparte. Máximo {MAX_COMPANIONS}.
-                </p>
+                </HelpHint>
               </div>
               <span className="text-xs text-muted-foreground">
                 {companions.length}/{MAX_COMPANIONS}
@@ -1062,12 +1070,12 @@ export function ResidentAuthorizationNewPage() {
           </section>
 
           <section className="space-y-3 rounded-2xl border border-border/70 bg-muted/30 p-4">
-            <div className="space-y-1">
+            <div className="flex items-center gap-1.5">
               <h2 className="text-sm font-semibold">Duración</h2>
-              <p className="text-xs text-muted-foreground">
+              <HelpHint label="Duración">
                 Horario en el que el pase permite entrar. Si lo dejas vacío, sirve a cualquier hora
                 del día.
-              </p>
+              </HelpHint>
             </div>
 
             <div className="flex flex-wrap items-end gap-3">
@@ -1170,7 +1178,11 @@ export function ResidentAuthorizationNewPage() {
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
-                <Label htmlFor="resident-recurrence-from">Desde</Label>
+                <LabelWithHelp
+                  htmlFor="resident-recurrence-from"
+                  label="Desde"
+                  help="Si lo dejas vacío, empieza hoy."
+                />
                 <Input
                   id="resident-recurrence-from"
                   type="date"
@@ -1181,10 +1193,13 @@ export function ResidentAuthorizationNewPage() {
                   }}
                   aria-invalid={Boolean(fieldErrors.recurrenceUntil)}
                 />
-                <p className="text-xs text-muted-foreground">Si lo dejas vacío, empieza hoy.</p>
               </div>
               <div className="space-y-1">
-                <Label htmlFor="resident-recurrence-until">Hasta</Label>
+                <LabelWithHelp
+                  htmlFor="resident-recurrence-until"
+                  label="Hasta"
+                  help="Si lo dejas vacío, no vence."
+                />
                 <Input
                   id="resident-recurrence-until"
                   type="date"
@@ -1195,7 +1210,6 @@ export function ResidentAuthorizationNewPage() {
                   }}
                   aria-invalid={Boolean(fieldErrors.recurrenceUntil)}
                 />
-                <p className="text-xs text-muted-foreground">Si lo dejas vacío, no vence.</p>
               </div>
             </div>
             {fieldErrors.recurrenceUntil && (

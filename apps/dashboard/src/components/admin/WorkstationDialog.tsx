@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../ui/dialog';
-import { Label } from '../ui/label';
+import { LabelWithHelp } from '../ui/help-hint';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Skeleton } from '../ui/skeleton';
 
@@ -143,8 +143,8 @@ export function WorkstationDialog({
         <DialogHeader>
           <DialogTitle>Puesto por defecto</DialogTitle>
           <DialogDescription>
-            Define en qué acceso inicia turno {userEmail}. Es un valor por defecto: el guardia
-            puede cubrir otro acceso activo de su comunidad.
+            Define en qué acceso inicia turno {userEmail}. Es un valor por defecto: el guardia puede
+            cubrir otro acceso activo de su comunidad.
           </DialogDescription>
         </DialogHeader>
 
@@ -177,7 +177,11 @@ export function WorkstationDialog({
             </Alert>
           ) : (
             <div className="space-y-1">
-              <Label htmlFor="workstation-access-point">Puesto por defecto</Label>
+              <LabelWithHelp
+                htmlFor="workstation-access-point"
+                label="Puesto por defecto"
+                help="Aplica desde el próximo turno; el turno abierto conserva su acceso."
+              />
               <Select value={selected} onValueChange={setSelected}>
                 <SelectTrigger id="workstation-access-point" className="w-full">
                   <SelectValue placeholder="Elige un acceso" />

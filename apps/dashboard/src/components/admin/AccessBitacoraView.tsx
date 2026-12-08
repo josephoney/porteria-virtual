@@ -15,6 +15,7 @@ import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Input } from '../ui/input';
+import { HelpHint } from '../ui/help-hint';
 import { Label } from '../ui/label';
 import {
   Dialog,
@@ -1165,15 +1166,20 @@ export function AccessBitacoraView({
         <Button type="button" variant="outline" onClick={resetFilters}>
           Limpiar
         </Button>
-        <label className="flex items-center gap-2 pb-2 text-sm">
-          <input
-            type="checkbox"
-            className="size-4 accent-primary"
-            checked={group}
-            onChange={(event) => toggleGroup(event.target.checked)}
-          />
-          Agrupar usos
-        </label>
+        <div className="flex items-center gap-1.5 pb-2 text-sm">
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              className="size-4 accent-primary"
+              checked={group}
+              onChange={(event) => toggleGroup(event.target.checked)}
+            />
+            Agrupar usos
+          </label>
+          <HelpHint label="Agrupar usos">
+            Junta la entrada y la salida del mismo pase y ordena la lista por fecha.
+          </HelpHint>
+        </div>
         {groupNotice ? (
           <span className="pb-2 text-xs text-muted-foreground">Ordenado por fecha</span>
         ) : null}

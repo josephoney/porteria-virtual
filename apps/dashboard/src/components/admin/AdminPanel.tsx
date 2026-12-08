@@ -26,6 +26,7 @@ import { ChartAreaInteractive } from '../layout/ChartAreaInteractive';
 import { StructureTreeDialog } from '../layout/StructureTreeDialog';
 import { FormDialog } from '../layout/FormDialog';
 import { Input } from '../ui/input';
+import { HelpHint, LabelWithHelp } from '../ui/help-hint';
 import { Label } from '../ui/label';
 import { NativeSelect } from '../ui/native-select';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
@@ -1131,11 +1132,11 @@ export function AdminPanel() {
                     />
                   </div>
                   <div className="space-y-3 rounded-lg border border-border p-3">
-                    <div className="space-y-0.5">
+                    <div className="flex items-center gap-1.5">
                       <p className="text-sm font-medium">Reglas</p>
-                      <p className="text-xs text-muted-foreground">
+                      <HelpHint label="Reglas">
                         Cómo se emiten y cuántas autorizaciones puede crear cada unidad por día.
-                      </p>
+                      </HelpHint>
                     </div>
                     <label className="flex items-center gap-2 text-sm">
                       <input
@@ -1153,7 +1154,11 @@ export function AdminPanel() {
                       Limitar autorizaciones por día
                     </label>
                     <div className="space-y-1">
-                      <Label htmlFor="admin-community-limit">Máximo por unidad y día</Label>
+                      <LabelWithHelp
+                        htmlFor="admin-community-limit"
+                        label="Máximo por unidad y día"
+                        help="Entre 1 y 500. Desactiva el límite para no restringir."
+                      />
                       <Input
                         id="admin-community-limit"
                         type="number"
@@ -1170,8 +1175,8 @@ export function AdminPanel() {
                         }}
                         aria-describedby={
                           communityFieldErrors.passDailyLimit
-                            ? 'admin-community-limit-error admin-community-limit-help'
-                            : 'admin-community-limit-help'
+                            ? 'admin-community-limit-error'
+                            : undefined
                         }
                         aria-invalid={Boolean(communityFieldErrors.passDailyLimit)}
                       />
@@ -1184,34 +1189,39 @@ export function AdminPanel() {
                           {communityFieldErrors.passDailyLimit}
                         </p>
                       )}
-                      <p id="admin-community-limit-help" className="text-xs text-muted-foreground">
-                        Entre 1 y 500. Desactiva el límite para no restringir.
-                      </p>
                     </div>
                     <div className="space-y-1 border-t border-border pt-3">
-                      <label className="flex items-center gap-2 text-sm">
-                        <input
-                          id="admin-community-dynamic-qr"
-                          type="checkbox"
-                          checked={communityForm.dynamicQrEnabled}
-                          onChange={(event) =>
-                            setCommunityForm({
-                              ...communityForm,
-                              dynamicQrEnabled: event.target.checked,
-                            })
-                          }
-                          className="size-4 accent-foreground"
-                        />
-                        Pases con QR dinámico
-                      </label>
-                      <p className="text-xs text-muted-foreground">
-                        Con el QR dinámico la persona muestra un código que cambia cada pocos
-                        segundos en lugar de un enlace fijo.
-                      </p>
+                      <div className="flex items-center gap-1.5">
+                        <label className="flex items-center gap-2 text-sm">
+                          <input
+                            id="admin-community-dynamic-qr"
+                            type="checkbox"
+                            checked={communityForm.dynamicQrEnabled}
+                            onChange={(event) =>
+                              setCommunityForm({
+                                ...communityForm,
+                                dynamicQrEnabled: event.target.checked,
+                              })
+                            }
+                            className="size-4 accent-foreground"
+                          />
+                          Pases con QR dinámico
+                        </label>
+                        <HelpHint label="Pases con QR dinámico">
+                          Con el QR dinámico la persona muestra un código que cambia cada pocos
+                          segundos en lugar de un enlace fijo.
+                        </HelpHint>
+                      </div>
                     </div>
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor="admin-community-timezone">Zona horaria</Label>
+                    <div className="flex items-center gap-1.5">
+                      <Label htmlFor="admin-community-timezone">Zona horaria</Label>
+                      <HelpHint label="Zona horaria">
+                        Define el día y la hora con que se evalúan los horarios y los límites
+                        diarios de los pases.
+                      </HelpHint>
+                    </div>
                     <Input
                       id="admin-community-timezone"
                       value={communityForm.timezone}
@@ -1222,7 +1232,11 @@ export function AdminPanel() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor="admin-community-slug">Slug (opcional)</Label>
+                    <LabelWithHelp
+                      htmlFor="admin-community-slug"
+                      label="Slug (opcional)"
+                      help="Si lo dejas vacío se genera desde el nombre de la comunidad."
+                    />
                     <Input
                       id="admin-community-slug"
                       value={communityForm.slug}

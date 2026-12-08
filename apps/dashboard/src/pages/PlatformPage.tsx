@@ -17,6 +17,7 @@ import {
 } from '../components/ui/table';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
+import { LabelWithHelp } from '../components/ui/help-hint';
 import { Label } from '../components/ui/label';
 import { Badge } from '../components/ui/badge';
 import { ConfirmDialog } from '../components/ui/confirm-dialog';
@@ -907,7 +908,11 @@ export function PlatformPage() {
                   {editingOrganizationId ? (
                     <>
                       <div className="space-y-1">
-                        <Label htmlFor="platform-organization-slug-edit">Slug</Label>
+                        <LabelWithHelp
+                          htmlFor="platform-organization-slug-edit"
+                          label="Slug"
+                          help="Identificador único y estable; se usa en enlaces internos y no cambia el login. Minúsculas, números y guiones, 3 a 60 caracteres."
+                        />
                         <Input
                           id="platform-organization-slug-edit"
                           value={orgForm.slug}
@@ -917,9 +922,6 @@ export function PlatformPage() {
                           maxLength={60}
                           className="font-mono"
                         />
-                        <p className="text-xs text-muted-foreground">
-                          Identificador único de la organización.
-                        </p>
                       </div>
                       <div className="space-y-1">
                         <Label>Administrador actual</Label>
@@ -939,7 +941,11 @@ export function PlatformPage() {
                         )}
                       </div>
                       <div className="space-y-1">
-                        <Label htmlFor="platform-organization-admin">Nuevo administrador</Label>
+                        <LabelWithHelp
+                          htmlFor="platform-organization-admin"
+                          label="Nuevo administrador"
+                          help="Si el correo ya tiene cuenta, el cambio es inmediato. Si no, se envía una invitación y el administrador actual sigue activo hasta que se acepte."
+                        />
                         <Input
                           id="platform-organization-admin"
                           type="email"
@@ -951,8 +957,8 @@ export function PlatformPage() {
                           }}
                           aria-describedby={
                             orgFieldErrors.adminEmail
-                              ? 'platform-organization-admin-error platform-organization-admin-help'
-                              : 'platform-organization-admin-help'
+                              ? 'platform-organization-admin-error'
+                              : undefined
                           }
                           aria-invalid={Boolean(orgFieldErrors.adminEmail)}
                         />
@@ -965,13 +971,6 @@ export function PlatformPage() {
                             {orgFieldErrors.adminEmail}
                           </p>
                         )}
-                        <p
-                          id="platform-organization-admin-help"
-                          className="text-xs text-muted-foreground"
-                        >
-                          Si el correo ya tiene cuenta, el cambio es inmediato. Si no, se envía una
-                          invitación y el administrador actual sigue activo hasta que se acepte.
-                        </p>
                       </div>
                       {orgInviteUrl && (
                         <div className="space-y-2 rounded-md border border-border bg-muted/40 p-3">
@@ -995,7 +994,11 @@ export function PlatformPage() {
                   ) : (
                     <>
                       <div className="space-y-1">
-                        <Label htmlFor="platform-organization-slug">Slug (opcional)</Label>
+                        <LabelWithHelp
+                          htmlFor="platform-organization-slug"
+                          label="Slug (opcional)"
+                          help="Si lo dejas vacío se genera desde el nombre."
+                        />
                         <Input
                           id="platform-organization-slug"
                           value={orgForm.slug}

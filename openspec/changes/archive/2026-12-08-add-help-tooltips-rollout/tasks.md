@@ -1,0 +1,24 @@
+# Tasks: rollout de ayudas contextuales
+
+- [x] 1. Migrar accesos y puestos de guardia.
+  - `AccessPointsPanel`: Tipo, Dirección, GPIO (`LabelWithHelp`), Falla.
+  - `AccessPointGuardsDialog`: párrafo de puesto por defecto movido al icono.
+  - `WorkstationDialog`: puesto por defecto con `LabelWithHelp` (aplica desde el próximo turno).
+- [x] 2. Migrar residentes, pases y autorizaciones.
+  - `ResidentAuthorizationNewPage`: destino, máximo de usos, acompañantes, Duración y fechas de recurrencia.
+  - `ResidentInviteDialog`: límite de unidades por invitación.
+  - Las advertencias de seguridad (QR desactivado, errores, límite diario) siguen visibles.
+- [x] 3. Migrar guardia, bitácora y turnos.
+  - `GuardPanel`: cambio de acceso a mitad de turno (cierra tramo y abre uno nuevo).
+  - `AccessBitacoraView`: «Agrupar usos»; etiqueta y ayuda en un contenedor flex para no anidar el botón dentro del `<label>`.
+- [x] 4. Migrar plataforma y administración.
+  - `PlatformPage`: slug al editar y al crear, alta de administrador.
+  - `AdminPanel`: reglas de pases, máximo por unidad y día, QR dinámico, zona horaria y slug.
+  - Se retiraron los `aria-describedby` que apuntaban a párrafos eliminados.
+- [x] 5. Verificar lector de pantalla en las pantallas migradas.
+  - Cada icono es un `button` con nombre accesible «Ayuda: {tema}»; verificado por rol y nombre en Playwright, más apertura con foco de teclado, cierre con `Esc` y retorno de foco.
+- [x] 6. Verificar táctil en móvil.
+  - E2E con viewport 393×851, `hasTouch` e `isMobile`: la ayuda abre con `tap` sin hover y se cierra al tocar fuera.
+- [x] 7. Regresión visual en claro, oscuro y diálogos; `tsc`, `eslint`, `check:theme`.
+  - Capturas del diálogo «Nuevo acceso» en claro y oscuro: el icono no se recorta ni tapa contenido.
+  - `pnpm exec tsc -b` (dashboard) sin errores; `pnpm lint` 0 errores (5 avisos previos); `check:theme` OK.

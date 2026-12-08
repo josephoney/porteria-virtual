@@ -17,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../ui/dialog';
+import { HelpHint, LabelWithHelp } from '../ui/help-hint';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Skeleton } from '../ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
@@ -384,7 +385,10 @@ export function AccessPointsPanel() {
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1">
-                <Label>Tipo</Label>
+                <div className="flex items-center gap-1.5">
+                  <Label>Tipo</Label>
+                  <HelpHint label="Tipo">Clasifica el acceso; no cambia cómo se escanea.</HelpHint>
+                </div>
                 <Select
                   value={form.type}
                   onValueChange={(value) =>
@@ -405,7 +409,12 @@ export function AccessPointsPanel() {
                 </Select>
               </div>
               <div className="space-y-1">
-                <Label>Dirección</Label>
+                <div className="flex items-center gap-1.5">
+                  <Label>Dirección</Label>
+                  <HelpHint label="Dirección">
+                    Un acceso de entrada rechaza las salidas y viceversa. «Ambos» acepta las dos.
+                  </HelpHint>
+                </div>
                 <Select
                   value={form.direction}
                   onValueChange={(value) =>
@@ -426,7 +435,11 @@ export function AccessPointsPanel() {
                 </Select>
               </div>
               <div className="space-y-1">
-                <Label htmlFor="access-point-gpio">GPIO (opcional)</Label>
+                <LabelWithHelp
+                  htmlFor="access-point-gpio"
+                  label="GPIO (opcional)"
+                  help="Pin del relay en la Raspberry Pi. Se guarda como referencia; el disparo se configura en el kiosco."
+                />
                 <Input
                   id="access-point-gpio"
                   inputMode="numeric"
@@ -445,7 +458,13 @@ export function AccessPointsPanel() {
                 )}
               </div>
               <div className="space-y-1">
-                <Label>Falla</Label>
+                <div className="flex items-center gap-1.5">
+                  <Label>Falla</Label>
+                  <HelpHint label="Falla">
+                    Qué debe hacer el acceso si el equipo no responde. Hoy se guarda como referencia
+                    y el escaneo no la evalúa.
+                  </HelpHint>
+                </div>
                 <Select
                   value={form.failPolicy}
                   onValueChange={(value) =>

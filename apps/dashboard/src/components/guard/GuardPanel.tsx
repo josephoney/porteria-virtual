@@ -20,6 +20,7 @@ import {
   DialogTitle,
 } from '../ui/dialog';
 import { Input } from '../ui/input';
+import { HelpHint } from '../ui/help-hint';
 import { Label } from '../ui/label';
 import { fieldA11y } from '../../lib/form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
@@ -615,7 +616,13 @@ function GuardSelfPanel() {
                 </div>
                 <div className="flex flex-wrap items-end gap-3">
                   <div className="space-y-1">
-                    <Label>Cambiar acceso</Label>
+                    <div className="flex items-center gap-1.5">
+                      <Label>Cambiar acceso</Label>
+                      <HelpHint label="Cambiar acceso">
+                        Cierra el tramo actual y abre uno nuevo en el acceso elegido. Cada tramo
+                        conserva su registro en la bitácora.
+                      </HelpHint>
+                    </div>
                     <Select value={selectedAccessPointId} onValueChange={setSelectedAccessPointId}>
                       <SelectTrigger className="w-56">
                         <SelectValue />
@@ -687,10 +694,7 @@ function GuardSelfPanel() {
             <CardTitle>Mi perfil</CardTitle>
           </CardHeader>
           <CardContent>
-            <GuardProfileCard
-              communityId={activeMembership.communityId}
-              personId={user.personId}
-            />
+            <GuardProfileCard communityId={activeMembership.communityId} personId={user.personId} />
           </CardContent>
         </Card>
       ) : null}
