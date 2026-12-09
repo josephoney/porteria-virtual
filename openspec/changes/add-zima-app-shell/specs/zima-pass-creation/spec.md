@@ -9,6 +9,13 @@ collapsed.
 - **WHEN** the resident opens the pass form
 - **THEN** the app shows the visitor fields, the validity selector and the summary
 - **THEN** companions, vehicle, schedule, uses and PIN are inside a closed block
+- **AND** the screen does not repeat the title already shown by the navigation header
+
+#### Scenario: Visitor fields
+- **WHEN** the resident reads the visitor card
+- **THEN** each field shows its label once
+- **THEN** no placeholder repeats the label of its field
+- **AND** the explanation of the card is available from its "?"
 
 #### Scenario: Advanced block
 - **WHEN** the resident opens the advanced block

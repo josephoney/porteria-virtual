@@ -5,20 +5,25 @@
 The guard mode SHALL split its content into Inicio, Turno, Accesos and Comunicación
 instead of one scrolling screen.
 
-#### Scenario: Inicio without shift history
+#### Scenario: Inicio is informational
 
 - **WHEN** the guard opens Inicio
-- **THEN** the app shows the community, the access point, the shift state and its duration
-- **AND** it offers one primary action: start the shift or open the scanner
-- **AND** the shift history is not rendered there
+- **THEN** the app starts with a greeting that names the guard
+- **AND** it shows the shift state (open or closed, start time and duration), the community,
+  the assigned access point with its type and direction, and the role
+- **AND** it renders no action buttons: starting the shift, scanning and seeing the shift
+  belong to Turno and Accesos
+- **AND** it never claims "Sin comunidad asignada" when the membership has a community
 
 #### Scenario: Turno
 
 - **WHEN** the guard opens Turno
-- **THEN** the app shows the access point selector and the start action when no shift is
-  open
-- **AND** it shows change access point, end shift and the shift history when a shift is
-  open
+- **THEN** the app shows the access point selector with the assigned access point already
+  selected and a start button that names the selected door ("Iniciar turno en <puerta>")
+- **AND** with an open shift its only buttons are "Cambiar de acceso" and "Cerrar turno",
+  followed by the shift history
+- **AND** it does not offer the scanner, which belongs to Accesos
+- **AND** there is no manual refresh button, because the tab reloads the shift on focus
 
 #### Scenario: Accesos
 
@@ -26,6 +31,9 @@ instead of one scrolling screen.
 - **THEN** the app shows the scan action, the cédula verification and the activity of the
   current shift
 - **AND** the activity keeps the newest movement first
+- **AND** the activity refreshes by itself on focus and every 30 seconds while the tab is
+  open, silently when a list is already visible
+- **AND** there is no manual refresh button
 
 #### Scenario: Accesos without a shift
 
@@ -91,6 +99,66 @@ The guard mode SHALL request camera permission before scanning.
 
 - **WHEN** the guard denies camera permission
 - **THEN** the app shows an explanation and offers the cédula verification
+
+### Requirement: Shift activity log
+
+The guard SHALL see the movements registered during the open shift, and only those, and the list SHALL update without the guard refreshing it by hand.
+
+El registro es de la base. La app no lo guarda localmente: al cerrar el turno la sección
+desaparece y el historial completo queda disponible en el dashboard.
+
+El canal es el mismo que usa el panel del admin: `/api/bitacora/stream` empuja un aviso
+cuando la fila entra en la base y la app recarga la actividad del turno en cuanto llega. El
+sondeo cada 30 s queda como respaldo para cuando el stream no puede mantenerse abierto.
+
+#### Scenario: List the movements of the shift
+
+- **WHEN** the guard has an open shift
+- **THEN** the app lists the bitácora entries with that `shiftId`
+- **AND** each row shows the time, the visitor, the movement (ingreso, egreso o rechazo)
+  and the destination
+- **AND** the newest movement appears first
+
+#### Scenario: Live update without a manual refresh
+
+- **WHEN** a movement lands in the bitácora of the community while the guard has the Accesos
+  tab visible with an open shift
+- **THEN** the activity list reloads and shows it without the guard tapping anything
+- **AND** a burst of entries triggers a single reload
+- **AND** the stream stays open only while the tab is visible and reconnects on its own when
+  it drops
+- **AND** a stream that answers 401 renews the session instead of retrying the same token
+
+#### Scenario: Empty activity
+
+- **WHEN** the open shift has no movements yet
+- **THEN** the app shows an empty state inside the section
+- **AND** the scan section stays available
+
+#### Scenario: Closing the shift hides the activity
+
+- **WHEN** the guard ends the shift
+- **THEN** the activity section is no longer rendered
+- **AND** the app returns to the start-shift state
+- **AND** the entries are not deleted: they remain in the bitácora for the dashboard
+
+#### Scenario: Refresh after a decision
+
+- **WHEN** the guard confirms or rejects a scan
+- **THEN** the activity list reloads and shows the new movement without navigating
+- **AND** a denied scan appears with its rejection reason
+
+#### Scenario: Activity survives an app restart
+
+- **WHEN** the guard closes and reopens the app while the shift is still open
+- **THEN** the activity list is rebuilt from the server
+- **AND** it shows the same movements
+
+#### Scenario: Activity fails to load
+
+- **WHEN** the bitácora request fails
+- **THEN** the section shows the error and a retry action
+- **AND** the scanner keeps working
 
 ## REMOVED Requirements
 

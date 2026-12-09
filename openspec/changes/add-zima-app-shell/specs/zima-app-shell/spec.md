@@ -73,7 +73,9 @@ The resident home SHALL summarise the state without containing forms.
 
 #### Scenario: No active passes
 - **WHEN** the resident has no active passes
-- **THEN** the app explains what a pass is for and offers to create the first one
+- **THEN** the app explains what a pass is for and offers one action to create the first one
+- **THEN** that action is labelled "Crear pase" and the same action is not repeated above
+  the empty state
 
 ### Requirement: Resident unit tab
 

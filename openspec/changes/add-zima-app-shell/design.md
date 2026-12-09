@@ -58,14 +58,24 @@ navegación anterior.
 | Residente | Inicio            | Mi unidad | Accesos   | —              |
 | Guardia  | Inicio             | Turno     | Accesos   | Comunicación   |
 
-- **Inicio (guardia):** estado del turno (abierto o cerrado), punto de acceso, duración,
-  comunidad y la acción principal. Sin "Mis turnos": ese contenido pasa a Turno.
-- **Turno:** iniciar turno con selector de punto de acceso, cambiar de punto, cerrar
-  turno e historial de turnos.
+- **Inicio (guardia):** pantalla informativa, sin acciones. Saludo con el nombre
+  ("¡Bienvenido, <nombre>!"), estado del turno (abierto o cerrado, hora de inicio y
+  duración), comunidad, puerta asignada con su tipo y sentido, y rol. No ofrece escanear,
+  iniciar turno ni "Ver turno": esos botones solo llevaban a otra pestaña a repetir el
+  mismo toque, y la pestaña se recarga sola al recibir el foco.
+- **Turno:** iniciar turno con el selector de punto de acceso —la puerta asignada va
+  preseleccionada y el botón nombra la puerta elegida ("Iniciar turno en <puerta>")—,
+  cambiar de punto, cerrar turno e historial de turnos. Con turno abierto los únicos
+  botones son "Cambiar de acceso" y "Cerrar turno": sin escanear (vive en Accesos) y sin
+  "Actualizar" (la pestaña se recarga al recibir el foco).
 - **Accesos (guardia):** "Escanear QR", verificación por cédula y actividad del turno.
+  La actividad se refresca sola: al recibir el foco y cada 30 s mientras la pestaña está
+  en pantalla, en silencio cuando ya hay una lista visible. Sin botón "Actualizar".
 - **Comunicación:** estado futuro explícito y botón de pánico deshabilitado con
   explicación. No se promete ninguna llamada al backend que no exista.
-- **Inicio (residente):** saludo, unidad, pases activos y acción principal "Crear pase".
+- **Inicio (residente):** saludo, unidad, pases activos y una sola acción "Crear pase".
+  Con pases, el botón va arriba de la lista; sin pases, el mismo botón vive dentro del
+  estado vacío y no se repite: dos botones para lo mismo era el caso más común de ruido.
 - **Mi unidad:** unidad, responsable, integrantes e invitación. La lista de integrantes
   depende de `add-delegated-subusers`; sin ese API la pestaña muestra unidad, responsable
   y un aviso de que la invitación estará disponible.
@@ -73,25 +83,36 @@ navegación anterior.
 
 `create`, `pass/[id]` y `notifications` quedan fuera de las pestañas: se abren encima con
 el `Stack` para conservar el gesto de volver y no perder el contexto de la pestaña.
+`notifications` se registra en el `Stack` cuando `add-zima-app-notifications` crea el
+archivo: registrar hoy una ruta inexistente rompe el armazón.
 
 ### 3. Pestañas con ícono y texto, no solo ícono
 
-**Decisión:** cada pestaña lleva ícono de `@expo/vector-icons` más etiqueta visible, altura
-mínima de 56 dp y etiqueta de 12-13 px en mayúsculas suaves. Seis pestañas nunca; cuatro
-como máximo.
+**Decisión:** cada pestaña lleva ícono más etiqueta visible, altura de barra de 64 dp más
+el área segura y etiqueta de 12 px. Seis pestañas nunca; cuatro como máximo.
 
 **Motivo:** un ícono sin texto obliga a memorizar símbolos, que es exactamente la barrera
 que este público reporta.
+
+**Alternativas:** `@expo/vector-icons` se descartó porque no está instalado y arrastra una
+fuente de íconos completa; los cuatro glifos se dibujan con `react-native-svg`
+(`src/components/tab-icons.tsx`), que ya es dependencia por el QR. El color lo decide la
+pestaña según el foco, para que el ícono use el mismo tono que su etiqueta.
 
 ### 4. Encabezado único
 
 **Decisión:** `src/components/app-header.tsx` recibe el título de la pestaña, muestra la
 marca compacta, el saludo o el título, la línea `comunidad · unidad`, un espacio reservado
 para la campana y un botón con la inicial de la persona que abre una hoja de cuenta
-(correo, contexto activo, cambiar de contexto, cerrar sesión).
+(correo, contexto activo, cerrar sesión).
 
 **Motivo:** hoy el cierre de sesión está al final del scroll y los datos de la unidad se
 repiten en cada pantalla. Un solo componente evita que las pestañas se desalineen.
+
+**Alternativas:** la hoja iba a ofrecer "Cambiar de contexto" con un enlace a `/context`.
+No es posible: `POST /api/auth/context` exige el `selectionToken` que emite el login, así
+que esa pantalla no puede abrirse con la sesión ya activa. En su lugar la hoja explica que
+para cambiar de unidad o de rol hay que cerrar sesión y volver a entrar.
 
 ### 5. Acciones destructivas confirmadas y consistentes
 
@@ -133,6 +154,81 @@ pantallas y botones "Siguiente", y el formulario completo todavía cabe en dos p
 **Motivo:** el guardia trabaja de pie y con una mano; el residente puede tener baja visión
 o temblor. Los ajustes son tokens, no rediseño, y se verifican con el lector de pantalla
 del sistema.
+
+### 8. La ayuda va en un ícono, no en un párrafo
+
+**Decisión:** `src/components/help-hint.tsx` exporta `HelpHint` (círculo "?" de 28 dp con
+`hitSlop` de 12, que abre una hoja con título, explicación y "Entendido") y `HelpTitle`
+(título con su "?" al lado). Las explicaciones fijas de `create` y `guard-profile` viven
+ahí; los errores y los avisos que dependen de lo que la persona acaba de elegir siguen
+a la vista.
+
+Dos reglas acompañan al componente:
+
+1. **El placeholder no repite la etiqueta.** `label="Nombre"` con `placeholder="Nombre"`
+   mostraba la misma palabra dos veces. Se quita el placeholder cuando no agrega nada; se
+   conserva cuando da formato o ejemplo (`ABC123`) o cuando nombra el estado vacío
+   ("Sin vencimiento").
+2. **La pantalla no repite el título del encabezado.** `create` mostraba "Nuevo pase" en
+   el encabezado del `Stack` y otra vez en el cuerpo, con una introducción de tres líneas
+   antes del primer campo. El título queda solo en el encabezado y esa introducción pasa a
+   la ayuda de la tarjeta Visitante.
+
+**Motivo:** el público son residentes mayores y un formulario largo. Cada párrafo entre
+campos separa la etiqueta del campo que hay que llenar, y repetir el texto en la etiqueta y
+en el placeholder duplica la lectura sin agregar información.
+
+**Alternativas:** `Tooltip` nativo del sistema (no existe en React Native sin librería) y
+texto siempre visible en letra chica (el problema que se quiere quitar). No se usa
+`@expo/vector-icons`: el "?" es texto.
+
+**Consecuencia:** el texto de ayuda no puede ser la única fuente de un error ni de una
+advertencia; "Opcional" en `guard-profile` queda en el título de la tarjeta
+("Emergencias (opcional)") para que se lea sin abrir nada.
+
+### 9. El pase del residente no dibuja el QR
+
+**Decisión:** el detalle del pase muestra estado, visitante, destino y vigencia. El QR
+rotativo se retira de la app porque quien lo muestra es el invitado: el residente autoriza y
+comparte. La acción principal pasa a ser "Compartir QR", con un glifo de QR de 20 px en el
+botón, y "Copiar link" desaparece porque la hoja del sistema ya permite copiar.
+
+El link sale de `shareUrl` del detalle (`GET /api/passes/:id` lo reconstruye desde el token
+cifrado). Antes la app solo guardaba el link del momento de crear y, al compartir un pase ya
+creado, pedía regenerarlo con el aviso "el link anterior dejará de funcionar": eso rompía el
+link que el invitado ya tenía en su teléfono. Ahora ese diálogo queda solo para links
+vencidos o filas sin token legible.
+
+**Mensaje compartido:** "<residente> autoriza a <visitante> a ingresar a <destino>. Abre el
+link: <url>". El `locationPath` llega como "Torre A / Piso 1 / A-101"; en la frase los
+separadores se cambian por espacios.
+
+**Links cortos:** `randomLinkToken()` genera base64url de 12 bytes (16 caracteres, 96 bits)
+en lugar de hex de 32 bytes (64 caracteres). El servidor valida por hash, no por formato, así
+que los links viejos siguen funcionando: solo cambia el largo de los nuevos.
+
+**Alternativas:** un acortador con tabla propia y redirección. Se descarta: suma tabla, ruta
+y un punto de fallo más para ahorrar caracteres que el token corto ya resuelve.
+
+## 10. Bitácora en vivo en la app del guardia
+
+La actividad del turno se sondeaba cada 30 s mientras la pestaña estaba en foco. Con dos
+puestos abiertos eso significa que el guardia ve el movimiento del otro hasta medio minuto
+después: el panel del admin, que escucha `/api/bitacora/stream`, siempre va adelante.
+
+**Decisión:** la app usa el mismo canal que el panel. `src/hooks/use-bitacora-stream.ts`
+lee el `text/event-stream` con `expo/fetch` —`EventSource` no existe en React Native y
+además no puede enviar el header `Authorization`— y avisa por cada frame `event: entry`.
+La pantalla agrupa las ráfagas: dos o más movimientos seguidos disparan una sola recarga de
+la lista filtrada por turno.
+
+**Ciclo de vida:** el socket se abre solo con la pestaña visible (los tabs quedan montados,
+así que el foco se sigue con `useFocusEffect`), se cierra al salir, se reconecta a los 3 s si
+se cae y renueva la sesión cuando el stream responde 401. El sondeo de 30 s se mantiene como
+respaldo para redes que cortan los sockets largos.
+
+**Alternativas:** bajar el sondeo a 5 s. Se descarta: no es instantáneo, multiplica las
+peticiones por puesto y deja el mismo problema con varios turnos abiertos.
 
 ## Estructura de rutas
 

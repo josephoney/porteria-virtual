@@ -35,6 +35,28 @@ Text SHALL remain readable without zooming or guessing.
 - **THEN** a visible text label accompanies it
 - **THEN** the accessible name matches the visible label
 
+### Requirement: Help on demand without repeating text
+
+Screens SHALL keep their explanations available on demand and SHALL NOT print the same word
+twice in a field.
+
+#### Scenario: Duplicated label
+- **WHEN** a field has a visible label
+- **THEN** its placeholder does not repeat that label
+- **THEN** the placeholder is empty or adds an example, a format or the empty state
+
+#### Scenario: Explanation on demand
+- **WHEN** a screen has a paragraph that explains a card, a group of fields or a setting
+- **THEN** the explanation lives behind a "?" next to the title it explains
+- **THEN** tapping it opens a sheet with the title, the text and a button to close it
+- **THEN** the "?" touch area is at least 48 by 48 dp and its accessible name says what it
+  explains
+
+#### Scenario: Errors stay visible
+- **WHEN** a validation error or a notice depends on the current state of the screen
+- **THEN** it is visible without opening the help
+- **THEN** the help never becomes the only place where a consequence is stated
+
 ### Requirement: Progressive disclosure of optional settings
 
 Screens SHALL show the common fields first and hide the rest behind an explicit control.
