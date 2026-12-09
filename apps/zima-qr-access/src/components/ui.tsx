@@ -15,15 +15,29 @@ import {
 // package and also works on Android, where the core one is a no-op.
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, layout, radius, spacing, typography } from '@/theme';
 
-export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
+export function Screen({
+  children,
+  scroll = true,
+  topPadding,
+}: {
+  children: ReactNode;
+  scroll?: boolean;
+  /**
+   * Aire sobre el primer elemento. Por defecto `spacing.lg`; las pantallas que
+   * abren con un encabezado nativo pueden pedir menos sin tocar el resto.
+   */
+  topPadding?: number;
+}) {
+  const contentStyle =
+    topPadding === undefined ? styles.content : [styles.content, { paddingTop: topPadding }];
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar style="light" />
       {scroll ? (
         <ScrollView
-          contentContainerStyle={styles.content}
+          contentContainerStyle={contentStyle}
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets
           showsVerticalScrollIndicator={false}
@@ -34,6 +48,31 @@ export function Screen({ children, scroll = true }: { children: ReactNode; scrol
         <View style={styles.content}>{children}</View>
       )}
     </SafeAreaView>
+  );
+}
+
+/**
+ * Pantalla de una pestaña: el `AppHeader` ya consumió el área segura de
+ * arriba, así que aquí no se vuelve a aplicar (quedaría una franja vacía) y se
+ * deja aire abajo para que el último control no quede pegado a la barra.
+ */
+export function TabScreen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
+  return (
+    <View style={styles.safe}>
+      <StatusBar style="light" />
+      {scroll ? (
+        <ScrollView
+          contentContainerStyle={styles.contentTabbed}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+          showsVerticalScrollIndicator={false}
+        >
+          {children}
+        </ScrollView>
+      ) : (
+        <View style={styles.contentTabbed}>{children}</View>
+      )}
+    </View>
   );
 }
 
@@ -57,12 +96,15 @@ export function Button({
   variant = 'primary',
   loading = false,
   disabled = false,
+  icon,
 }: {
   label: string;
   onPress: () => void;
   variant?: 'primary' | 'success' | 'secondary' | 'danger' | 'ghost';
   loading?: boolean;
   disabled?: boolean;
+  /** Glifo opcional a la izquierda de la etiqueta; la etiqueta manda. */
+  icon?: ReactNode;
 }) {
   return (
     <Pressable
@@ -85,15 +127,18 @@ export function Button({
           color={variant === 'primary' || variant === 'success' ? colors.white : colors.text}
         />
       ) : (
-        <Text
-          style={[
-            styles.buttonLabel,
-            (variant === 'primary' || variant === 'success' || variant === 'danger') &&
-              styles.buttonLabelPrimary,
-          ]}
-        >
-          {label}
-        </Text>
+        <>
+          {icon}
+          <Text
+            style={[
+              styles.buttonLabel,
+              (variant === 'primary' || variant === 'success' || variant === 'danger') &&
+                styles.buttonLabelPrimary,
+            ]}
+          >
+            {label}
+          </Text>
+        </>
       )}
     </Pressable>
   );
@@ -147,7 +192,11 @@ export function Field({
         autoComplete={autoComplete}
         textContentType={textContentType}
         importantForAutofill={importantForAutofill}
-        style={[styles.input, tone === 'auth' && styles.inputAuth, multiline && styles.inputMultiline]}
+        style={[
+          styles.input,
+          tone === 'auth' && styles.inputAuth,
+          multiline && styles.inputMultiline,
+        ]}
       />
     </View>
   );
@@ -229,14 +278,26 @@ export function CollapsibleSection({
   title,
   defaultOpen = false,
   badge,
+  open: controlledOpen,
+  onOpenChange,
   children,
 }: {
   title: string;
   defaultOpen?: boolean;
   badge?: string;
+  /** Cuando se pasa, el estado vive afuera (por ejemplo para abrirlo al fallar una validación). */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const [internalOpen, setInternalOpen] = useState(defaultOpen);
+  const open = controlledOpen ?? internalOpen;
+
+  const toggle = () => {
+    const next = !open;
+    setInternalOpen(next);
+    onOpenChange?.(next);
+  };
 
   return (
     <View style={styles.card}>
@@ -244,7 +305,7 @@ export function CollapsibleSection({
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityLabel={badge ? `${title}, ${badge}` : title}
-        onPress={() => setOpen((value) => !value)}
+        onPress={toggle}
         style={({ pressed }) => [styles.sectionHeader, pressed && styles.sectionHeaderPressed]}
       >
         <View style={styles.sectionHeaderText}>
@@ -277,12 +338,12 @@ export const ui = StyleSheet.create({
   muted: {
     color: colors.textMuted,
     fontSize: typography.small,
-    lineHeight: 19,
+    lineHeight: 21,
   },
   error: {
     color: colors.danger,
     fontSize: typography.small,
-    lineHeight: 19,
+    lineHeight: 21,
   },
   sectionTitle: {
     color: colors.text,
@@ -307,6 +368,13 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.md,
   },
+  contentTabbed: {
+    flexGrow: 1,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xxl,
+    gap: spacing.md,
+  },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -319,7 +387,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceElevated,
   },
   button: {
-    minHeight: 50,
+    minHeight: layout.primaryAction,
+    flexDirection: 'row',
+    gap: spacing.sm,
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
@@ -371,6 +441,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     color: colors.text,
     fontSize: typography.body,
+    minHeight: layout.primaryAction,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
   },
@@ -428,7 +499,7 @@ const styles = StyleSheet.create({
   emptyMessage: {
     color: colors.textMuted,
     fontSize: typography.small,
-    lineHeight: 20,
+    lineHeight: 22,
   },
   emptyAction: {
     marginTop: spacing.sm,
@@ -459,6 +530,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
+    // El encabezado colapsable es un control: tiene que poder tocarse con la
+    // misma comodidad que un botón.
+    minHeight: layout.touchTarget,
     paddingVertical: spacing.xs,
   },
   sectionHeaderPressed: {

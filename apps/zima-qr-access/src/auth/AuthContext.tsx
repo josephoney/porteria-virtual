@@ -27,6 +27,11 @@ interface AuthContextValue {
   signIn: (email: string, password: string) => Promise<SignInResult>;
   selectMembership: (membershipId: string) => Promise<StoredSession>;
   signOut: () => Promise<void>;
+  /**
+   * Vuelve a pedir usuario y membresía con el refresh token guardado. Se usa
+   * después de editar el perfil, porque el nombre viaja dentro de la sesión.
+   */
+  refreshSession: () => Promise<StoredSession | null>;
   request: RequestFn;
 }
 
@@ -181,9 +186,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn,
       selectMembership,
       signOut,
+      refreshSession: refresh,
       request,
     }),
-    [session, pendingSelection, loading, signIn, selectMembership, signOut, request],
+    [session, pendingSelection, loading, signIn, selectMembership, signOut, refresh, request],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

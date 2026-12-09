@@ -10,13 +10,23 @@ import {
 } from '@porteria/shared';
 import { useAuth } from '@/auth/AuthContext';
 import { homeForRole, modeForRole } from '@/auth/roles';
-import { Button, Card, Field, Screen, ui } from '@/components/ui';
+import { HelpTitle } from '@/components/help-hint';
+import { Button, Card, CollapsibleSection, Divider, Field, Screen, ui } from '@/components/ui';
 import { errorMessage } from '@/lib/errors';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, layout, radius, spacing, typography } from '@/theme';
 
 type ValidityMode = 'today' | 'tomorrow' | 'range' | 'recurrent';
 type Recurrence = 'once' | 'range' | 'weekly';
 type PickerMode = 'date' | 'time';
+
+/**
+ * Un error de validación dice si el campo vive en Opciones avanzadas, para
+ * abrir ese bloque cuando el mensaje apunta a algo que está cerrado.
+ */
+interface ValidationIssue {
+  message: string;
+  advanced: boolean;
+}
 
 const MAX_COMPANIONS = 10;
 
@@ -275,6 +285,9 @@ export default function CreatePassScreen() {
   const [maxUses, setMaxUses] = useState('1');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  // El bloque de opciones avanzadas se abre solo si la validación falla en un
+  // campo que está adentro.
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [unitLabel, setUnitLabel] = useState<string | null>(null);
   const [unitLoading, setUnitLoading] = useState(() => Boolean(unitId));
 
@@ -316,6 +329,26 @@ export default function CreatePassScreen() {
   const isRecurrent = mode === 'recurrent';
   const effectiveImmediate = mode === 'today' && immediate;
   const usesValue = Number(maxUses);
+
+  /**
+   * Una línea que dice qué quedó configurado dentro del bloque cerrado. Sin
+   * esto, el residente tendría que abrirlo para recordar si puso vehículo.
+   */
+  const advancedSummary = (() => {
+    const parts: string[] = [];
+    if (companions.length > 0) {
+      parts.push(
+        `${companions.length} ${companions.length === 1 ? 'acompañante' : 'acompañantes'}`,
+      );
+    }
+    if (hasVehicle) {
+      parts.push(plate.trim() ? `Vehículo ${plate.trim().toUpperCase()}` : 'Vehículo');
+    }
+    if (hasSchedule) parts.push('Horario');
+    if (!entryOnly) parts.push(`${usesValue || 1} ${usesValue === 1 ? 'uso' : 'usos'}`);
+    if (pin) parts.push('PIN activo');
+    return parts.join(' · ');
+  })();
 
   function selectMode(next: ValidityMode) {
     setMode(next);
@@ -419,14 +452,16 @@ export default function CreatePassScreen() {
     return `${when.charAt(0).toUpperCase()}${when.slice(1)}, ${hours} · ${uses}.`;
   }
 
-  function validate(now: Date): string | null {
-    if (!unitId) return 'Tu usuario no tiene una unidad asignada.';
+  function validate(now: Date): ValidationIssue | null {
+    if (!unitId) {
+      return { message: 'Tu usuario no tiene una unidad asignada.', advanced: false };
+    }
     if (!firstName.trim() || !lastName.trim() || !document.trim()) {
-      return 'Completa nombre, apellido y documento.';
+      return { message: 'Completa nombre, apellido y documento.', advanced: false };
     }
 
     if (companions.length > MAX_COMPANIONS) {
-      return `Puedes agregar hasta ${MAX_COMPANIONS} acompañantes.`;
+      return { message: `Puedes agregar hasta ${MAX_COMPANIONS} acompañantes.`, advanced: true };
     }
     const companionValues = trimmedCompanions();
     if (
@@ -434,58 +469,76 @@ export default function CreatePassScreen() {
         (companion) => !companion.firstName || !companion.lastName || !companion.document,
       )
     ) {
-      return 'Completa nombre, apellido y documento de cada acompañante.';
+      return {
+        message: 'Completa nombre, apellido y documento de cada acompañante.',
+        advanced: true,
+      };
     }
     const companionDocuments = new Set(
       companionValues.map((companion) => companion.document.toLowerCase()),
     );
     if (companionDocuments.size !== companionValues.length) {
-      return 'Hay acompañantes con el mismo documento.';
+      return { message: 'Hay acompañantes con el mismo documento.', advanced: true };
     }
 
     if (mode === 'range' && startOfDay(rangeUntil).getTime() < startOfDay(rangeFrom).getTime()) {
-      return 'La fecha de fin debe ser igual o posterior a la de inicio.';
+      return {
+        message: 'La fecha de fin debe ser igual o posterior a la de inicio.',
+        advanced: false,
+      };
     }
 
     if (isRecurrent) {
-      if (allowedDays.length === 0) return 'Marca al menos un día de la semana.';
+      if (allowedDays.length === 0) {
+        return { message: 'Marca al menos un día de la semana.', advanced: false };
+      }
       if (
         recurrenceUntil &&
         startOfDay(recurrenceUntil).getTime() < startOfDay(recurrenceFrom).getTime()
       ) {
-        return 'La fecha de fin de la recurrencia no puede ser anterior al inicio.';
+        return {
+          message: 'La fecha de fin de la recurrencia no puede ser anterior al inicio.',
+          advanced: false,
+        };
       }
     }
 
     const window = buildWindow(now);
     if (window.end.getTime() <= window.start.getTime()) {
-      return 'La vigencia debe terminar después de empezar.';
+      return { message: 'La vigencia debe terminar después de empezar.', advanced: false };
     }
 
     if (hasSchedule) {
       if (effectiveImmediate) {
         if (minutesOfDay(endTime) <= minutesOfDay(now)) {
-          return 'La hora final debe ser posterior a la hora actual.';
+          return { message: 'La hora final debe ser posterior a la hora actual.', advanced: true };
         }
       } else if (minutesOfDay(startTime) >= minutesOfDay(endTime)) {
-        return 'La hora de inicio debe ser anterior a la hora final.';
+        return { message: 'La hora de inicio debe ser anterior a la hora final.', advanced: true };
       }
     }
 
-    if (hasVehicle && !plate.trim()) return 'Ingresa la placa del vehículo.';
-    if (!entryOnly && (!Number.isInteger(usesValue) || usesValue < 1 || usesValue > 20)) {
-      return 'Elige entre 1 y 20 usos.';
+    if (hasVehicle && !plate.trim()) {
+      return { message: 'Ingresa la placa del vehículo.', advanced: true };
     }
-    if (pin && !/^\d{4}$/.test(pin)) return 'El PIN tiene que tener 4 dígitos.';
+    if (!entryOnly && (!Number.isInteger(usesValue) || usesValue < 1 || usesValue > 20)) {
+      return { message: 'Elige entre 1 y 20 usos.', advanced: true };
+    }
+    if (pin && !/^\d{4}$/.test(pin)) {
+      return { message: 'El PIN tiene que tener 4 dígitos.', advanced: true };
+    }
 
     return null;
   }
 
   async function onSubmit() {
     const now = new Date();
-    const message = validate(now);
-    if (message) {
-      setError(message);
+    const issue = validate(now);
+    if (issue) {
+      // Si el campo vive en Opciones avanzadas, el bloque se abre solo: el
+      // mensaje no puede apuntar a algo que está escondido.
+      if (issue.advanced) setAdvancedOpen(true);
+      setError(issue.message);
       return;
     }
 
@@ -536,90 +589,22 @@ export default function CreatePassScreen() {
 
   return (
     <Screen>
-      <Text style={ui.title}>Nueva autorización</Text>
-      <Text style={ui.muted}>
-        Elige la vigencia, el horario y cuántas veces puede entrar el visitante.
-      </Text>
-
       <Card>
-        <Text style={ui.sectionTitle}>Unidad</Text>
-        <Text style={ui.body}>
-          {unitLoading ? 'Cargando unidad…' : (unitLabel ?? 'Unidad asignada')}
-        </Text>
-      </Card>
-
-      <Card>
-        <Text style={ui.sectionTitle}>Visitante</Text>
-        <Field label="Nombre" value={firstName} onChangeText={setFirstName} placeholder="Nombre" />
-        <Field
-          label="Apellido"
-          value={lastName}
-          onChangeText={setLastName}
-          placeholder="Apellido"
+        {/* El título de la pantalla lo pone el encabezado de navegación: repetirlo
+            acá solo empujaba el primer campo fuera de vista. */}
+        <HelpTitle
+          title="Visitante"
+          help='Con el nombre del visitante y la vigencia alcanza. Lo demás es opcional y está en "Opciones avanzadas".'
         />
+        {/* Sin placeholder: repetía la etiqueta palabra por palabra. */}
+        <Field label="Nombre" value={firstName} onChangeText={setFirstName} />
+        <Field label="Apellido" value={lastName} onChangeText={setLastName} />
         <Field
           label="Documento"
           value={document}
           onChangeText={setDocument}
-          placeholder="Número de documento"
           autoCapitalize="none"
         />
-      </Card>
-
-      <Card>
-        <Text style={ui.sectionTitle}>Acompañantes (opcional)</Text>
-        <Text style={ui.muted}>
-          Llegan con el visitante principal y comparten el mismo QR. Máximo {MAX_COMPANIONS}.
-        </Text>
-        {companions.map((companion, index) => (
-          <View key={`companion-${index}`} style={styles.companionRow}>
-            <View style={styles.companionHeader}>
-              <Text style={styles.fieldLabel}>Acompañante {index + 1}</Text>
-              <Pressable onPress={() => removeCompanion(index)} hitSlop={8}>
-                <Text style={ui.link}>Quitar</Text>
-              </Pressable>
-            </View>
-            <Field
-              label="Nombre"
-              value={companion.firstName}
-              onChangeText={(value) => updateCompanion(index, 'firstName', value)}
-              placeholder="Nombre"
-            />
-            <Field
-              label="Apellido"
-              value={companion.lastName}
-              onChangeText={(value) => updateCompanion(index, 'lastName', value)}
-              placeholder="Apellido"
-            />
-            <Field
-              label="Documento"
-              value={companion.document}
-              onChangeText={(value) => updateCompanion(index, 'document', value)}
-              placeholder="Número de documento"
-              autoCapitalize="none"
-            />
-          </View>
-        ))}
-        <Button
-          label="Agregar acompañante"
-          variant="secondary"
-          onPress={addCompanion}
-          disabled={companions.length >= MAX_COMPANIONS}
-        />
-      </Card>
-
-      <Card>
-        <Text style={ui.sectionTitle}>Vehículo</Text>
-        <ToggleRow label="Ingresa en vehículo" value={hasVehicle} onValueChange={setHasVehicle} />
-        {hasVehicle ? (
-          <Field
-            label="Placa"
-            value={plate}
-            onChangeText={setPlate}
-            placeholder="ABC123"
-            autoCapitalize="characters"
-          />
-        ) : null}
       </Card>
 
       <Card>
@@ -666,7 +651,11 @@ export default function CreatePassScreen() {
 
         {isRecurrent ? (
           <View style={styles.recurrentBox}>
-            <Text style={styles.fieldLabel}>Días permitidos</Text>
+            <HelpTitle
+              title="Días permitidos"
+              style={styles.fieldLabel}
+              help="El horario se elige en Opciones avanzadas, dentro de Horario. Sin fecha de fin, la recurrencia no vence."
+            />
             <View style={styles.chipsRow}>
               {WEEKDAYS.map((day) => {
                 const active = allowedDays.includes(day.value);
@@ -707,15 +696,71 @@ export default function CreatePassScreen() {
               onClear={() => setRecurrenceUntil(null)}
               placeholder="Sin vencimiento"
             />
-            <Text style={ui.muted}>
-              Usa el horario de la tarjeta Duración. Sin fecha de fin, la recurrencia no vence.
-            </Text>
           </View>
         ) : null}
       </Card>
 
-      <Card>
-        <Text style={ui.sectionTitle}>Duración</Text>
+      <CollapsibleSection
+        title="Opciones avanzadas"
+        badge={advancedSummary || 'Opcional'}
+        open={advancedOpen}
+        onOpenChange={setAdvancedOpen}
+      >
+        <HelpTitle
+          title="Acompañantes"
+          style={styles.advancedTitle}
+          help={`Llegan con el visitante principal y comparten el mismo QR. Máximo ${MAX_COMPANIONS}.`}
+        />
+        {companions.map((companion, index) => (
+          <View key={`companion-${index}`} style={styles.companionRow}>
+            <View style={styles.companionHeader}>
+              <Text style={styles.fieldLabel}>Acompañante {index + 1}</Text>
+              <Pressable onPress={() => removeCompanion(index)} hitSlop={8}>
+                <Text style={ui.link}>Quitar</Text>
+              </Pressable>
+            </View>
+            <Field
+              label="Nombre"
+              value={companion.firstName}
+              onChangeText={(value) => updateCompanion(index, 'firstName', value)}
+            />
+            <Field
+              label="Apellido"
+              value={companion.lastName}
+              onChangeText={(value) => updateCompanion(index, 'lastName', value)}
+            />
+            <Field
+              label="Documento"
+              value={companion.document}
+              onChangeText={(value) => updateCompanion(index, 'document', value)}
+              autoCapitalize="none"
+            />
+          </View>
+        ))}
+        <Button
+          label="Agregar acompañante"
+          variant="secondary"
+          onPress={addCompanion}
+          disabled={companions.length >= MAX_COMPANIONS}
+        />
+
+        <Divider />
+
+        <Text style={styles.advancedTitle}>Vehículo</Text>
+        <ToggleRow label="Ingresa en vehículo" value={hasVehicle} onValueChange={setHasVehicle} />
+        {hasVehicle ? (
+          <Field
+            label="Placa"
+            value={plate}
+            onChangeText={setPlate}
+            placeholder="ABC123"
+            autoCapitalize="characters"
+          />
+        ) : null}
+
+        <Divider />
+
+        <Text style={styles.advancedTitle}>Horario</Text>
         {mode === 'today' ? (
           <ToggleRow
             label="Entrada inmediata"
@@ -761,10 +806,21 @@ export default function CreatePassScreen() {
             <DateTimeField label="Hora final" value={endTime} mode="time" onChange={setEndTime} />
           </>
         ) : null}
-      </Card>
 
-      <Card>
-        <Text style={ui.sectionTitle}>Usos</Text>
+        <Divider />
+
+        {/* 1 uso no es una ayuda: es lo que va a decir el pase, y se queda a la vista. */}
+        <HelpTitle
+          title="Usos"
+          style={styles.advancedTitle}
+          help={
+            entryOnly
+              ? 'El pase se consume al entrar y no hace falta registrar la salida.'
+              : recurrence === 'once'
+                ? 'Se cuentan en total, sin importar el día.'
+                : 'Se reinician cada día. 1 uso = entrada y salida.'
+          }
+        />
         {entryOnly ? (
           <Text style={ui.body}>1 uso. El pase se consume al entrar.</Text>
         ) : (
@@ -775,37 +831,36 @@ export default function CreatePassScreen() {
             keyboardType="number-pad"
           />
         )}
-        <Text style={ui.muted}>
-          {entryOnly
-            ? 'No hace falta registrar la salida.'
-            : recurrence === 'once'
-              ? 'Se cuentan en total, sin importar el día.'
-              : 'Se reinician cada día. 1 uso = entrada y salida.'}
-        </Text>
         <ToggleRow
           label="Sólo entrada"
           hint="Desmarcado, el pase permite entrar y salir."
           value={entryOnly}
           onValueChange={setEntryOnly}
         />
-      </Card>
 
-      <Card>
-        <Text style={ui.sectionTitle}>PIN (opcional)</Text>
+        <Divider />
+
+        <HelpTitle
+          title="PIN (opcional)"
+          style={styles.advancedTitle}
+          help="Con PIN, el visitante lo necesita para abrir el link y ver el QR. Después de varios intentos fallidos el link se bloquea un rato. En la portería se escanea igual."
+        />
         <Field
           label="PIN de 4 dígitos"
           value={pin}
           onChangeText={setPin}
-          placeholder="Solo si quieres proteger el link"
           keyboardType="number-pad"
           secureTextEntry
           maxLength={4}
         />
-      </Card>
+      </CollapsibleSection>
 
       <Card>
         <Text style={ui.sectionTitle}>Resumen</Text>
         <Text style={ui.body}>{describeRule(new Date())}</Text>
+        <Text style={ui.muted}>
+          {unitLoading ? 'Cargando unidad…' : (unitLabel ?? 'Unidad asignada')}
+        </Text>
       </Card>
 
       {error ? <Text style={ui.error}>{error}</Text> : null}
@@ -834,6 +889,12 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: typography.small,
     fontWeight: '600',
+  },
+  /** Subtítulo de cada grupo dentro de Opciones avanzadas. */
+  advancedTitle: {
+    color: colors.text,
+    fontSize: typography.body,
+    fontWeight: '700',
   },
   companionRow: {
     gap: spacing.sm,
@@ -918,8 +979,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   chip: {
-    width: 40,
-    height: 40,
+    width: layout.touchTarget,
+    height: layout.touchTarget,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,

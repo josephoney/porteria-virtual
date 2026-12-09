@@ -1,24 +1,17 @@
-import type { PassQrResponse, PassStatus, PassTicketTone } from '@porteria/shared';
-import { PASS_ACTION_LABEL, passAction, passTicketState } from '@porteria/shared';
-import * as Clipboard from 'expo-clipboard';
+import type { PassStatus, PassTicketTone } from '@porteria/shared';
+import { passTicketState } from '@porteria/shared';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Alert, Share, StyleSheet, Text, View } from 'react-native';
-import QRCode from 'react-native-qrcode-svg';
 
 import type { PassWithPath } from '@/api/passes';
-import { ApiError } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { homeForRole, modeForRole } from '@/auth/roles';
+import { QrIcon } from '@/components/tab-icons';
 import { Badge, Button, Card, LoadingView, Screen, ui } from '@/components/ui';
 import { errorMessage } from '@/lib/errors';
 import { formatDateTime, formatValidity } from '@/lib/format';
 import { colors, radius, spacing } from '@/theme';
-
-// El token se renueva al llegar a cero. El servidor acepta unos segundos de
-// desfase, así que el QR que quedó en pantalla sigue sirviendo mientras llega
-// el siguiente.
-const QR_REFRESH_AT_SECONDS = 0;
 
 function finalMessage(status: PassStatus): string {
   switch (status) {
@@ -59,9 +52,6 @@ export default function PassDetailScreen() {
   const initialShareUrl = Array.isArray(params.shareUrl) ? params.shareUrl[0] : params.shareUrl;
 
   const [pass, setPass] = useState<PassWithPath | null>(null);
-  const [qr, setQr] = useState<PassQrResponse | null>(null);
-  const [qrError, setQrError] = useState<string | null>(null);
-  const [seconds, setSeconds] = useState(0);
   const [shareUrl, setShareUrl] = useState<string | null>(initialShareUrl ?? null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -72,6 +62,9 @@ export default function PassDetailScreen() {
     try {
       const row = await request<PassWithPath>(`/api/passes/${passId}`);
       setPass(row);
+      // El detalle reconstruye el link con el token cifrado: compartir un pase
+      // ya creado no tiene que regenerar nada ni romper el link anterior.
+      if (row.shareUrl) setShareUrl(row.shareUrl);
       setError(null);
     } catch (loadError) {
       setError(errorMessage(loadError));
@@ -88,51 +81,6 @@ export default function PassDetailScreen() {
 
   const isActive = pass?.status === 'active';
   const paused = Boolean(pass?.qrPausedAt);
-  // Vencimiento medido con el reloj del dispositivo: el TTL llega como
-  // duración, así el desfase entre celular y servidor no altera el conteo.
-  const qrDeadlineRef = useRef(0);
-
-  const loadQr = useCallback(async () => {
-    if (!passId || !isActive || paused) return;
-    try {
-      const next = await request<PassQrResponse>(`/api/passes/${passId}/qr`);
-      qrDeadlineRef.current = Date.now() + next.expiresInSeconds * 1000;
-      setQr(next);
-      setQrError(null);
-      setSeconds(next.expiresInSeconds);
-    } catch (loadError) {
-      if (loadError instanceof ApiError && (loadError.status === 409 || loadError.status === 410)) {
-        await loadPass();
-        return;
-      }
-      setQrError(errorMessage(loadError));
-    }
-  }, [request, passId, isActive, paused, loadPass]);
-
-  useEffect(() => {
-    if (!isActive || paused) {
-      setQr(null);
-      return;
-    }
-
-    void loadQr();
-    const timer = setInterval(() => {
-      void loadPass();
-    }, 20_000);
-    return () => clearInterval(timer);
-  }, [isActive, paused, loadQr, loadPass]);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      const remaining = Math.max(0, Math.ceil((qrDeadlineRef.current - Date.now()) / 1000));
-      setSeconds(remaining);
-      if (qrDeadlineRef.current > 0 && remaining <= QR_REFRESH_AT_SECONDS) {
-        qrDeadlineRef.current = 0;
-        void loadQr();
-      }
-    }, 1_000);
-    return () => clearInterval(timer);
-  }, [loadQr]);
 
   const reactivate = useCallback(async () => {
     if (!passId) return;
@@ -183,8 +131,8 @@ export default function PassDetailScreen() {
   const confirmRegenerate = () =>
     new Promise<string | null>((resolve) => {
       Alert.alert(
-        'Generar link para compartir',
-        'El link anterior dejará de funcionar. ¿Continuar?',
+        'Generar link',
+        'Este pase no tiene un link vigente. Si generas uno nuevo, el link que compartiste antes dejará de funcionar. ¿Continuar?',
         [
           { text: 'Cancelar', style: 'cancel', onPress: () => resolve(null) },
           {
@@ -213,16 +161,19 @@ export default function PassDetailScreen() {
     const url = await ensureShareUrl();
     if (!url) return;
 
-    await Share.share({
-      message: `${pass.visitorFirstName} ${pass.visitorLastName} tiene un pase para ${pass.locationPath}. Abre el link: ${url}`,
-    });
-  };
+    const authorizer = session.user.name?.trim();
+    const visitor = `${pass.visitorFirstName} ${pass.visitorLastName}`.trim();
+    // El path llega jerárquico ("Torre A / Piso 1 / A-101"): dentro de una
+    // frase se lee mejor con espacios.
+    const place = pass.locationPath.replace(/\s*\/\s*/g, ' ').trim();
+    const sentence = authorizer
+      ? `${authorizer} autoriza a ${visitor} a ingresar a ${place}.`
+      : `${visitor} tiene un pase para ingresar a ${place}.`;
 
-  const onCopy = async () => {
-    const url = await ensureShareUrl();
-    if (!url) return;
-    await Clipboard.setStringAsync(url);
-    Alert.alert('Link copiado', 'Ya puedes pegarlo en WhatsApp o donde quieras.');
+    await Share.share({
+      message: `${sentence} Abre el link: ${url}`,
+      title: 'Pase de visitante',
+    });
   };
 
   const onRevoke = () => {
@@ -237,7 +188,6 @@ export default function PassDetailScreen() {
             try {
               await request(`/api/passes/${passId}/revoke`, { method: 'POST' });
               await loadPass();
-              setQr(null);
             } catch (revokeError) {
               Alert.alert('Error', errorMessage(revokeError));
             } finally {
@@ -276,11 +226,11 @@ export default function PassDetailScreen() {
   };
 
   const ticket = passTicketState(pass);
-  // Lo que hará este QR ahora: dejar entrar o dejar salir.
-  const action = passAction({ type: pass.type, presenceState: pass.presenceState });
 
+  // El encabezado nativo ya dice "Pase": el aire extra solo empujaba la tarjeta
+  // lejos de él, así que esta pantalla arranca pegada al encabezado.
   return (
-    <Screen>
+    <Screen topPadding={0}>
       <Card>
         <View style={styles.header}>
           <Text style={ui.heading}>
@@ -345,42 +295,14 @@ export default function PassDetailScreen() {
         <Card>
           <Text style={ui.sectionTitle}>QR pausado</Text>
           <Text style={ui.muted}>
-            El guardia denegó el ingreso. Reactívalo para permitir un nuevo intento.
+            El guardia denegó el ingreso. Mientras siga pausado, tu invitado no puede entrar:
+            reactívalo para permitir un nuevo intento.
           </Text>
-          <Button
-            label="Reactivar QR"
-            onPress={() => void reactivate()}
-            loading={acting}
-          />
+          <Button label="Reactivar QR" onPress={() => void reactivate()} loading={acting} />
         </Card>
-      ) : isActive ? (
-        <Card>
-          {qr ? (
-            <>
-              <Text style={styles.qrAction}>{PASS_ACTION_LABEL[action]}</Text>
-              <View style={styles.qrBox}>
-                <QRCode
-                  value={qr.token}
-                  size={236}
-                  backgroundColor={colors.white}
-                  color={colors.black}
-                  quietZone={8}
-                />
-              </View>
-              <Text style={styles.qrHint}>Se actualiza en {seconds}s</Text>
-              <Text style={ui.muted}>
-                Muestra este QR al guardia. Se renueva solo; no compartas una captura.
-              </Text>
-            </>
-          ) : (
-            <Text style={ui.muted}>Generando QR…</Text>
-          )}
-          {qrError ? <Text style={ui.error}>{qrError}</Text> : null}
-          {qrError ? (
-            <Button label="Reintentar QR" variant="secondary" onPress={() => void loadQr()} />
-          ) : null}
-        </Card>
-      ) : (
+      ) : null}
+
+      {!isActive ? (
         <Card>
           <Text style={ui.sectionTitle}>{finalMessage(pass.status)}</Text>
           <Text style={ui.muted}>
@@ -389,22 +311,27 @@ export default function PassDetailScreen() {
               : 'El pase ya no está activo.'}
           </Text>
         </Card>
-      )}
+      ) : null}
 
       {isActive ? (
         <>
-          <Button label="Compartir link" onPress={() => void onShare()} disabled={acting} />
+          {/* El QR lo muestra el invitado: acá se comparte el link, y la hoja del
+              sistema ya permite copiarlo. */}
           <Button
-            label="Copiar link"
-            variant="secondary"
-            onPress={() => void onCopy()}
+            label="Compartir QR"
+            icon={<QrIcon color={colors.white} size={20} />}
+            onPress={() => void onShare()}
             disabled={acting}
           />
           <Button label="Revocar pase" variant="danger" onPress={onRevoke} loading={acting} />
         </>
       ) : null}
 
-      <Button label="Regenerar link" variant="ghost" onPress={onRegenerate} disabled={acting} />
+      {/* Con el pase cerrado el servidor rechaza la regeneración: el botón solo
+          existe mientras haya algo que regenerar. */}
+      {isActive ? (
+        <Button label="Regenerar link" variant="ghost" onPress={onRegenerate} disabled={acting} />
+      ) : null}
       <Button label="Volver" variant="ghost" onPress={() => router.back()} />
     </Screen>
   );
@@ -447,27 +374,5 @@ const styles = StyleSheet.create({
   ticketText: {
     flex: 1,
     gap: 2,
-  },
-  qrBox: {
-    alignSelf: 'center',
-    backgroundColor: colors.white,
-    padding: spacing.sm,
-    borderRadius: 16,
-    marginVertical: spacing.sm,
-  },
-  qrAction: {
-    color: colors.text,
-    fontSize: 20,
-    fontWeight: '700',
-    letterSpacing: 1,
-    textAlign: 'center',
-    textTransform: 'uppercase',
-    marginBottom: spacing.xs,
-  },
-  qrHint: {
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: '700',
-    textAlign: 'center',
   },
 });

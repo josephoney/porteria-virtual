@@ -56,7 +56,8 @@ Superficies:
 - **Dashboard del residente**: badge «Pausada», ícono de reactivar en la fila y
   botón «Reactivar QR» en el diálogo del QR.
 - **App Expo en modo residente**: el detalle del pase muestra «QR pausado» y
-  «Reactivar QR»; mientras está pausado no genera el código.
+  «Reactivar QR»; mientras está pausado no se genera el código. La app no dibuja el
+  QR: el que lo muestra es el invitado desde el link compartido.
 - **Web pública del pase**: muestra el estado pausado en rojo (el visitante no
   puede reactivar).
 

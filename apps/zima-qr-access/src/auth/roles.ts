@@ -9,13 +9,13 @@ export function modeForRole(role: string): AppMode {
   return 'none';
 }
 
-export function homeForRole(role: string): '/home' | '/scan' | '/no-mode' {
-  switch (modeForRole(role)) {
-    case 'resident':
-      return '/home';
-    case 'guard':
-      return '/scan';
-    default:
-      return '/no-mode';
-  }
+/**
+ * Destino después de entrar: la app siempre abre en la pestaña Inicio.
+ *
+ * Antes devolvía `/home` para el residente y `/scan` para el guardia; ahora los
+ * dos roles entran por la misma pestaña y la barra inferior decide qué más
+ * pueden ver. Un rol sin modo no puede usar la app y va a la pantalla de aviso.
+ */
+export function homeForRole(role: string): '/inicio' | '/no-mode' {
+  return modeForRole(role) === 'none' ? '/no-mode' : '/inicio';
 }

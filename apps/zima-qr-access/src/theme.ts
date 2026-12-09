@@ -6,6 +6,8 @@ export const colors = {
   primary: '#6D8DFF',
   primaryPressed: '#5473E8',
   text: '#E8EDF7',
+  // #8A97B1 sobre background, surface y surfaceElevated da entre 5.0:1 y 6.4:1:
+  // pasa AA en los tres fondos, así que no hay que aclararlo más.
   textMuted: '#8A97B1',
   success: '#39C27F',
   warning: '#F2B84B',
@@ -41,6 +43,19 @@ export const typography = {
   title: 28,
   heading: 22,
   body: 16,
-  small: 13,
-  tiny: 11,
+  // El público incluye personas mayores: el texto secundario no baja de 15 y las
+  // etiquetas de estado no bajan de 12, aunque antes eran 13 y 11.
+  small: 15,
+  tiny: 12,
+} as const;
+
+/**
+ * Medidas de toque. Un control por debajo de `touchTarget` no se puede tocar
+ * con confianza de pie, con una mano o con temblor.
+ */
+export const layout = {
+  touchTarget: 48,
+  primaryAction: 52,
+  tabBar: 64,
+  header: 56,
 } as const;

@@ -11,6 +11,8 @@ import { apiFetch } from './client';
 
 export interface PassWithPath extends AccessPass {
   locationPath: string;
+  /** El detalle reconstruye el link vigente; null si venció o la fila es vieja. */
+  shareUrl?: string | null;
   /** The detail endpoint builds the readable rule; list rows omit it. */
   rule?: PassRuleSummary;
 }

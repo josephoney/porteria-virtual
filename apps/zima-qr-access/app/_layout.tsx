@@ -23,12 +23,17 @@ export default function RootLayout() {
             options={{ title: 'Elige un contexto', headerBackVisible: false }}
           />
           <Stack.Screen name="no-mode" options={{ title: 'Zima QR Access' }} />
-          {/* Misma marca compacta que la pantalla del guardia. */}
-          <Stack.Screen name="home" options={{ headerShown: false }} />
+          {/* Las pestañas traen su propio encabezado dentro de la pantalla. */}
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          {/* Estas pantallas se abren encima de la barra: conservan el gesto de
+              volver y no pierden la pestaña desde la que se abrieron. */}
           <Stack.Screen name="create" options={{ title: 'Nuevo pase' }} />
-          <Stack.Screen name="history" options={{ title: 'Historial' }} />
           <Stack.Screen name="pass/[id]" options={{ title: 'Pase' }} />
-          {/* La marca va dentro de la pantalla para que el header mida menos. */}
+          {/* Primer ingreso del guardia: el título lo pone la pantalla dentro y
+              el gesto de volver se desactiva cuando el nombre falta. */}
+          <Stack.Screen name="guard-profile" options={{ title: 'Mis datos', headerShown: false }} />
+          {/* Rutas antiguas: siguen existiendo como redirección a /inicio. */}
+          <Stack.Screen name="home" options={{ headerShown: false }} />
           <Stack.Screen name="scan" options={{ headerShown: false }} />
         </Stack>
       </AuthProvider>

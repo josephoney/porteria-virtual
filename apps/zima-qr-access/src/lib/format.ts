@@ -34,6 +34,16 @@ export function formatValidity(from: string | Date, until: string | Date): strin
   return `${formatDateTime(from)} → ${formatDateTime(until)}`;
 }
 
+/** Duración legible para un turno: segundos, minutos u horas y minutos. */
+export function formatDuration(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  if (hours > 0) return `${hours} h ${minutes} min`;
+  if (minutes > 0) return `${minutes} min`;
+  return `${total} s`;
+}
+
 export function statusLabel(status: string): string {
   switch (status) {
     case 'active':
@@ -51,6 +61,34 @@ export function statusLabel(status: string): string {
 
 export function presenceLabel(presence: string): string {
   return presence === 'inside' ? 'Dentro' : 'Fuera';
+}
+
+/** Tipo de punto de acceso en palabras: `door` es la puerta peatonal. */
+export function accessPointTypeLabel(type: string): string {
+  switch (type) {
+    case 'door':
+      return 'Puerta';
+    case 'gate':
+      return 'Portón';
+    case 'turnstile':
+      return 'Torniquete';
+    default:
+      return type;
+  }
+}
+
+/** Sentido del acceso: hacia dónde se registra el paso en esa puerta. */
+export function directionLabel(direction: string): string {
+  switch (direction) {
+    case 'entry':
+      return 'Solo entrada';
+    case 'exit':
+      return 'Solo salida';
+    case 'both':
+      return 'Entrada y salida';
+    default:
+      return direction;
+  }
 }
 
 export function roleLabel(role: string): string {
