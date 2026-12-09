@@ -8,9 +8,17 @@ export interface LoginRequest {
 
 export interface AuthUserSummary {
   id: string;
+  /** Persona dueña de la cuenta; el perfil del guardia se pide y edita por este id. */
+  personId?: string;
   email: string;
   name: string;
   isPlatformAdmin: boolean;
+  /**
+   * A `people.first_name` o `last_name` les falta contenido. `name` cae al
+   * correo cuando pasa esto, así que la app usa este flag para pedir el
+   * nombre en el primer ingreso del guardia.
+   */
+  nameMissing?: boolean;
 }
 
 export interface MembershipSummary {

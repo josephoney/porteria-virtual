@@ -24,7 +24,7 @@ import {
 import { isLeafAt } from '@porteria/shared';
 import config from '../config.js';
 import { maskDocument } from '../lib/mask-document.js';
-import { decryptLinkToken, encryptLinkToken, randomToken, sha256Hex } from '../lib/pass-tokens.js';
+import { decryptLinkToken, encryptLinkToken, randomLinkToken, sha256Hex } from '../lib/pass-tokens.js';
 import { buildLocationPath } from './location-path.service.js';
 import {
   isAuthorizableCommonArea,
@@ -223,7 +223,7 @@ export async function createPass(
   }
 
   const passId = randomUUID();
-  const linkToken = randomToken(32);
+  const linkToken = randomLinkToken();
   const linkExpiresAt = new Date(
     Math.min(Date.now() + config.passes.linkTtlMinutes * 60_000, validUntil.getTime()),
   );
@@ -558,7 +558,7 @@ export async function createPassBatch(
     await db.transaction(async (tx) => {
       for (const visitor of valid) {
         const passId = randomUUID();
-        const linkToken = randomToken(32);
+        const linkToken = randomLinkToken();
         const linkExpiresAt = new Date(
           Math.min(Date.now() + config.passes.linkTtlMinutes * 60_000, window.validUntil.getTime()),
         );
@@ -898,7 +898,7 @@ export async function regenerateLink(
   if (!owned.ok) return owned;
   if (owned.data.status !== PassStatus.Active) return { ok: false, code: 'conflict' };
 
-  const token = randomToken(32);
+  const token = randomLinkToken();
   const linkExpiresAt = new Date(
     Math.min(Date.now() + config.passes.linkTtlMinutes * 60_000, owned.data.validUntil.getTime()),
   );

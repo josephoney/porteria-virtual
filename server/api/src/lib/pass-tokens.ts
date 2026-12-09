@@ -16,6 +16,18 @@ export function randomToken(bytes = 32): string {
 }
 
 /**
+ * Token del link público del pase.
+ *
+ * `randomToken` devuelve hex: 32 bytes son 64 caracteres pegados en un
+ * mensaje de WhatsApp. Base64url con 12 bytes da 16 caracteres (96 bits de
+ * entropía) y los links viejos de 64 caracteres siguen funcionando porque el
+ * servidor busca por hash, no por formato.
+ */
+export function randomLinkToken(): string {
+  return randomBytes(12).toString('base64url');
+}
+
+/**
  * The stored hash is what validates a public link, but the resident also needs
  * to read the link again from the history. AES-GCM keeps a recoverable copy
  * without ever storing the token in clear text.

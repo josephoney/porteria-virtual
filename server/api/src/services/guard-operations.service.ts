@@ -439,32 +439,78 @@ export async function updateGuardProfile(input: {
     .limit(1);
   if (!person) return { ok: false, code: 'not_found' };
 
-  const values = {
-    personId: input.personId,
-    bloodType: input.data.bloodType ?? null,
-    supervisorName: input.data.supervisorName ?? null,
-    supervisorPhone: input.data.supervisorPhone ?? null,
-    emergencyContactName: input.data.emergencyContactName ?? null,
-    emergencyContactPhone: input.data.emergencyContactPhone ?? null,
-    updatedByPersonId: input.requester.personId ?? null,
-    updatedAt: new Date(),
-  };
+  // El PATCH es parcial: un campo que no llega conserva lo que ya estaba. Antes
+  // se escribía `?? null` para todos, así que mandar solo el nombre borraba el
+  // RH y los contactos de emergencia.
+  const [currentProfile] = await db
+    .select()
+    .from(guardProfiles)
+    .where(eq(guardProfiles.personId, input.personId))
+    .limit(1);
 
-  await db
-    .insert(guardProfiles)
-    .values(values)
-    .onConflictDoUpdate({
-      target: guardProfiles.personId,
-      set: {
-        bloodType: values.bloodType,
-        supervisorName: values.supervisorName,
-        supervisorPhone: values.supervisorPhone,
-        emergencyContactName: values.emergencyContactName,
-        emergencyContactPhone: values.emergencyContactPhone,
-        updatedByPersonId: values.updatedByPersonId,
-        updatedAt: values.updatedAt,
-      },
-    });
+  const incomingProfile = {
+    bloodType: input.data.bloodType,
+    supervisorName: input.data.supervisorName,
+    supervisorPhone: input.data.supervisorPhone,
+    emergencyContactName: input.data.emergencyContactName,
+    emergencyContactPhone: input.data.emergencyContactPhone,
+  };
+  const profileTouched = Object.values(incomingProfile).some((value) => value !== undefined);
+
+  if (profileTouched) {
+    const profileValues = {
+      bloodType:
+        incomingProfile.bloodType !== undefined
+          ? incomingProfile.bloodType
+          : (currentProfile?.bloodType ?? null),
+      supervisorName:
+        incomingProfile.supervisorName !== undefined
+          ? incomingProfile.supervisorName
+          : (currentProfile?.supervisorName ?? null),
+      supervisorPhone:
+        incomingProfile.supervisorPhone !== undefined
+          ? incomingProfile.supervisorPhone
+          : (currentProfile?.supervisorPhone ?? null),
+      emergencyContactName:
+        incomingProfile.emergencyContactName !== undefined
+          ? incomingProfile.emergencyContactName
+          : (currentProfile?.emergencyContactName ?? null),
+      emergencyContactPhone:
+        incomingProfile.emergencyContactPhone !== undefined
+          ? incomingProfile.emergencyContactPhone
+          : (currentProfile?.emergencyContactPhone ?? null),
+    };
+
+    await db
+      .insert(guardProfiles)
+      .values({
+        personId: input.personId,
+        ...profileValues,
+        updatedByPersonId: input.requester.personId ?? null,
+        updatedAt: new Date(),
+      })
+      .onConflictDoUpdate({
+        target: guardProfiles.personId,
+        set: {
+          ...profileValues,
+          updatedByPersonId: input.requester.personId ?? null,
+          updatedAt: new Date(),
+        },
+      });
+  }
+
+  // Nombre, apellido y teléfono son de `people`: la sesión los lee de ahí.
+  const personValues = {
+    ...(input.data.firstName !== undefined ? { firstName: input.data.firstName } : {}),
+    ...(input.data.lastName !== undefined ? { lastName: input.data.lastName } : {}),
+    ...(input.data.phone !== undefined ? { phone: input.data.phone || null } : {}),
+  };
+  if (Object.keys(personValues).length > 0) {
+    await db
+      .update(people)
+      .set({ ...personValues, updatedAt: new Date() })
+      .where(eq(people.id, input.personId));
+  }
 
   await insertEvent({
     eventType: 'guard_profile.updated',
@@ -475,11 +521,30 @@ export async function updateGuardProfile(input: {
     metadata: { personId: input.personId, fields: Object.keys(input.data) },
   });
 
+  // Se relee la persona para que la respuesta traiga el nombre recién guardado.
+  const [updatedPerson] = await db
+    .select({
+      id: people.id,
+      firstName: people.firstName,
+      lastName: people.lastName,
+      documentType: people.documentType,
+      documentNumber: people.documentNumber,
+      phone: people.phone,
+      email: accounts.email,
+    })
+    .from(people)
+    .leftJoin(accounts, eq(accounts.personId, people.id))
+    .where(eq(people.id, input.personId))
+    .limit(1);
+
   const [profile] = await db
     .select()
     .from(guardProfiles)
     .where(eq(guardProfiles.personId, input.personId))
     .limit(1);
 
-  return { ok: true, data: profileDto(person, person.email, profile ?? null) };
+  return {
+    ok: true,
+    data: profileDto(updatedPerson ?? person, (updatedPerson ?? person).email, profile ?? null),
+  };
 }

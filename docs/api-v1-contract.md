@@ -140,7 +140,19 @@ Todas las rutas devuelven el mismo sobre:
 | GET    | `/api/guard/shifts`                         | guard, community_admin, org_admin |
 | GET    | `/api/guard/active-guards`                  | community_admin, org_admin        |
 
-### 5.7 Bitácora de accesos
+### 5.7 Perfil del guardia
+
+| Método | Ruta                                                   | Rol                               |
+| ------ | ------------------------------------------------------ | --------------------------------- |
+| GET    | `/api/communities/:communityId/guards`                 | community_admin, org_admin        |
+| GET    | `/api/communities/:communityId/guards/:personId`       | guard (el propio), admin          |
+| PATCH  | `/api/communities/:communityId/guards/:personId/profile` | guard (el propio), admin        |
+
+El `PATCH` es parcial: los campos que no llegan conservan su valor. `firstName`,
+`lastName` y `phone` se escriben en `people`; `bloodType`, `supervisorName`,
+`supervisorPhone`, `emergencyContactName` y `emergencyContactPhone` en `guard_profiles`.
+
+### 5.8 Bitácora de accesos
 
 | Método | Ruta                         | Rol                               |
 | ------ | ---------------------------- | --------------------------------- |
@@ -151,7 +163,7 @@ Todas las rutas devuelven el mismo sobre:
 
 La bitácora es inmutable: no hay `PATCH` ni `DELETE`.
 
-### 5.8 Accesos físicos
+### 5.9 Accesos físicos
 
 | Método | Ruta                                              | Rol                                      |
 | ------ | ------------------------------------------------- | ---------------------------------------- |
@@ -161,7 +173,7 @@ La bitácora es inmutable: no hay `PATCH` ni `DELETE`.
 | DELETE | `/api/communities/:communityId/access-points/:id` | org_admin, community_admin (baja lógica) |
 | GET    | `/api/communities/:communityId/access-points/:accessPointId/guards` | org_admin, community_admin |
 
-### 5.8.1 Puesto de trabajo del guardia
+### 5.9.1 Puesto de trabajo del guardia
 
 | Método | Ruta                               | Rol                        |
 | ------ | ---------------------------------- | -------------------------- |
@@ -172,7 +184,7 @@ Body del `PUT`: `{ "accessPointId": "uuid" | null }`. Solo aplica a membresías 
 con comunidad y a un acceso activo de esa comunidad; `null` desasigna y es idempotente.
 La asignación es informativa: no restringe en qué acceso inicia turno el guardia.
 
-### 5.9 Administración de comunidad y ubicaciones
+### 5.10 Administración de comunidad y ubicaciones
 
 | Grupo              | Rutas base                                                                      |
 | ------------------ | ------------------------------------------------------------------------------- |
@@ -200,7 +212,7 @@ Cada comunidad tiene como máximo una estructura de ubicación. `location_struct
 
 `PATCH /api/platform/organizations/:id` acepta `{ name?, slug?, administratorEmail? }` (solo platform admin) y responde `{ organization, administrator }`. Cambiar el administrador a un correo con cuenta transfiere el rol en el acto y desactiva los `org_admin` anteriores; a un correo sin cuenta crea una invitación `org_admin`, mantiene activo al administrador actual y devuelve `acceptUrl` una única vez. Nombre duplicado responde `409 organization_name_taken`; organización inexistente, `404`.
 
-### 5.10 Internos
+### 5.11 Internos
 
 `/api/internal/*` es para signaling, MQTT bridge y workers. Requiere `X-Internal-Api-Key`; no es parte del contrato de clientes.
 
@@ -212,7 +224,14 @@ Cada comunidad tiene como máximo una estructura de ubicación. `location_struct
 {
   "accessToken": "…",
   "refreshToken": "…",
-  "user": { "id": "uuid", "email": "…", "name": "…", "isPlatformAdmin": false },
+  "user": {
+    "id": "uuid",
+    "personId": "uuid",
+    "email": "…",
+    "name": "…",
+    "isPlatformAdmin": false,
+    "nameMissing": false
+  },
   "activeMembership": {
     "id": "uuid",
     "role": "owner",

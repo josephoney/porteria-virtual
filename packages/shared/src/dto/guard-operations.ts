@@ -53,6 +53,10 @@ export interface GuardDetail {
 }
 
 export interface UpdateGuardProfileDto {
+  /** Nombre y apellido viven en `people`: el primer ingreso del guardia los pide aquí. */
+  firstName?: string;
+  lastName?: string;
+  phone?: string | null;
   bloodType?: string | null;
   supervisorName?: string | null;
   supervisorPhone?: string | null;

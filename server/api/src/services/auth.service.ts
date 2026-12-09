@@ -74,6 +74,8 @@ interface AuthAccount {
   personId: string;
   email: string;
   name: string;
+  /** La persona no tiene nombre o apellido cargados. */
+  nameMissing: boolean;
   isPlatformAdmin: boolean;
   active: boolean;
 }
@@ -81,8 +83,10 @@ interface AuthAccount {
 function toAuthUser(user: AuthAccount, isPlatformAdmin = user.isPlatformAdmin): AuthUserSummary {
   return {
     id: user.accountId,
+    personId: user.personId,
     email: user.email,
     name: user.name,
+    nameMissing: user.nameMissing,
     isPlatformAdmin,
   };
 }
@@ -182,6 +186,8 @@ function toAuthAccount(row: AccountPersonRow): AuthAccount {
     personId: row.personId,
     email: row.email,
     name: name || row.email,
+    // El nombre cae al correo cuando falta, así que la carencia se marca aparte.
+    nameMissing: !row.firstName.trim() || !row.lastName.trim(),
     isPlatformAdmin: row.isPlatformAdmin,
     active: row.active,
   };
@@ -312,18 +318,12 @@ async function resolveMembership(
   personId: string,
   membershipId: string,
 ): Promise<MembershipSummary | null> {
-  const [membership] = await db
-    .select()
-    .from(memberships)
-    .where(
-      and(
-        eq(memberships.id, membershipId),
-        eq(memberships.personId, personId),
-        eq(memberships.status, 'active'),
-      ),
-    )
-    .limit(1);
-  return membership ? toMembershipSummary(membership) : null;
+  // Se resuelve con la misma consulta que el login para que el refresco de
+  // sesión y el cambio de contexto no pierdan `communityName` ni `unitName`:
+  // la app los lee de la membresía activa y, sin ellos, el home mostraba
+  // "Sin comunidad asignada" aunque la membresía sí tuviera comunidad.
+  const activeMemberships = await getActiveMemberships(personId);
+  return activeMemberships.find((membership) => membership.id === membershipId) ?? null;
 }
 
 export async function refreshToken(token: string): Promise<RefreshResponse | null> {

@@ -526,6 +526,11 @@ export const guardRosterQuerySchema = z.object({
 });
 
 export const updateGuardProfileSchema = z.object({
+  // Nombre y apellido son de `people`, no de `guard_profiles`. Con `trim().min(1)`
+  // una cadena vacía no borra el nombre por accidente.
+  firstName: z.string().trim().min(1).max(120).optional(),
+  lastName: z.string().trim().min(1).max(120).optional(),
+  phone: z.string().trim().max(30).nullable().optional(),
   bloodType: z.string().max(8).nullable().optional(),
   supervisorName: z.string().max(120).nullable().optional(),
   supervisorPhone: z.string().max(30).nullable().optional(),
