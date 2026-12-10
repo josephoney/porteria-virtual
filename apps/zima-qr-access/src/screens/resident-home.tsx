@@ -6,6 +6,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { PassWithPath } from '@/api/passes';
 import { useAuth } from '@/auth/AuthContext';
 import { AppHeader } from '@/components/app-header';
+import { InstallCard } from '@/components/install-card';
 import { Badge, Button, Card, EmptyState, LoadingView, TabScreen, ui } from '@/components/ui';
 import { useFocusReload } from '@/hooks/use-focus-reload';
 import { errorMessage } from '@/lib/errors';
@@ -127,6 +128,8 @@ export function ResidentHomeScreen() {
                 );
               })
             )}
+
+            <InstallCard />
 
             {passes.length > HOME_PASS_LIMIT ? (
               <Button

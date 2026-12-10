@@ -139,17 +139,35 @@ Dos variables quedan horneadas en el build y obligan a reconstruir la imagen si 
 login del dashboard). La segunda es opcional: sin valor el enlace no se dibuja, así que
 un despliegue sin PWA no expone una URL muerta.
 
+### Aviso de instalación dentro de la app (en vez de confiar en el navegador)
+
+Ningún navegador instala la PWA solo: la opción vive en un menú que cambia por plataforma
+y, en la prueba real del despliegue, nadie la encontró. La app se ofrece a sí
+misma desde `src/components/install-card.tsx`, sobre `src/lib/install.web.ts`:
+
+- Con `beforeinstallprompt` (Chromium de escritorio y Android) el evento se captura con
+  `preventDefault()` y se reofrece desde un botón "Instalar". El evento es de un solo uso:
+  se descarta después de `userChoice`.
+- Sin el evento (iOS, o Android que no lo expone) el botón se reemplaza por la instrucción
+  del sistema: "Compartir → Añadir a pantalla de inicio" en iOS, "menú → Instalar
+  aplicación" en Android. En escritorio sin el evento no se muestra nada: la barra de
+  direcciones ya lo ofrece y el aviso solo sería ruido.
+- Con `display-mode: standalone` (ya instalada) el aviso no existe. "Ahora no" se guarda en
+  `localStorage`, no en el servidor: es una preferencia del dispositivo.
+- El botón es secundario; la acción principal de esa pantalla sigue siendo "Ingresar".
+
 ## Riesgos
 
-| Riesgo                                                                           | Mitigación                                                                                                                                 |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `react-native-web` altera el bundle nativo                                       | Metro resuelve por plataforma; se valida con `expo export -p web` y con `typecheck`; sin cambios en archivos compartidos más allá del gate |
-| Ruta de guardia accesible por URL directa en web (`/turno`, `/accesos`)          | El layout de pestañas redirige antes de montar; el escáner no se abre sin turno                                                            |
-| Selector de fechas en la PWA no abre (Fase 3)                                    | Resuelto: `date-time-field.web.tsx` con `input[type=date]`/`input[type=time]`, verificado sobre el export                                  |
-| Compartir depende de `navigator.share`, que no existe en escritorio ni sin HTTPS | Respaldo en portapapeles con aviso al usuario; la hoja nativa queda por probar en teléfono                                                 |
-| Compose falla si falta `RESIDENT_APP_HOST`                                       | `:?falta RESIDENT_APP_HOST` detiene el despliegue antes de que Caddy intente el certificado                                                |
-| CORS bloquea la PWA en desarrollo                                                | `CORS_ORIGINS` con `http://localhost:8081` y el origen LAN de Metro                                                                        |
-| Íconos borrosos o recortados                                                     | Se generan desde el PNG de 1024 y el maskable usa zona segura del 80 %                                                                     |
+| Riesgo                                                                                | Mitigación                                                                                                                                 |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `react-native-web` altera el bundle nativo                                            | Metro resuelve por plataforma; se valida con `expo export -p web` y con `typecheck`; sin cambios en archivos compartidos más allá del gate |
+| Ruta de guardia accesible por URL directa en web (`/turno`, `/accesos`)               | El layout de pestañas redirige antes de montar; el escáner no se abre sin turno                                                            |
+| Selector de fechas en la PWA no abre (Fase 3)                                         | Resuelto: `date-time-field.web.tsx` con `input[type=date]`/`input[type=time]`, verificado sobre el export                                  |
+| Compartir depende de `navigator.share`, que no existe en escritorio ni sin HTTPS      | Respaldo en portapapeles con aviso al usuario; la hoja nativa queda por probar en teléfono                                                 |
+| `beforeinstallprompt` no dispara (navegador sin soporte, o el usuario ya la descartó) | Instrucción manual por plataforma; en escritorio sin el evento el aviso se omite en vez de mostrar un botón muerto                         |
+| Compose falla si falta `RESIDENT_APP_HOST`                                            | `:?falta RESIDENT_APP_HOST` detiene el despliegue antes de que Caddy intente el certificado                                                |
+| CORS bloquea la PWA en desarrollo                                                     | `CORS_ORIGINS` con `http://localhost:8081` y el origen LAN de Metro                                                                        |
+| Íconos borrosos o recortados                                                          | Se generan desde el PNG de 1024 y el maskable usa zona segura del 80 %                                                                     |
 
 ## Verificación
 
@@ -165,5 +183,9 @@ un despliegue sin PWA no expone una URL muerta.
 6. Hecho: la paridad del residente se probó sobre el export servido en estático — el
    campo "Desde" es un `input[type=date]` editable, la hoja de cuenta no emite el error de
    botón anidado y "Cerrar sesión" confirma, vuelve al login y borra `zima.session`.
-7. Manual pendiente: instalar desde Chrome Android y verificar que el rol guardia no abre
+7. Hecho: instalación desde el propio export — con UA de iPhone el login muestra "Compartir →
+   Añadir a pantalla de inicio", un `beforeinstallprompt` sintético muestra el botón
+   "Instalar", "Ahora no" la oculta y la decisión sobrevive a la recarga, sin desborde a
+   390 px.
+8. Manual pendiente: instalar desde Chrome Android y verificar que el rol guardia no abre
    pestañas; en iOS, "Añadir a pantalla de inicio".

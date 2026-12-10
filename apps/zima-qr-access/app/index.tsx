@@ -6,6 +6,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { homeForRole } from '@/auth/roles';
 import { Button, Field, LoadingView, Screen, ui } from '@/components/ui';
 import { AuthBackground } from '@/components/auth-background';
+import { InstallCard } from '@/components/install-card';
 import { ZimaLogo } from '@/components/zima-logo';
 import { errorMessage } from '@/lib/errors';
 import { useVisualViewportHeight } from '@/lib/use-visual-viewport';
@@ -84,32 +85,35 @@ export default function LoginScreen() {
             <Text style={styles.subtitle}>Acceso a tu comunidad.</Text>
           </View>
 
-          <View style={[styles.formCard, styles.centerEnd]}>
-            <Text style={styles.kicker}>ACCESO SEGURO</Text>
-            <Field
-              label="Email"
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoComplete="email"
-              textContentType="emailAddress"
-              importantForAutofill="yes"
-              tone="auth"
-            />
-            <Field
-              label="Contraseña"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              autoCapitalize="none"
-              autoComplete="current-password"
-              textContentType="password"
-              importantForAutofill="yes"
-              tone="auth"
-            />
-            {error ? <Text style={ui.error}>{error}</Text> : null}
-            <Button label="Ingresar" onPress={onSubmit} loading={submitting} />
+          <View style={[styles.stack, styles.centerEnd]}>
+            <View style={styles.formCard}>
+              <Text style={styles.kicker}>ACCESO SEGURO</Text>
+              <Field
+                label="Email"
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoComplete="email"
+                textContentType="emailAddress"
+                importantForAutofill="yes"
+                tone="auth"
+              />
+              <Field
+                label="Contraseña"
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry
+                autoCapitalize="none"
+                autoComplete="current-password"
+                textContentType="password"
+                importantForAutofill="yes"
+                tone="auth"
+              />
+              {error ? <Text style={ui.error}>{error}</Text> : null}
+              <Button label="Ingresar" onPress={onSubmit} loading={submitting} />
+            </View>
+            <InstallCard />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -148,6 +152,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     maxWidth: 280,
     lineHeight: 22,
+  },
+  stack: {
+    gap: spacing.md,
   },
   formCard: {
     gap: spacing.md,

@@ -42,6 +42,40 @@ app nativa.
   `apple-mobile-web-app-status-bar-style` and `apple-mobile-web-app-title`
 - **AND** the document background is `#0B1220` so the standalone window has no white flash
 
+### Requirement: The app offers its own installation
+
+The web build SHALL invite the resident to install it while it runs in a browser tab, and
+SHALL show the platform instructions when the browser has no install dialog.
+
+Ningún navegador instala una PWA por su cuenta: la opción queda en un menú distinto en
+cada plataforma, así que la app muestra una tarjeta "Instala la app" construida sobre
+`src/lib/install.web.ts`.
+
+#### Scenario: Install button when the browser offers a prompt
+
+- **WHEN** the page runs in a browser tab and the browser fires `beforeinstallprompt`
+- **THEN** the login and the resident home show a card titled "Instala la app"
+- **AND** its button "Instalar" opens the browser install dialog from the captured event
+- **AND** the button is secondary so "Ingresar" stays the primary action of that screen
+
+#### Scenario: Manual instructions without an install prompt
+
+- **WHEN** the browser does not fire `beforeinstallprompt`
+- **THEN** iOS reads "Toca Compartir y elige «Añadir a pantalla de inicio»."
+- **AND** Android reads "En el menú del navegador elige «Instalar aplicación»."
+- **AND** desktop shows no card, because the address bar already offers the install
+
+#### Scenario: The notice does not come back
+
+- **WHEN** the resident chooses "Ahora no"
+- **THEN** the card disappears and the choice is remembered in `localStorage`
+- **AND** with `display-mode: standalone` the card is never rendered
+
+#### Scenario: The notice is web-only
+
+- **WHEN** the app runs in the native build
+- **THEN** `src/lib/install.ts` returns an invisible state and no install UI is rendered
+
 ### Requirement: Web build limited to the resident mode
 
 The web build SHALL expose only the resident experience; the guard flow remains in the

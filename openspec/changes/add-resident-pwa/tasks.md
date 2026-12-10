@@ -129,12 +129,25 @@
       tu teléfono" bajo el formulario de login, registro y recuperación, apuntando a
       `CONFIG.RESIDENT_APP_URL`. Sin `VITE_RESIDENT_APP_URL` el enlace no se dibuja: un
       despliegue sin PWA no queda con una URL muerta.
-- [ ] 6.4 Crear el registro A de `residente.<dominio>` y desplegar en staging con
+- [x] 6.4 Crear el registro A de `residente.<dominio>` y desplegar en staging con
       `RESIDENT_APP_HOST` en `.env.staging`. Sin esa variable Compose falla a propósito
-      (`falta RESIDENT_APP_HOST`) antes de que Caddy intente el certificado.
-- [ ] 6.5 Aviso de instalación dentro de la PWA cuando corre en el navegador
-      (`display-mode: browser`), con "Añadir a pantalla de inicio" para iOS, que no
-      expone `beforeinstallprompt`.
+      (`falta RESIDENT_APP_HOST`) antes de que Caddy intente el certificado. Hecho: el
+      dominio `residente.zimaseguridad.com.co` está en staging con certificado y sirve la
+      PWA. El primer `deploy/update.sh` falló justamente por la guarda, que es el
+      comportamiento buscado.
+- [x] 6.5 Aviso de instalación dentro de la PWA cuando corre en el navegador
+      (`display-mode: browser`). `src/lib/install.web.ts` escucha `beforeinstallprompt`
+      (con `preventDefault()`) y lo reofrece desde un botón propio; la forma compartida
+      está en `src/lib/install.types.ts` y `src/lib/install.ts` es el no-op nativo.
+      `src/components/install-card.tsx` se dibuja en el login (bajo el formulario) y en
+      la portada del residente, con `variant="secondary"` para no competir con
+      "Ingresar". Sin el evento cae a la instrucción manual: iOS "Compartir → Añadir a
+      pantalla de inicio", Android "menú → Instalar aplicación". En escritorio sin el
+      evento no se muestra, porque ahí la barra de direcciones ya ofrece instalar.
+      "Ahora no" persiste en `localStorage` (`zima.install.dismissed`) y con
+      `display-mode: standalone` el aviso no existe. Verificado con Playwright sobre el
+      export: UA de iPhone → texto de Compartir; evento sintético → botón "Instalar";
+      descartar y recargar sigue oculto; sin desborde horizontal en 390 px.
 - [ ] 6.6 Verificar instalación real: Chrome Android (instalable) e iOS Safari
       ("Añadir a pantalla de inicio"), con el rol guardia rechazado en web y la hoja
       nativa de compartir disponible por HTTPS.
