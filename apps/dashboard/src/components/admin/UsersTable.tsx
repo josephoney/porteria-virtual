@@ -89,6 +89,22 @@ const ROLE_LABELS: Record<string, string> = {
   staff: 'Staff',
 };
 
+/**
+ * El servidor exige unidad sólo a los roles que viven en una unidad
+ * (`validateMembershipScope`), y comunidad a todos menos admin de organización
+ * y staff. El formulario aplica la misma regla: si no, el alta termina en un
+ * 400 que quien llena el formulario no puede arreglar desde ahí.
+ */
+const UNIT_ROLES = ['owner', 'tenant', 'resident'];
+const COMMUNITY_REQUIRED_ROLES = [
+  'community_admin',
+  'operator',
+  'guard',
+  'owner',
+  'tenant',
+  'resident',
+];
+
 const DELETE_ERRORS: Record<string, string> = {
   last_org_admin: 'No puedes quitar la última asignación de administrador de la organización.',
   own_active_membership: 'No puedes quitar tu propia asignación activa.',
@@ -316,7 +332,6 @@ export function UsersTable() {
     documentNumber: '',
     phone: '',
     role: 'operator',
-    communityId: '',
     unitId: '',
   });
   const [communityIds, setCommunityIds] = useState<string[]>([]);
@@ -326,8 +341,9 @@ export function UsersTable() {
   const [fetchError, setFetchError] = useState('');
   const [creating, setCreating] = useState(false);
   const [createFieldErrors, setCreateFieldErrors] = useState<{
-    firstName?: string;
     email?: string;
+    community?: string;
+    unit?: string;
   }>({});
   const [assignmentUser, setAssignmentUser] = useState<UserData | null>(null);
   const [workstationTarget, setWorkstationTarget] = useState<{
@@ -406,22 +422,37 @@ export function UsersTable() {
       .catch(() => setCommunities([]));
   }, []);
 
+  // Un residente va a una sola comunidad: con dos no hay unidad posible.
+  const unitCommunityId = communityIds.length === 1 ? communityIds[0] : '';
+  const wantsUnit = UNIT_ROLES.includes(form.role);
+  const needsCommunity = COMMUNITY_REQUIRED_ROLES.includes(form.role);
+
   useEffect(() => {
-    if (!form.communityId) {
+    // Sólo los roles de unidad la necesitan: para el resto no se pide la lista.
+    if (!unitCommunityId || !wantsUnit) {
       setUnits([]);
       return;
     }
-    get<UnitOption[]>(`/api/communities/${form.communityId}/units`)
+    get<UnitOption[]>(`/api/communities/${unitCommunityId}/units`)
       .then(({ data }) => setUnits(data))
       .catch(() => setUnits([]));
-  }, [form.communityId]);
+  }, [unitCommunityId, wantsUnit]);
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
 
     const validation = {
-      firstName: requiredError(form.firstName, 'El nombre'),
       email: emailError(form.email),
+      community:
+        needsCommunity && communityIds.length === 0
+          ? 'Elige al menos una comunidad para este rol.'
+          : '',
+      unit:
+        wantsUnit && communityIds.length > 1
+          ? 'Un residente pertenece a una sola comunidad: elige una para asignarle unidad.'
+          : wantsUnit && communityIds.length === 1 && !form.unitId
+            ? 'Elige la unidad donde vive.'
+            : '',
     };
     setCreateFieldErrors(validation);
     if (hasErrors(validation)) return;
@@ -433,15 +464,17 @@ export function UsersTable() {
         emailSent: boolean;
         activationUrl?: string;
       }>('/api/users', {
-        email: form.email,
-        firstName: form.firstName,
-        lastName: form.lastName,
+        email: form.email.trim(),
+        // El correo alcanza: el servidor deriva el nombre cuando falta y el
+        // guardia lo completa al entrar por primera vez.
+        firstName: form.firstName.trim() || undefined,
+        lastName: form.lastName.trim() || undefined,
         documentNumber: form.documentNumber || undefined,
         phone: form.phone || undefined,
         role: form.role,
-        communityId: communityIds[0] || form.communityId || null,
-        ...(communityIds.length > 1 ? { communityIds } : {}),
-        locationUnitId: communityIds.length > 1 ? null : form.unitId || null,
+        communityId: communityIds[0] ?? null,
+        communityIds,
+        locationUnitId: wantsUnit && communityIds.length === 1 ? form.unitId || null : null,
       });
       setCommunityIds([]);
       setForm({
@@ -451,7 +484,6 @@ export function UsersTable() {
         documentNumber: '',
         phone: '',
         role: 'operator',
-        communityId: '',
         unitId: '',
       });
       if (!created.emailSent && created.activationUrl) {
@@ -687,25 +719,17 @@ export function UsersTable() {
                       </p>
                       <div className="grid gap-3 sm:grid-cols-2">
                         <div className="space-y-1">
-                          <Label htmlFor="new-first-name">Nombre</Label>
+                          <LabelWithHelp
+                            htmlFor="new-first-name"
+                            label="Nombre"
+                            help="Opcional: con el correo alcanza para crear la cuenta. El guardia completa sus datos al entrar por primera vez."
+                          />
                           <Input
                             id="new-first-name"
                             value={form.firstName}
-                            onChange={(e) => {
-                              setForm({ ...form, firstName: e.target.value });
-                              setCreateFieldErrors((prev) => ({ ...prev, firstName: '' }));
-                            }}
-                            {...fieldA11y('new-first-name', createFieldErrors.firstName)}
+                            onChange={(e) => setForm({ ...form, firstName: e.target.value })}
+                            placeholder="Opcional"
                           />
-                          {createFieldErrors.firstName && (
-                            <p
-                              id="new-first-name-error"
-                              role="alert"
-                              className="text-xs text-destructive"
-                            >
-                              {createFieldErrors.firstName}
-                            </p>
-                          )}
                         </div>
                         <div className="space-y-1">
                           <Label htmlFor="new-last-name">Apellido</Label>
@@ -713,6 +737,7 @@ export function UsersTable() {
                             id="new-last-name"
                             value={form.lastName}
                             onChange={(e) => setForm({ ...form, lastName: e.target.value })}
+                            placeholder="Opcional"
                           />
                         </div>
                         <div className="space-y-1">
@@ -766,7 +791,11 @@ export function UsersTable() {
                       <Label htmlFor="new-role">Rol</Label>
                       <Select
                         value={form.role}
-                        onValueChange={(v) => setForm({ ...form, role: v })}
+                        onValueChange={(v) => {
+                          setForm({ ...form, role: v, unitId: '' });
+                          if (v === 'org_admin') setCommunityIds([]);
+                          setCreateFieldErrors({});
+                        }}
                       >
                         <SelectTrigger id="new-role">
                           <SelectValue />
@@ -780,73 +809,76 @@ export function UsersTable() {
                         </SelectContent>
                       </Select>
                     </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="new-community">Comunidad</Label>
-                      <Select
-                        value={form.communityId || 'none'}
-                        onValueChange={(v) =>
-                          setForm({ ...form, communityId: v === 'none' ? '' : v, unitId: '' })
-                        }
-                      >
-                        <SelectTrigger id="new-community">
-                          <SelectValue placeholder="Sin comunidad" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="none">Sin comunidad</SelectItem>
-                          {communities.map((c) => (
-                            <SelectItem key={c.id} value={c.id}>
-                              {c.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
                     {form.role !== 'org_admin' && (
                       <div className="space-y-1">
                         <LabelWithHelp
-                          label="Comunidades asignadas"
-                          help="Para staff/community admin se puede asignar más de una comunidad."
+                          label="Comunidades"
+                          help="Un guardia o un administrador puede cubrir más de una comunidad. El residente, el propietario y el inquilino van a una sola: su unidad pertenece a una comunidad."
                         />
-                        <div className="grid max-h-32 gap-1 overflow-y-auto rounded border border-border p-2">
+                        <div className="grid max-h-40 gap-1 overflow-y-auto rounded border border-border p-2">
                           {communities.map((c) => (
                             <label key={c.id} className="flex items-center gap-2 text-xs">
                               <input
                                 type="checkbox"
                                 checked={communityIds.includes(c.id)}
-                                onChange={(event) =>
+                                onChange={(event) => {
                                   setCommunityIds((current) =>
                                     event.target.checked
                                       ? [...current, c.id]
                                       : current.filter((id) => id !== c.id),
-                                  )
-                                }
+                                  );
+                                  // La unidad es de una comunidad concreta: al cambiarlas
+                                  // deja de valer y se elige de nuevo.
+                                  setForm((current) => ({ ...current, unitId: '' }));
+                                  setCreateFieldErrors((prev) => ({
+                                    ...prev,
+                                    community: '',
+                                    unit: '',
+                                  }));
+                                }}
                               />
                               {c.name}
                             </label>
                           ))}
                         </div>
+                        {createFieldErrors.community && (
+                          <p role="alert" className="text-xs text-destructive">
+                            {createFieldErrors.community}
+                          </p>
+                        )}
                       </div>
                     )}
-                    <div className="space-y-1">
-                      <Label htmlFor="new-unit">Unidad</Label>
-                      <Select
-                        value={form.unitId || 'none'}
-                        onValueChange={(v) => setForm({ ...form, unitId: v === 'none' ? '' : v })}
-                        disabled={!form.communityId || communityIds.length > 1}
-                      >
-                        <SelectTrigger id="new-unit">
-                          <SelectValue placeholder="Sin unidad" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="none">Sin unidad</SelectItem>
-                          {units.map((u) => (
-                            <SelectItem key={u.id} value={u.id}>
-                              {u.code}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
+                    {wantsUnit && communityIds.length === 1 && (
+                      <div className="space-y-1">
+                        <Label htmlFor="new-unit">Unidad</Label>
+                        <Select
+                          value={form.unitId || 'none'}
+                          onValueChange={(v) => {
+                            setForm({ ...form, unitId: v === 'none' ? '' : v });
+                            setCreateFieldErrors((prev) => ({ ...prev, unit: '' }));
+                          }}
+                        >
+                          <SelectTrigger
+                            id="new-unit"
+                            {...fieldA11y('new-unit', createFieldErrors.unit)}
+                          >
+                            <SelectValue placeholder="Elige la unidad" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {units.map((u) => (
+                              <SelectItem key={u.id} value={u.id}>
+                                {u.code}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {createFieldErrors.unit && (
+                          <p id="new-unit-error" role="alert" className="text-xs text-destructive">
+                            {createFieldErrors.unit}
+                          </p>
+                        )}
+                      </div>
+                    )}
                     {error && (
                       <Alert variant="destructive">
                         <AlertDescription>{error}</AlertDescription>
