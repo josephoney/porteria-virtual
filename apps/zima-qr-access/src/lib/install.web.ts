@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 
 import type { InstallPromptState } from './install.types';
 
@@ -13,6 +13,53 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 const DISMISS_KEY = 'zima.install.dismissed';
+
+/*
+ * El evento vive en el módulo y no en el hook. Se dispara una sola vez por
+ * carga de página, y la pantalla que lo escucha (el login) se desmonta al
+ * entrar a la app: con el estado dentro del hook, el aviso se veía en el login
+ * una vez y no volvía a aparecer en la portada del residente. Registrado al
+ * importar el módulo, tampoco se pierde si el evento llega antes de que React
+ * monte.
+ */
+interface InstallStore {
+  event: BeforeInstallPromptEvent | null;
+  installed: boolean;
+}
+
+const store: InstallStore = { event: null, installed: false };
+
+const listeners = new Set<() => void>();
+let version = 0;
+
+function emit() {
+  version += 1;
+  for (const listener of listeners) listener();
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+const getVersion = () => version;
+const getZero = () => 0;
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', (event: Event) => {
+    // Sin esto el navegador muestra su propio cartel cuando le parece.
+    event.preventDefault();
+    store.event = event as BeforeInstallPromptEvent;
+    emit();
+  });
+  window.addEventListener('appinstalled', () => {
+    store.event = null;
+    store.installed = true;
+    emit();
+  });
+}
 
 function isStandalone(): boolean {
   if (window.matchMedia('(display-mode: standalone)').matches) return true;
@@ -40,29 +87,19 @@ function wasDismissed(): boolean {
 }
 
 export function useInstallPrompt(): InstallPromptState {
-  const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
+  // El contador de versión fuerza el re-render; el contenido se lee del store.
+  useSyncExternalStore(subscribe, getVersion, getZero);
   const [platform, setPlatform] = useState<InstallPromptState['platform']>(null);
   const [dismissed, setDismissed] = useState(true);
 
   useEffect(() => {
     // Instalada (o abierta desde el ícono): no hay nada que ofrecer.
-    if (isStandalone()) return;
-
+    if (isStandalone()) {
+      store.installed = true;
+      return;
+    }
     setPlatform(detectPlatform());
     setDismissed(wasDismissed());
-
-    const onBeforeInstall = (event: Event) => {
-      event.preventDefault();
-      setInstallEvent(event as BeforeInstallPromptEvent);
-    };
-    const onInstalled = () => setInstallEvent(null);
-
-    window.addEventListener('beforeinstallprompt', onBeforeInstall);
-    window.addEventListener('appinstalled', onInstalled);
-    return () => {
-      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
-      window.removeEventListener('appinstalled', onInstalled);
-    };
   }, []);
 
   const dismiss = useCallback(() => {
@@ -75,21 +112,24 @@ export function useInstallPrompt(): InstallPromptState {
   }, []);
 
   const promptInstall = useCallback(async () => {
-    if (!installEvent) return;
-    await installEvent.prompt();
-    const { outcome } = await installEvent.userChoice;
-    // El evento es de un solo uso: se descarta pase lo que pase.
-    setInstallEvent(null);
+    const event = store.event;
+    if (!event) return;
+    await event.prompt();
+    const { outcome } = await event.userChoice;
+    // El evento es de un solo uso: se descarta aunque el usuario cancele.
+    store.event = null;
+    emit();
     if (outcome === 'accepted') dismiss();
-  }, [installEvent, dismiss]);
+  }, [dismiss]);
 
+  const installEvent = store.event;
   const canPrompt = installEvent !== null;
   // Sin diálogo nativo igual sirve la instrucción manual en iOS y Android; en
   // escritorio no: la barra de direcciones ya ofrece instalar.
   const hasSomethingToSay = canPrompt || platform === 'ios' || platform === 'android';
 
   return {
-    visible: !dismissed && platform !== null && hasSomethingToSay,
+    visible: !dismissed && !store.installed && platform !== null && hasSomethingToSay,
     canPrompt,
     platform,
     promptInstall,

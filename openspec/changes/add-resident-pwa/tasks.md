@@ -148,6 +148,13 @@
       `display-mode: standalone` el aviso no existe. Verificado con Playwright sobre el
       export: UA de iPhone → texto de Compartir; evento sintético → botón "Instalar";
       descartar y recargar sigue oculto; sin desborde horizontal en 390 px.
+      Corrección posterior (probado en el despliegue): el aviso se veía en el login y
+      desaparecía al entrar a la app. El evento se guardaba en el estado del hook, y la
+      pantalla del login se desmonta al navegar, así que la instancia de la portada nunca
+      lo recibía (`beforeinstallprompt` se dispara una sola vez por carga). Ahora el
+      evento vive en un store de módulo con `useSyncExternalStore` y los listeners se
+      registran al importar el módulo; `appinstalled` deja `installed` en el store para
+      que el aviso no reaparezca como instrucción manual después de instalar.
 - [ ] 6.6 Verificar instalación real: Chrome Android (instalable) e iOS Safari
       ("Añadir a pantalla de inicio"), con el rol guardia rechazado en web y la hoja
       nativa de compartir disponible por HTTPS.

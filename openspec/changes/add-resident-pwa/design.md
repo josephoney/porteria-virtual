@@ -155,6 +155,12 @@ misma desde `src/components/install-card.tsx`, sobre `src/lib/install.web.ts`:
 - Con `display-mode: standalone` (ya instalada) el aviso no existe. "Ahora no" se guarda en
   `localStorage`, no en el servidor: es una preferencia del dispositivo.
 - El botón es secundario; la acción principal de esa pantalla sigue siendo "Ingresar".
+- El evento capturado vive en un store de módulo, no en el estado del hook. Se dispara una
+  sola vez por carga de página y el login se desmonta al entrar, así que una instancia
+  creada después (la portada del residente) nunca lo recibía: el aviso aparecía una vez y
+  desaparecía. Los listeners se registran al importar el módulo, para no perder un evento
+  que llegue antes de que React monte, y `appinstalled` marca el store como instalado para
+  que el aviso no reaparezca como instrucción manual.
 
 ## Riesgos
 
