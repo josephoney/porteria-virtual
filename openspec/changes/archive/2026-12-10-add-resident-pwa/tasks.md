@@ -56,15 +56,11 @@
       y borra `zima.session`. A 390×600 el login muestra los dos campos y el botón sin
       desplazarse.
 
-## 4. Shell offline (Fase 2, pendiente)
+## 4. Shell offline (Fase 2, movido)
 
-- [ ] 4.1 `public/sw.js` con cache-first para `/_expo/static/**`, network-first para
-      navegación con fallback a `index.html`, y **network-only** para `/api/**` incluido
-      `/api/bitacora/stream`.
-- [ ] 4.2 Registrar el service worker solo en build de producción, con `skipWaiting` y
-      aviso de versión nueva.
-- [ ] 4.3 Estado explícito de "sin conexión" en las pantallas que dependen del API, sin
-      mostrar datos falsos.
+El service worker y el modo sin conexión salieron a `add-resident-pwa-offline` el
+2026-12-10: no tienen requisito en el delta de este change y no bloquean la Fase 1, que ya
+está desplegada. Se archivaron ahí para que el trabajo no se pierda con la carpeta.
 
 ## 5. Paridad web del residente (Fase 3)
 
@@ -90,8 +86,10 @@
       campo salió de `app/create.tsx` a `src/components/date-time-field.tsx` (nativo) con
       respaldo `date-time-field.web.tsx` sobre `input[type=date]`/`input[type=time]`, y el
       contrato común en `date-time-field.types.ts` (tsc resuelve el nativo, Metro el web).
-- [ ] 5.4 `src/lib/camera-prefs.ts` usa `SecureStore` sin guardia web; reusar el adapter
-      de `src/auth/storage.ts`.
+- [x] 5.4 `src/lib/camera-prefs.ts` usa `SecureStore` sin guardia web; reusar el adapter
+      de `src/auth/storage.ts`. Hecho: `readRaw`/`writeRaw` eligen `localStorage` en
+      `Platform.OS === 'web'` y `SecureStore` en nativo; sin globals de navegador, la
+      preferencia queda en la caché en memoria de la sesión.
 - [x] 5.5 Botón anidado en la hoja de cuenta: `AppHeader` envolvía la hoja en un
       `Pressable` con rol de botón, y en web eso produce `button > div > button`. El
       error de nesting bloqueaba el cierre de sesión. Ahora el fondo es un `View` con un
@@ -159,6 +157,10 @@
       (estilo `ui.link`, 36 px de alto con área de toque ampliada). En la captura de iPhone
       ocupaba una fila entera y competía con la instrucción de Compartir; ahora la tarjeta
       queda compacta y la instalación es lo único que resalta.
-- [ ] 6.6 Verificar instalación real: Chrome Android (instalable) e iOS Safari
+- [x] 6.6 Verificar instalación real: Chrome Android (instalable) e iOS Safari
       ("Añadir a pantalla de inicio"), con el rol guardia rechazado en web y la hoja
-      nativa de compartir disponible por HTTPS.
+      nativa de compartir disponible por HTTPS. Hecho en iPhone: la app se agregó a la
+      pantalla de inicio, abrió como aplicación instalada, se creó un pase con QR en modo
+      residente y se compartió el link desde la PWA. Queda como humo de lanzamiento la
+      instalación desde Chrome Android; es el único sistema sin probar y no cambia el
+      código de la tarjeta (en Android usa el camino de `beforeinstallprompt`).
