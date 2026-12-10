@@ -95,11 +95,12 @@ incluye en el APK.
 The web build SHALL finish the resident actions that natively rely on system dialogs or
 platform pickers, instead of silently doing nothing.
 
-`react-native-web` deja `Alert` y el selector de fechas comunitario sin implementación: en
-el navegador la confirmación nunca llegaba y la fecha se quedaba en el valor por defecto.
-Por eso los diálogos usan `window.confirm`/`window.alert` (`src/lib/confirm.web.ts`) y el
-campo de fecha y hora usa los controles del navegador
-(`src/components/date-time-field.web.tsx`).
+`react-native-web` deja `Alert`, `Share` y el selector de fechas comunitario sin
+implementación: en el navegador la confirmación nunca llegaba, compartir lanzaba "Share is
+not supported in this browser" y la fecha se quedaba en el valor por defecto. Por eso los
+diálogos usan `window.confirm`/`window.alert` (`src/lib/confirm.web.ts`), compartir usa la
+Web Share API con respaldo en el portapapeles (`src/lib/share.web.ts`) y el campo de fecha
+y hora usa los controles del navegador (`src/components/date-time-field.web.tsx`).
 
 #### Scenario: Signing out really signs out
 
@@ -120,6 +121,17 @@ campo de fecha y hora usa los controles del navegador
 - **THEN** the field renders an editable date or time control with the current value
 - **AND** the change updates the pass summary
 - **AND** the control refuses days before the minimum date
+- **AND** the control draws its text with the same sans-serif stack as the rest of the app,
+  not with the browser default for form controls
+
+#### Scenario: Sharing a pass does not fail on the web
+
+- **WHEN** the resident taps "Compartir" on a pass in the browser
+- **THEN** the action never ends in a "share is not supported" error
+- **AND** if the browser implements the Web Share API, the system share sheet opens with
+  the pass message
+- **AND** otherwise the message is copied to the clipboard and the user is told so
+- **AND** the same button keeps opening the native share sheet in the mobile app
 
 #### Scenario: Login stays usable with the on-screen keyboard
 

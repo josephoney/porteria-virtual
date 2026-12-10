@@ -99,7 +99,18 @@ sufijo `.web.tsx` en vez de ramas `Platform.OS === 'web'` dentro del mismo compo
   `input[type=date]`/`input[type=time]`, que además abren el selector del sistema en el
   teléfono y respetan `min`/`max`. El contrato compartido vive en `.types.ts` porque `tsc`
   resuelve el archivo nativo y Metro el web: sin él, las props se desincronizan sin que
-  nadie lo note.
+  nadie lo note. Un `<input>` no hereda la tipografía de la app (react-native-web le pone
+  `font: 14px System` al `Text` y el `body` deja lo que traiga el navegador, serif en
+  Chrome), así que el control declara explícitamente la misma pila sans-serif y
+  `colorScheme: 'dark'` para los iconos del selector.
+- **Compartir** (`src/lib/share.ts` + `.web.ts`, forma en `share.types.ts`). `Share` de
+  react-native-web lanza "Share is not supported in this browser" al invocarse. La versión
+  web intenta `navigator.share` (solo existe en contexto seguro y en navegadores móviles
+  recientes) y, si no está o el usuario cancela, copia el texto con `expo-clipboard` y cae
+  a `document.execCommand('copy')` cuando la Clipboard API exige HTTPS. En los dos caminos
+  avisa por `notify`, así que el botón nunca se queda mudo. Se descartó abrir
+  `https://wa.me/?text=` en una pestaña nueva: decide por el usuario el canal y en web
+  pierde el contexto de la app.
 - **Teclado del login** (`src/lib/use-visual-viewport.ts`). `KeyboardAvoidingView` no
   reacciona en web y el teclado del teléfono sólo achica `window.visualViewport`, no el
   documento: con el alto viejo el campo de contraseña quedaba debajo del teclado. La
@@ -118,6 +129,7 @@ y el toque en "Cerrar sesión" no llegaba a nada. El fondo ahora es un `View` co
 | `react-native-web` altera el bundle nativo                                   | Metro resuelve por plataforma; se valida con `expo export -p web` y con `typecheck`; sin cambios en archivos compartidos más allá del gate |
 | Ruta de guardia accesible por URL directa en web (`/turno`, `/accesos`)      | El layout de pestañas redirige antes de montar; el escáner no se abre sin turno                                                            |
 | Selector de fechas en la PWA no abre (Fase 3)                              | Resuelto: `date-time-field.web.tsx` con `input[type=date]`/`input[type=time]`, verificado sobre el export |
+| Compartir depende de `navigator.share`, que no existe en escritorio ni sin HTTPS | Respaldo en portapapeles con aviso al usuario; la hoja nativa queda por probar en teléfono |
 | CORS bloquea la PWA en desarrollo                                            | `CORS_ORIGINS` con `http://localhost:8081` y el origen LAN de Metro                                                                        |
 | Íconos borrosos o recortados                                                 | Se generan desde el PNG de 1024 y el maskable usa zona segura del 80 %                                                                     |
 

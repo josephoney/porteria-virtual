@@ -76,8 +76,16 @@
       a `confirmAction`/`confirmDestructive`/`notify`. Límite: el diálogo del navegador
       no cambia el texto de los botones, así que título y mensaje tienen que explicar la
       acción sin depender del verbo del botón.
-- [ ] 5.2 Compartir pase: `Share.share` en `app/pass/[id].tsx` necesita
-      `navigator.share` con fallback a copiar el link.
+- [x] 5.2 Compartir pase: `Share` de react-native-web lanza *"Share is not supported
+      in this browser"* en cuanto se toca el botón. Se partió por plataforma:
+      `src/lib/share.ts` (nativo, `Share.share`), `src/lib/share.web.ts` y la forma en
+      `src/lib/share.types.ts`. La versión web intenta `navigator.share` y, si no existe o
+      el usuario cancela, copia el texto con `expo-clipboard` y cae a
+      `document.execCommand('copy')` si el navegador exige contexto seguro; en los dos
+      caminos avisa con `notify` que el link quedó copiado. Verificado sobre el export:
+      un solo aviso "Link copiado…". La rama de `navigator.share` (hoja nativa de
+      compartir) no se pudo ejercitar en el navegador de escritorio porque ahí no existe;
+      queda por probar en teléfono con HTTPS.
 - [x] 5.3 Fechas: `@react-native-community/datetimepicker` no renderiza nada en web. El
       campo salió de `app/create.tsx` a `src/components/date-time-field.tsx` (nativo) con
       respaldo `date-time-field.web.tsx` sobre `input[type=date]`/`input[type=time]`, y el
@@ -92,6 +100,13 @@
       `src/lib/use-visual-viewport.ts` (`window.visualViewport`) y `app/index.tsx` fija el
       alto de la pantalla a lo que de verdad se ve, con centrado por márgenes automáticos
       para que el contenido siga siendo alcanzable cuando no entra entero.
+- [x] 5.7 Tipografía de los campos de fecha: el `input` del navegador no hereda la
+      tipografía de la app (`Text` de react-native-web usa `font: 14px System` y el body
+      deja la fuente por defecto, que en Chrome es serif). `date-time-field.web.tsx`
+      declara la misma pila sans-serif que react-native-web
+      (`-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+      sans-serif`) y `colorScheme: 'dark'` para los iconos del selector. Confirmado en el
+      navegador: el control ya computa la pila sans-serif.
 
 ## 6. Despliegue (Fase 4, pendiente)
 

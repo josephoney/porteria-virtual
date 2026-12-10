@@ -2,7 +2,7 @@ import type { PassStatus, PassTicketTone } from '@porteria/shared';
 import { passTicketState } from '@porteria/shared';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Share, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import type { PassWithPath } from '@/api/passes';
 import { useAuth } from '@/auth/AuthContext';
@@ -12,6 +12,7 @@ import { Badge, Button, Card, LoadingView, Screen, ui } from '@/components/ui';
 import { confirmAction, confirmDestructive, notify } from '@/lib/confirm';
 import { errorMessage } from '@/lib/errors';
 import { formatDateTime, formatValidity } from '@/lib/format';
+import { shareText } from '@/lib/share';
 import { colors, radius, spacing } from '@/theme';
 
 function finalMessage(status: PassStatus): string {
@@ -164,7 +165,7 @@ export default function PassDetailScreen() {
       ? `${authorizer} autoriza a ${visitor} a ingresar a ${place}.`
       : `${visitor} tiene un pase para ingresar a ${place}.`;
 
-    await Share.share({
+    await shareText({
       message: `${sentence} Abre el link: ${url}`,
       title: 'Pase de visitante',
     });

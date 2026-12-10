@@ -113,8 +113,11 @@ const styles = {
     border: `1px solid ${colors.border}`,
     borderRadius: radius.md,
     backgroundColor: colors.surfaceElevated,
-    // Sin esto el texto de la fecha casi no se ve sobre el fondo oscuro.
-    fontFamily: 'inherit',
+    // El control no hereda la tipografía de la app: sin esto Chrome dibuja la
+    // fecha con su fuente por defecto (serif) y el campo desentona. Es la misma
+    // pila que react-native-web aplica al texto.
+    fontFamily:
+      '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
     fontSize: typography.body,
     // Le pide al navegador los iconos del selector en claro sobre oscuro.
     colorScheme: 'dark',
