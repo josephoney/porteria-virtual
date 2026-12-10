@@ -256,3 +256,19 @@ flowchart LR
 | Cartera/alícuotas | `add-billing` |
 | Pasarela de pagos | `add-payment-gateway` (Fase 3) |
 | Multi-comunidad / multi-tenant | `establish-domain-foundation` |
+
+## 8. Integración externa: clima del Inicio
+
+La tarjeta de día y hora del Inicio (app `zima-qr-access`) suma el clima actual de la
+comunidad sin pedir permiso de ubicación y sin exponer coordenadas al dispositivo.
+
+- `GET /api/weather/current` resuelve la comunidad desde la sesión y consulta
+  Open-Meteo (`WEATHER_BASE_URL`) con `communities.latitude` y `longitude`.
+- La respuesta es `{ available: true, temperatureC, condition, code, isDay, updatedAt }`
+  o `{ available: false }`; nunca incluye coordenadas.
+- La API cachea por comunidad durante `WEATHER_CACHE_TTL_MS` (10 minutos por defecto) y
+  corta la consulta con `WEATHER_TIMEOUT_MS`. Los fallos no se cachean.
+- Una comunidad sin coordenadas muestra sólo día y hora; el dashboard lo explica en el
+  campo Latitud.
+- Con `WEATHER_ENABLED=false` la integración queda apagada y la API responde
+  `available: false` sin salir a la red.

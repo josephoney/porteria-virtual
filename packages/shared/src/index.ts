@@ -167,6 +167,8 @@ export type {
   CreateBitacoraEntryDto,
 } from './dto/bitacora.js';
 
+export type { CurrentWeatherDto, WeatherNowDto, WeatherUnavailableDto } from './dto/weather.js';
+
 export { PassType, PassTypeValues } from './enums/index.js';
 export { PassStatus, PassStatusValues } from './enums/index.js';
 export { PresenceState, PresenceStateValues } from './enums/index.js';
@@ -227,8 +229,4 @@ export type {
   PassTicketTone,
 } from './utils/pass-ticket-state.js';
 export { PASS_ACTION_LABEL, passAction, passTicketState } from './utils/pass-ticket-state.js';
-export {
-  passStateBadge,
-  passStatusTone,
-  type PassStatusTone,
-} from './utils/pass-status-badge.js';
+export { passStateBadge, passStatusTone, type PassStatusTone } from './utils/pass-status-badge.js';

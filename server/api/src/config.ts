@@ -88,6 +88,12 @@ const config = {
   guardShifts: {
     maxHours: parseInt(process.env.GUARD_SHIFT_MAX_HOURS || '16', 10),
   },
+  weather: {
+    enabled: process.env.WEATHER_ENABLED !== 'false',
+    baseUrl: process.env.WEATHER_BASE_URL || 'https://api.open-meteo.com/v1/forecast',
+    timeoutMs: parseInt(process.env.WEATHER_TIMEOUT_MS || '3000', 10),
+    cacheTtlMs: parseInt(process.env.WEATHER_CACHE_TTL_MS || '600000', 10),
+  },
   photos: {
     maxBytes: parseInt(process.env.PHOTO_MAX_BYTES || '1048576', 10),
     retentionDays: parseInt(process.env.PHOTO_RETENTION_DAYS || '30', 10),

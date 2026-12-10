@@ -6,9 +6,12 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { PassWithPath } from '@/api/passes';
 import { useAuth } from '@/auth/AuthContext';
 import { AppHeader } from '@/components/app-header';
+import { DayWeatherCard } from '@/components/day-weather-card';
 import { InstallCard } from '@/components/install-card';
 import { Badge, Button, Card, EmptyState, LoadingView, TabScreen, ui } from '@/components/ui';
+import { useClock } from '@/hooks/use-clock';
 import { useFocusReload } from '@/hooks/use-focus-reload';
+import { useWeather } from '@/hooks/use-weather';
 import { errorMessage } from '@/lib/errors';
 import { formatDate, presenceLabel, statusLabel } from '@/lib/format';
 import { spacing } from '@/theme';
@@ -43,6 +46,8 @@ export function ResidentHomeScreen() {
   }, [request]);
 
   useFocusReload(load);
+  const clock = useClock();
+  const weather = useWeather();
 
   if (!session) return null;
 
@@ -54,6 +59,10 @@ export function ResidentHomeScreen() {
     <>
       <AppHeader title={`Hola${firstName ? `, ${firstName}` : ''}`} />
       <TabScreen>
+        {/* Día, hora y clima: el primer dato del cuerpo, también mientras
+            cargan los pases. */}
+        <DayWeatherCard now={clock} weather={weather} />
+
         {loading ? (
           <LoadingView message="Cargando tus pases…" />
         ) : (

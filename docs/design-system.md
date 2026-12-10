@@ -213,3 +213,10 @@ como párrafo permanente.
 - Un solo icono por concepto; no se duplica el texto debajo del campo.
 
 Componente: `apps/dashboard/src/components/ui/help-hint.tsx`.
+
+## Otras apps
+
+- `apps/zima-qr-access` (Expo) no usa Tailwind: su tema vive en `src/theme.ts`
+  (`colors`, `spacing`, `radius`, `typography`, `layout`). La tarjeta de día, hora y clima
+  del Inicio (`src/components/day-weather-card.tsx`) usa esos tokens, íconos SVG propios
+  y ninguna dependencia de UI nueva.

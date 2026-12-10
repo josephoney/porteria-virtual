@@ -1063,7 +1063,11 @@ export function AdminPanel() {
                   )}
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="space-y-1">
-                      <Label htmlFor="admin-community-latitude">Latitud</Label>
+                      <LabelWithHelp
+                        htmlFor="admin-community-latitude"
+                        label="Latitud"
+                        help="Con latitud y longitud la app muestra el clima de la comunidad en el Inicio. Sin ellas, esa tarjeta queda sólo con día y hora."
+                      />
                       <Input
                         id="admin-community-latitude"
                         type="number"

@@ -18,6 +18,13 @@ const timeFormatter = new Intl.DateTimeFormat('es-AR', {
   hour12: false,
 });
 
+const weekdayFormatter = new Intl.DateTimeFormat('es-AR', { weekday: 'long' });
+
+const dayMonthFormatter = new Intl.DateTimeFormat('es-AR', {
+  day: 'numeric',
+  month: 'long',
+});
+
 export function toDate(value: string | Date): Date {
   return value instanceof Date ? value : new Date(value);
 }
@@ -33,6 +40,12 @@ export function formatTime(value: string | Date): string {
 export function formatDateTime(value: string | Date): string {
   const date = toDate(value);
   return `${dateFormatter.format(date)} · ${timeFormatter.format(date)}`;
+}
+
+/** Día y fecha del Inicio: "miércoles 10 de diciembre". */
+export function formatDayLabel(value: string | Date): string {
+  const date = toDate(value);
+  return `${weekdayFormatter.format(date)} ${dayMonthFormatter.format(date)}`;
 }
 
 /** Fecha numérica corta (10/12/26) para la vigencia del pase. */

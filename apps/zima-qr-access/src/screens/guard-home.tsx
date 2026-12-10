@@ -2,9 +2,12 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthContext';
 import { AppHeader } from '@/components/app-header';
+import { DayWeatherCard } from '@/components/day-weather-card';
 import { HelpTitle } from '@/components/help-hint';
 import { Badge, Button, Card, LoadingView, TabScreen, ui } from '@/components/ui';
+import { useClock } from '@/hooks/use-clock';
 import { useGuardShift, useShiftElapsed } from '@/hooks/use-guard-shift';
+import { useWeather } from '@/hooks/use-weather';
 import {
   accessPointTypeLabel,
   directionLabel,
@@ -27,6 +30,8 @@ export function GuardHomeScreen() {
   const { current, accessPoints, loading, error, reload } = useGuardShift();
   const activeShift = current?.shift ?? null;
   const elapsed = useShiftElapsed(activeShift?.startedAt ?? null);
+  const clock = useClock();
+  const weather = useWeather();
 
   if (!session) return null;
 
@@ -44,6 +49,8 @@ export function GuardHomeScreen() {
         ) : (
           <>
             <Text style={ui.heading}>¡Bienvenido{firstName ? `, ${firstName}` : ''}!</Text>
+
+            <DayWeatherCard now={clock} weather={weather} />
 
             {error ? (
               <Card>

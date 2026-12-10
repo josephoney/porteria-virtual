@@ -346,3 +346,17 @@ Campos nuevos:
 - `qrPausedAt` (y `qrPausedReason`) en el pase y en `PassListItem`.
 - `qrPausedAt` en `PublicPassPreview` y `PassStatusResponse` (público).
 - Códigos de error nuevos: `pass_paused` (409) y `evidence_disabled` (409).
+
+## 11. Clima del Inicio
+
+Endpoint agregado (no rompe los existentes):
+
+| Método | Ruta                   | Rol                 | Notas                                                          |
+| ------ | ---------------------- | ------------------- | -------------------------------------------------------------- |
+| GET    | `/api/weather/current` | cualquier membresía | clima de la comunidad de la sesión; nunca devuelve coordenadas |
+
+Respuesta (`200`): `{ available: true, temperatureC, condition, code, isDay, updatedAt }`
+o `{ available: false }`. `available: false` es una respuesta normal: comunidad sin
+latitud/longitud, `WEATHER_ENABLED=false` o fuente caída. La API cachea por comunidad
+(`WEATHER_CACHE_TTL_MS`, 10 minutos) y corta la consulta con `WEATHER_TIMEOUT_MS`; los
+fallos no se cachean.

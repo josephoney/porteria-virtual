@@ -257,6 +257,9 @@ export async function buildApp() {
   const { alertsRoutes } = await import('./routes/alerts.routes.js');
   await app.register(alertsRoutes, { prefix: '/api/alerts' });
 
+  const { weatherRoutes } = await import('./routes/weather.routes.js');
+  await app.register(weatherRoutes, { prefix: '/api/weather' });
+
   await startOutboxWorker(app.log);
   startPassAlertsWorker();
   startRetentionWorker();
