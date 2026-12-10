@@ -89,7 +89,12 @@ está desplegada. Se archivaron ahí para que el trabajo no se pierda con la car
 - [x] 5.4 `src/lib/camera-prefs.ts` usa `SecureStore` sin guardia web; reusar el adapter
       de `src/auth/storage.ts`. Hecho: `readRaw`/`writeRaw` eligen `localStorage` en
       `Platform.OS === 'web'` y `SecureStore` en nativo; sin globals de navegador, la
-      preferencia queda en la caché en memoria de la sesión.
+      preferencia queda en la caché en memoria de la sesión. Corrección del registro: no
+      era un defecto visible del residente — `camera-prefs` solo lo importa
+      `EvidenceCapture`, que solo monta `guard-scan.tsx`, y el guardia está redirigido a
+      `/app-movil` en web. Corrige el camino que se rompería el día que exista la PWA de
+      guardia; en el APK nada cambia. Esa PWA, y el delta `MODIFIED` de "Web build limited
+      to the resident mode", van en su propio change.
 - [x] 5.5 Botón anidado en la hoja de cuenta: `AppHeader` envolvía la hoja en un
       `Pressable` con rol de botón, y en web eso produce `button > div > button`. El
       error de nesting bloqueaba el cierre de sesión. Ahora el fondo es un `View` con un
