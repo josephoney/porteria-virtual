@@ -2,7 +2,6 @@ import { CameraView } from 'expo-camera';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Keyboard, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { KeyboardAvoidingView, Platform } from 'react-native';
-import { isPermanentPass } from '@porteria/shared';
 
 import {
   confirmIdentityEntry,
@@ -11,21 +10,16 @@ import {
   type IdentityCandidate,
 } from '@/api/access';
 import { Badge, Button, Divider, ui } from '@/components/ui';
+import { IdCardIcon, KeypadIcon } from '@/components/scan-icons';
 import { documentFromBarcode } from '@/lib/cedula';
 import { DetailRow, DetailTable } from '@/components/detail-table';
+import { formatValidityLines } from '@/lib/format';
 import { colors, radius, spacing, typography } from '@/theme';
 
 type RequestFn = <T>(
   path: string,
   options?: { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown },
 ) => Promise<T>;
-
-const formatWindow = (from: string, until: string) => {
-  const format = (value: string) =>
-    new Date(value).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' });
-  if (isPermanentPass(until)) return `${format(from)} → sin fecha de fin`;
-  return `${format(from)} → ${format(until)}`;
-};
 
 const ENTRY_ERRORS: Record<string, string> = {
   pass_used: 'Esa autorización ya fue usada.',
@@ -175,6 +169,7 @@ export function IdentityCheck({
       <Button
         label="Escanear cédula"
         variant="secondary"
+        icon={<IdCardIcon color={colors.text} size={20} />}
         onPress={() => {
           reset();
           setManualOpen(false);
@@ -253,6 +248,7 @@ export function IdentityCheck({
         <Button
           label="Ingresar cédula"
           variant="ghost"
+          icon={<KeypadIcon color={colors.text} size={20} />}
           onPress={() => {
             reset();
             setCameraOpen(false);
@@ -311,7 +307,7 @@ export function IdentityCheck({
                     />
                     <DetailRow
                       label="Vigencia"
-                      value={formatWindow(candidate.validFrom, candidate.validUntil)}
+                      lines={formatValidityLines(candidate.validFrom, candidate.validUntil)}
                     />
                     <DetailRow label="Regla" value={candidate.rule.summary} />
                   </DetailTable>

@@ -3,6 +3,7 @@ import { createDb } from '@porteria/database';
 import {
   accessPasses,
   accessPoints,
+  communities,
   guardShiftSegments,
   guardShifts,
   memberships,
@@ -90,6 +91,15 @@ async function loadAuthorizerName(personId: string): Promise<string> {
   return row ? `${row.firstName} ${row.lastName}`.trim() : '';
 }
 
+async function loadCommunityName(communityId: string): Promise<string> {
+  const [row] = await db
+    .select({ name: communities.name })
+    .from(communities)
+    .where(eq(communities.id, communityId))
+    .limit(1);
+  return row?.name ?? '';
+}
+
 function toVisitor(pass: AccessPassRow) {
   return {
     firstName: pass.visitorFirstName,
@@ -170,6 +180,7 @@ function deniedResponse(
   authorizedByName: string,
   context: ShiftContext,
   bitacoraEntryId: string | null,
+  communityName: string,
 ): ScanPassResponse {
   return {
     scanId: null,
@@ -181,6 +192,7 @@ function deniedResponse(
     companions: pass.companions,
     vehiclePlate: pass.vehiclePlate,
     locationPath,
+    communityName,
     authorizedByName,
     schedule: toSchedule(pass),
     presenceState: pass.presenceState,
@@ -278,7 +290,10 @@ export async function scanPass(
 
   const now = new Date();
   const action: ScanAction = pass.presenceState === 'inside' ? 'exit' : 'entry';
-  const timezone = await loadTimezone(pass.communityId);
+  const [timezone, communityName] = await Promise.all([
+    loadTimezone(pass.communityId),
+    loadCommunityName(pass.communityId),
+  ]);
   const locationPath = (await buildLocationPath(pass.locationUnitId)) ?? '';
   const authorizedByName = await loadAuthorizerName(pass.authorizedByPersonId);
 
@@ -288,7 +303,16 @@ export async function scanPass(
     });
     return {
       ok: true as const,
-      data: deniedResponse(pass, action, reason, locationPath, authorizedByName, context, entryId),
+      data: deniedResponse(
+        pass,
+        action,
+        reason,
+        locationPath,
+        authorizedByName,
+        context,
+        entryId,
+        communityName,
+      ),
     };
   };
 
@@ -354,6 +378,7 @@ export async function scanPass(
       companions: pass.companions,
       vehiclePlate: pass.vehiclePlate,
       locationPath,
+      communityName,
       authorizedByName,
       schedule: toSchedule(pass),
       presenceState: pass.presenceState,

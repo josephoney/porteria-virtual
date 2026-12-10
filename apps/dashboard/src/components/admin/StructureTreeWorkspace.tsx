@@ -569,7 +569,9 @@ export function StructureTreeWorkspace({
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-sm font-medium">Estructura · {structure.name}</p>
+              {/* La estructura no lleva nombre visible: hay una por comunidad y
+                  nombrarla sólo confundía los destinos que lee el guardia. */}
+              <p className="text-sm font-medium">Niveles de la jerarquía</p>
               <p className="text-sm text-muted-foreground">
                 {structure.levelCount} niveles ·{' '}
                 {[structure.level1Name, structure.level2Name, structure.level3Name]

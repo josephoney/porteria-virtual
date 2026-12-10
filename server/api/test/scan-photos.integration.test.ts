@@ -53,7 +53,7 @@ function multipart(boundary: string, buffer: Buffer, contentType = 'image/jpeg')
 
 async function upload(
   token: string,
-  kind: 'person' | 'vehicle',
+  kind: 'person' | 'vehicle' | 'extra',
   buffer: Buffer,
   contentType = 'image/jpeg',
 ) {
@@ -352,6 +352,23 @@ describe('scan photo evidence integration', () => {
       rows.some((row) => row.kind === 'vehicle'),
       true,
     );
+  });
+
+  it('appends extra photos up to three and then stops', async () => {
+    for (let index = 0; index < 3; index += 1) {
+      const response = await upload(guardToken, 'extra', jpeg);
+      assert.equal(response.statusCode, 201, response.body);
+    }
+
+    const overflow = await upload(guardToken, 'extra', jpeg);
+    assert.equal(overflow.statusCode, 409, overflow.body);
+    assert.equal(JSON.parse(overflow.body).code, 'extra_photos_limit');
+
+    const rows = await db.select().from(scanPhotos).where(eq(scanPhotos.scanId, scanId));
+    const extras = rows.filter((row) => row.kind === 'extra');
+    assert.equal(extras.length, 3);
+    // Cada foto extra es su propio objeto: ninguna pisa a la anterior.
+    assert.equal(new Set(extras.map((row) => row.storageKey)).size, 3);
   });
 
   it('rejects a file that is not an image', async () => {

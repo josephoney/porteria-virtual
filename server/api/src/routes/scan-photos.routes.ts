@@ -30,6 +30,7 @@ const STATUS: Record<PhotoErrorCode, number> = {
   scan_too_old: 409,
   scan_rejected: 409,
   evidence_disabled: 409,
+  extra_photos_limit: 409,
   unsupported_type: 400,
   too_large: 400,
   photo_not_found: 404,
@@ -101,11 +102,11 @@ export async function scanPhotoRoutes(app: FastifyInstance) {
         }
       }
 
-      if (kind !== 'person' && kind !== 'vehicle') {
+      if (kind !== 'person' && kind !== 'vehicle' && kind !== 'extra') {
         return reply.status(400).send({
           statusCode: 400,
           error: 'Bad Request',
-          message: 'kind must be person or vehicle',
+          message: 'kind must be person, vehicle or extra',
           code: 'invalid_kind',
         });
       }

@@ -14,11 +14,30 @@ export function DetailTable({ children }: { children: ReactNode }) {
   return <View style={styles.table}>{children}</View>;
 }
 
-export function DetailRow({ label, value }: { label: string; value: string }) {
+export function DetailRow({
+  label,
+  value,
+  lines,
+}: {
+  label: string;
+  value?: string;
+  /** Varias líneas en la misma fila: la vigencia va en inicio y fin. */
+  lines?: string[];
+}) {
   return (
     <View style={styles.row}>
       <Text style={styles.label}>{label}</Text>
-      <Text style={styles.value}>{value}</Text>
+      {lines && lines.length > 0 ? (
+        <View style={styles.lines}>
+          {lines.map((line) => (
+            <Text key={line} style={styles.value}>
+              {line}
+            </Text>
+          ))}
+        </View>
+      ) : (
+        <Text style={styles.value}>{value}</Text>
+      )}
     </View>
   );
 }
@@ -50,5 +69,9 @@ const styles = StyleSheet.create({
     fontSize: typography.body,
     fontWeight: '600',
     lineHeight: 20,
+  },
+  lines: {
+    flex: 1,
+    gap: 2,
   },
 });

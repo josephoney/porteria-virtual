@@ -91,7 +91,7 @@ export function denyIdentityEntry(
 export async function uploadScanPhoto(
   token: string,
   scanId: string,
-  kind: 'person' | 'vehicle',
+  kind: 'person' | 'vehicle' | 'extra',
   base64: string,
 ): Promise<{ id: string; kind: string }> {
   let response: Response;

@@ -129,7 +129,10 @@ export interface ScanPassResponse {
   /** Group arriving with the primary visitor; informational only. */
   companions: PassCompanion[];
   vehiclePlate: string | null;
+  /** De la sección a la unidad: el nombre de la estructura no se incluye. */
   locationPath: string;
+  /** Comunidad del pase, para leer el acceso como comunidad + puerta. */
+  communityName: string;
   accessPointId: string;
   accessPointName: string;
   shiftId: string;

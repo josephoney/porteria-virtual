@@ -1,21 +1,13 @@
-import {
-  index,
-  integer,
-  pgEnum,
-  pgTable,
-  timestamp,
-  uniqueIndex,
-  uuid,
-  varchar,
-} from 'drizzle-orm/pg-core';
+import { index, integer, pgEnum, pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
 import { people } from './people';
 import { passScans } from './pass-scans';
 
-export const scanPhotoKindEnum = pgEnum('scan_photo_kind', ['person', 'vehicle']);
+export const scanPhotoKindEnum = pgEnum('scan_photo_kind', ['person', 'vehicle', 'extra']);
 
 /**
- * Evidencia fotográfica de un escaneo. Una foto por tipo: una recaptura
- * reemplaza la anterior (índice único por escaneo y tipo).
+ * Evidencia fotográfica de un escaneo. La persona y el vehículo son una sola
+ * foto cada uno: una recaptura reemplaza la anterior. Las fotos `extra` suman
+ * hasta tres por escaneo y se guardan en el orden en que se tomaron.
  */
 export const scanPhotos = pgTable(
   'scan_photos',
@@ -35,7 +27,8 @@ export const scanPhotos = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => ({
-    scanKindIdx: uniqueIndex('scan_photos_scan_kind_idx').on(table.scanId, table.kind),
+    // Ya no es único: las fotos extra comparten el mismo tipo en un escaneo.
+    scanKindIdx: index('scan_photos_scan_kind_idx').on(table.scanId, table.kind),
     createdIdx: index('scan_photos_created_idx').on(table.createdAt),
   }),
 );

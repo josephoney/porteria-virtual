@@ -3,17 +3,32 @@ import { useRef, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { uploadScanPhoto } from '@/api/access';
+import { ApiError } from '@/api/client';
+import { CameraIcon, CarIcon, PersonIcon, PlusIcon } from '@/components/evidence-icons';
 import { loadCameraPrefs, saveCameraPrefs } from '@/lib/camera-prefs';
-import { Button, ui } from '@/components/ui';
+import { Button } from '@/components/ui';
 import { colors, radius, spacing, typography } from '@/theme';
+
+/** Ancho y alto de la baldosa: cuadrada, no una píldora que se estira. */
+const TILE = 92;
+
+/** Los íconos ocupan la baldosa: se leen de lejos, con el teléfono a media mano. */
+const TILE_ICON = 36;
+
+/** Fotos extra que caben en un escaneo, además de la persona y el vehículo. */
+const EXTRA_MAX = 3;
 
 /**
  * Captura opcional de evidencia para un escaneo. Si no hay permiso de cámara o
  * falla la subida, el ingreso sigue su curso: la foto es un extra, no un paso
  * obligatorio en la puerta.
  *
- * El disparador es compacto para que, junto al otro tipo de foto, quepa en una
- * sola línea y los botones de decisión no bajen de la pantalla.
+ * El disparador es una baldosa cuadrada que se lee por el dibujo: cámara +
+ * persona, cámara + carro o cámara + más. Sin etiqueta escrita, en la puerta se
+ * reconoce de un vistazo y la fila cabe con las tres opciones.
+ *
+ * Persona y vehículo guardan una sola foto (recapturar la reemplaza). La
+ * baldosa extra suma hasta tres y muestra con puntos cuántas van.
  */
 export function EvidenceCapture({
   token,
@@ -23,7 +38,7 @@ export function EvidenceCapture({
 }: {
   token: string;
   scanId: string;
-  kind: 'person' | 'vehicle';
+  kind: 'person' | 'vehicle' | 'extra';
   label: string;
 }) {
   const [permission, requestPermission] = useCameraPermissions();
@@ -32,6 +47,8 @@ export function EvidenceCapture({
   const [message, setMessage] = useState('');
   const [flash, setFlash] = useState(false);
   const [muted, setMuted] = useState(false);
+  /** Fotos extra ya subidas; persona y vehículo no lo usan. */
+  const [taken, setTaken] = useState(0);
   const cameraRef = useRef<CameraView>(null);
 
   async function openCamera() {
@@ -78,46 +95,77 @@ export function EvidenceCapture({
       });
       if (!picture?.base64) throw new Error('no_photo');
       await uploadScanPhoto(token, scanId, kind, picture.base64);
-      setState('done');
+      if (kind === 'extra') {
+        // Cada captura suma: la anterior se queda donde estaba.
+        setTaken(taken + 1);
+        setState('idle');
+      } else {
+        setState('done');
+      }
       setOpen(false);
     } catch (error) {
+      if (error instanceof ApiError && error.code === 'extra_photos_limit') {
+        // El servidor es la cuenta buena: si el escaneo ya tiene tres, la
+        // baldosa queda llena sin gritar un error que no es del guardia.
+        setTaken(EXTRA_MAX);
+        setState('idle');
+        setOpen(false);
+        return;
+      }
       setState('error');
       setMessage(error instanceof Error ? error.message : 'error_desconocido');
       console.warn('[evidence] upload failed', error);
     }
   }
 
+  const isExtra = kind === 'extra';
   const done = state === 'done';
+  const atLimit = isExtra && taken >= EXTRA_MAX;
+  const marked = done || (isExtra && taken > 0);
+  const iconColor = marked ? colors.success : colors.text;
+  const SubjectIcon = kind === 'vehicle' ? CarIcon : isExtra ? PlusIcon : PersonIcon;
+  const hint = isExtra
+    ? atLimit
+      ? `Este escaneo ya tiene ${EXTRA_MAX} fotos extra`
+      : `Suma una foto de evidencia (${taken} de ${EXTRA_MAX})`
+    : 'Abre la cámara para tomar la foto; si repites, la reemplaza';
 
   return (
     <View style={styles.wrap}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
+        accessibilityHint={hint}
+        accessibilityState={{ disabled: atLimit }}
+        disabled={atLimit}
         onPress={() => void openCamera()}
         style={({ pressed }) => [
           styles.trigger,
-          done && styles.triggerDone,
+          marked && styles.triggerDone,
           state === 'error' && styles.triggerError,
+          atLimit && styles.triggerLimit,
           pressed && styles.triggerPressed,
         ]}
       >
-        <Text style={styles.triggerText} numberOfLines={1}>
-          {done ? `${label} ✓` : label}
-        </Text>
+        <View style={styles.triggerIcons}>
+          <CameraIcon color={iconColor} size={TILE_ICON} />
+          <SubjectIcon color={iconColor} size={TILE_ICON} />
+        </View>
+        {isExtra ? (
+          <View style={styles.dots}>
+            {Array.from({ length: EXTRA_MAX }, (_, index) => (
+              <View key={index} style={[styles.dot, index < taken && styles.dotFilled]} />
+            ))}
+          </View>
+        ) : null}
       </Pressable>
       {state === 'error' ? (
-        <Text style={styles.error} numberOfLines={1}>
+        <Text style={styles.error} numberOfLines={2}>
           {message}
         </Text>
       ) : null}
 
-      <Modal
-        visible={open}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setOpen(false)}
-      >
+      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
         <View style={styles.backdrop}>
           <View style={styles.card}>
             <CameraView
@@ -161,19 +209,26 @@ export function EvidenceCapture({
 
 const styles = StyleSheet.create({
   wrap: {
-    flex: 1,
-    minWidth: 0,
+    alignItems: 'center',
     gap: spacing.xs,
   },
   trigger: {
-    minHeight: 36,
+    width: TILE,
+    minHeight: TILE,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
+    gap: spacing.xs,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: spacing.sm,
+  },
+  triggerIcons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
   },
   triggerPressed: {
     opacity: 0.75,
@@ -184,14 +239,29 @@ const styles = StyleSheet.create({
   triggerError: {
     borderColor: colors.danger,
   },
-  triggerText: {
-    color: colors.text,
-    fontSize: typography.small,
-    fontWeight: '600',
+  triggerLimit: {
+    opacity: 0.45,
+  },
+  dots: {
+    flexDirection: 'row',
+    gap: 4,
+  },
+  dot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  dotFilled: {
+    borderColor: colors.success,
+    backgroundColor: colors.success,
   },
   error: {
+    width: TILE,
     color: colors.danger,
     fontSize: typography.tiny,
+    textAlign: 'center',
   },
   backdrop: {
     flex: 1,

@@ -4,7 +4,7 @@ import { Dialog, DialogContent } from '../ui/dialog';
 
 interface ScanPhotoRow {
   id: string;
-  kind: 'person' | 'vehicle';
+  kind: 'person' | 'vehicle' | 'extra';
 }
 
 interface LoadedPhoto extends ScanPhotoRow {
@@ -14,6 +14,7 @@ interface LoadedPhoto extends ScanPhotoRow {
 const KIND_LABEL: Record<ScanPhotoRow['kind'], string> = {
   person: 'Persona',
   vehicle: 'Vehículo',
+  extra: 'Extra',
 };
 
 /**

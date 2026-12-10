@@ -40,11 +40,6 @@ type FieldKey =
 
 const MAX_COMPANIONS = 10;
 
-const dateTimeFormatter = new Intl.DateTimeFormat('es-CO', {
-  dateStyle: 'short',
-  timeStyle: 'short',
-});
-
 const DURATIONS: Array<{ value: Duration; label: string }> = [
   { value: 'today', label: 'Hoy' },
   { value: 'tomorrow', label: 'Mañana' },
@@ -223,10 +218,20 @@ function formatRuleDate(date: Date) {
   return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
 }
 
-function formatWindow(from: Date, until: Date) {
-  if (Number.isNaN(from.getTime()) || Number.isNaN(until.getTime())) return '';
-  if (isPermanentPass(until)) return `${dateTimeFormatter.format(from)} → sin fecha de fin`;
-  return `${dateTimeFormatter.format(from)} → ${dateTimeFormatter.format(until)}`;
+function formatWindowLines(from: Date, until: Date): string[] {
+  if (Number.isNaN(from.getTime()) || Number.isNaN(until.getTime())) return [];
+  return [
+    `Desde ${formatStamp(from)}`,
+    isPermanentPass(until) ? 'Sin fecha de fin' : `Hasta ${formatStamp(until)}`,
+  ];
+}
+
+/** DD/MM/AA · HH:MM: el mismo formato corto con el que el guardia lee el pase. */
+function formatStamp(date: Date) {
+  const year = String(date.getFullYear()).slice(-2);
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${year} · ${pad(
+    date.getHours(),
+  )}:${pad(date.getMinutes())}`;
 }
 
 function describeDays(days: number[]) {
@@ -446,6 +451,12 @@ export function ResidentAuthorizationNewPage() {
     end: previewWindow.end,
     immediate: effectiveImmediate,
   });
+
+  // La vigencia se lee en dos renglones —inicio y fin— porque en una sola línea
+  // con la flecha se leía de corrido.
+  const validityLines = effectiveImmediate
+    ? ['Desde ahora', `Hasta ${formatStamp(endOfDay(previewWindow.end))}`]
+    : formatWindowLines(previewWindow.start, previewWindow.end);
 
   function clearFieldError(key: FieldKey) {
     setFieldErrors((current) => (current[key] ? { ...current, [key]: undefined } : current));
@@ -731,9 +742,15 @@ export function ResidentAuthorizationNewPage() {
               <DetailField
                 label="Vigencia"
                 value={
-                  effectiveImmediate
-                    ? `Desde ahora hasta el ${formatRuleDate(previewWindow.end)} 23:59`
-                    : formatWindow(previewWindow.start, previewWindow.end)
+                  validityLines.length === 0 ? null : (
+                    <span className="block">
+                      {validityLines.map((line) => (
+                        <span key={line} className="block">
+                          {line}
+                        </span>
+                      ))}
+                    </span>
+                  )
                 }
                 span="full"
               />

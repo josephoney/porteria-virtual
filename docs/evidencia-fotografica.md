@@ -1,14 +1,17 @@
 # Evidencia fotográfica de ingresos
 
-Registro opcional de una foto de la persona y, si el pase declara vehículo, del
-vehículo, en el momento del ingreso. Es evidencia de auditoría: **no** se usa para
-reconocimiento facial ni biometría.
+Registro opcional de una foto de la persona, del vehículo (si el pase declara
+placa) y de hasta tres fotos extra de lo que el guardia quiera dejar como
+evidencia, en el momento del ingreso. Es evidencia de auditoría: **no** se usa
+para reconocimiento facial ni biometría.
 
 ## Flujo
 
 1. El guardia escanea el QR y ve la pantalla de decisión.
-2. Puede tomar **Foto persona** y **Foto vehículo** (esta última sólo si el pase
-   trae placa). Los dos disparadores son pastillas compactas en una línea.
+2. Puede tomar **persona**, **vehículo** (sólo si el pase trae placa) y hasta
+   **tres fotos extra**. Los disparadores son baldosas cuadradas que se leen por
+   íconos —cámara + persona, cámara + carro, cámara + más—; la extra suma con
+   puntos cuántas van.
 3. Al confirmar, la app sube las fotos **sin bloquear** el ingreso. Si falla la
    cámara, el permiso o la red, el ingreso se registra igual y queda marcado como
    sin foto.
@@ -19,15 +22,16 @@ reconocimiento facial ni biometría.
 
 Se reutiliza el almacenamiento de assets (`ASSET_STORAGE`):
 
-| Modo | Configuración | Ruta |
-|---|---|---|
+| Modo  | Configuración                   | Ruta                                                          |
+| ----- | ------------------------------- | ------------------------------------------------------------- |
 | Local | `ASSET_STORAGE=local` (default) | `ASSET_LOCAL_DIR` (default `uploads`) relativo al cwd del API |
-| S3 | `ASSET_STORAGE=s3` + `S3_*` | Bucket `S3_BUCKET` |
+| S3    | `ASSET_STORAGE=s3` + `S3_*`     | Bucket `S3_BUCKET`                                            |
 
 Clave del objeto:
 
 ```
 scans/{communityId}/{yyyy}/{mm}/{scanId}-{person|vehicle}.jpg
+scans/{communityId}/{yyyy}/{mm}/{scanId}-extra-{1..3}.jpg
 ```
 
 En desarrollo quedan en `server/api/uploads/` (ignorado por git). En staging viven
@@ -51,8 +55,10 @@ barrido de datos puede seguir en dry-run mientras las fotos se purgan).
 - Tamaño máximo por foto: 1 MB (límite por petición, no el global de 500 KB).
 - El escaneo debe existir, ser **del guardia** que lo hizo y tener **menos de 10
   minutos**.
-- Una recaptura **reemplaza** la anterior (índice único por escaneo y tipo) y borra
-  el objeto previo.
+- Una recaptura de persona o vehículo **reemplaza** la anterior y borra el
+  objeto previo.
+- Las fotos **extra** se suman hasta tres por escaneo: la cuarta responde
+  `409 extra_photos_limit`. Cada una guarda su propio objeto.
 - La comunidad puede apagar la evidencia con `communities.evidence_mode = 'off'`
   (valores: `off`, `suggested`, `required`; default `suggested`).
 - Entrega del contenido: `GET /api/scan-photos/:id/content`, autenticado y con
@@ -68,7 +74,7 @@ días como respaldo.
 ## API
 
 ```
-POST /api/access/scans/:id/photos?kind=person|vehicle   (guardia)
+POST /api/access/scans/:id/photos?kind=person|vehicle|extra   (guardia)
 GET  /api/access/scans/:id/photos                       (metadatos)
 GET  /api/scan-photos/:id/content                        (imagen)
 ```
@@ -93,10 +99,10 @@ Supuestos: persona 220 KB, vehículo 300 KB en 35 % de los ingresos ⇒ ~325 KB 
 ingreso. A 30 días:
 
 | Ingresos/día | GB en 30 días | S3 Standard/mes aprox. |
-|---:|---:|---:|
-| 500 | 4,9 | $0,11 |
-| 1.000 | 9,8 | $0,23 |
-| 2.000 | 19,5 | $0,45 |
+| -----------: | ------------: | ---------------------: |
+|          500 |           4,9 |                  $0,11 |
+|        1.000 |           9,8 |                  $0,23 |
+|        2.000 |          19,5 |                  $0,45 |
 
 Más los PUT (≈$0,30/mes a 2.000/día). El disco local cuesta lo mismo en GB, pero no
 escala a varias comunidades ni trae lifecycle.
@@ -115,5 +121,6 @@ escala a varias comunidades ni trae lifecycle.
 - `server/api/src/routes/scan-photos.routes.ts`
 - `server/api/src/services/scan-photo.service.ts`
 - `packages/database/migrations/0044_scan_photos.sql`
+- `packages/database/migrations/0050_scan_extra_photos.sql`
 - `apps/zima-qr-access/src/components/evidence-capture.tsx`
 - `apps/dashboard/src/components/admin/ScanEvidence.tsx`

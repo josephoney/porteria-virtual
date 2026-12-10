@@ -1,4 +1,4 @@
-import { and, eq, inArray, lt } from 'drizzle-orm';
+import { and, asc, eq, inArray, lt, sql } from 'drizzle-orm';
 import { createDb } from '@porteria/database';
 import { communities, passScans, scanPhotos } from '@porteria/database/schema';
 import { putAsset, removeAsset } from './asset-storage.service.js';
@@ -8,7 +8,10 @@ const db = createDb();
 /** Ventana para adjuntar evidencia a un escaneo recién hecho. */
 const ATTACH_WINDOW_MS = 10 * 60 * 1000;
 
-export type ScanPhotoKind = 'person' | 'vehicle';
+/** Fotos que el guardia puede sumar además de la persona y el vehículo. */
+export const EXTRA_PHOTOS_MAX = 3;
+
+export type ScanPhotoKind = 'person' | 'vehicle' | 'extra';
 
 export interface PhotoRequester {
   personId: string;
@@ -26,6 +29,7 @@ export type PhotoErrorCode =
   | 'scan_too_old'
   | 'scan_rejected'
   | 'evidence_disabled'
+  | 'extra_photos_limit'
   | 'unsupported_type'
   | 'too_large'
   | 'photo_not_found'
@@ -71,10 +75,19 @@ export function detectImage(buffer: Buffer): { mime: string; ext: string } | nul
   return match ? { mime: match.mime, ext: match.ext } : null;
 }
 
-function storageKey(communityId: string, scanId: string, kind: ScanPhotoKind, ext: string) {
+function storageKey(
+  communityId: string,
+  scanId: string,
+  kind: ScanPhotoKind,
+  ext: string,
+  slot = 0,
+) {
   const now = new Date();
   const month = String(now.getUTCMonth() + 1).padStart(2, '0');
-  return `scans/${communityId}/${now.getUTCFullYear()}/${month}/${scanId}-${kind}.${ext}`;
+  // Persona y vehículo van a una ruta fija (la recaptura sobrescribe); cada foto
+  // extra lleva su número de cupo para no pisar la anterior.
+  const suffix = kind === 'extra' ? `-extra-${slot + 1}` : '';
+  return `scans/${communityId}/${now.getUTCFullYear()}/${month}/${scanId}-${kind}${suffix}.${ext}`;
 }
 
 async function communityOf(communityId: string) {
@@ -141,12 +154,32 @@ export async function saveScanPhoto(input: {
     return { ok: false, code: 'unsupported_type', message: 'Only JPEG, PNG or WEBP images' };
   }
 
-  const key = storageKey(scan.communityId, scanId, kind, detected.ext);
-  const [previous] = await db
-    .select({ id: scanPhotos.id, storageKey: scanPhotos.storageKey })
-    .from(scanPhotos)
-    .where(and(eq(scanPhotos.scanId, scanId), eq(scanPhotos.kind, kind)))
-    .limit(1);
+  const isExtra = kind === 'extra';
+  let extrasTaken = 0;
+  if (isExtra) {
+    const [row] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(scanPhotos)
+      .where(and(eq(scanPhotos.scanId, scanId), eq(scanPhotos.kind, 'extra')));
+    extrasTaken = row?.count ?? 0;
+    if (extrasTaken >= EXTRA_PHOTOS_MAX) {
+      return {
+        ok: false,
+        code: 'extra_photos_limit',
+        message: `At most ${EXTRA_PHOTOS_MAX} extra photos per scan`,
+      };
+    }
+  }
+
+  const key = storageKey(scan.communityId, scanId, kind, detected.ext, extrasTaken);
+  // Persona y vehículo se reemplazan; las fotos extra siempre se suman.
+  const [previous] = isExtra
+    ? []
+    : await db
+        .select({ id: scanPhotos.id, storageKey: scanPhotos.storageKey })
+        .from(scanPhotos)
+        .where(and(eq(scanPhotos.scanId, scanId), eq(scanPhotos.kind, kind)))
+        .limit(1);
 
   try {
     await putAsset(key, buffer, detected.mime);
@@ -154,28 +187,22 @@ export async function saveScanPhoto(input: {
     return { ok: false, code: 'storage_failed', message: 'Could not store the image' };
   }
 
-  const [row] = await db
-    .insert(scanPhotos)
-    .values({
-      scanId,
-      kind,
-      storageKey: key,
-      mimeType: detected.mime,
-      sizeBytes: buffer.byteLength,
-      checksum: null,
-      uploadedByPersonId: requester.personId,
-    })
-    .onConflictDoUpdate({
-      target: [scanPhotos.scanId, scanPhotos.kind],
-      set: {
-        storageKey: key,
-        mimeType: detected.mime,
-        sizeBytes: buffer.byteLength,
-        uploadedByPersonId: requester.personId,
-        createdAt: new Date(),
-      },
-    })
-    .returning({ id: scanPhotos.id, kind: scanPhotos.kind, sizeBytes: scanPhotos.sizeBytes });
+  const values = {
+    storageKey: key,
+    mimeType: detected.mime,
+    sizeBytes: buffer.byteLength,
+    uploadedByPersonId: requester.personId,
+  };
+  const [row] = previous
+    ? await db
+        .update(scanPhotos)
+        .set({ ...values, createdAt: new Date() })
+        .where(eq(scanPhotos.id, previous.id))
+        .returning({ id: scanPhotos.id, kind: scanPhotos.kind, sizeBytes: scanPhotos.sizeBytes })
+    : await db
+        .insert(scanPhotos)
+        .values({ scanId, kind, checksum: null, ...values })
+        .returning({ id: scanPhotos.id, kind: scanPhotos.kind, sizeBytes: scanPhotos.sizeBytes });
 
   if (previous && previous.storageKey !== key) {
     await removeAsset(previous.storageKey).catch(() => {});
@@ -184,15 +211,12 @@ export async function saveScanPhoto(input: {
   return { ok: true, data: { id: row.id, kind: row.kind, sizeBytes: row.sizeBytes } };
 }
 
-export async function listScanPhotos(input: {
-  requester: PhotoRequester;
-  scanId: string;
-}): Promise<PhotoResult<{ items: Array<{ id: string; kind: ScanPhotoKind; sizeBytes: number; createdAt: Date }> }>> {
-  const [scan] = await db
-    .select()
-    .from(passScans)
-    .where(eq(passScans.id, input.scanId))
-    .limit(1);
+export async function listScanPhotos(input: { requester: PhotoRequester; scanId: string }): Promise<
+  PhotoResult<{
+    items: Array<{ id: string; kind: ScanPhotoKind; sizeBytes: number; createdAt: Date }>;
+  }>
+> {
+  const [scan] = await db.select().from(passScans).where(eq(passScans.id, input.scanId)).limit(1);
   if (!scan) {
     return { ok: false, code: 'scan_not_found', message: 'Scan not found' };
   }
@@ -212,7 +236,9 @@ export async function listScanPhotos(input: {
       createdAt: scanPhotos.createdAt,
     })
     .from(scanPhotos)
-    .where(eq(scanPhotos.scanId, input.scanId));
+    .where(eq(scanPhotos.scanId, input.scanId))
+    // En el orden en que se tomaron: las extra quedan junto a la de la persona.
+    .orderBy(asc(scanPhotos.createdAt), asc(scanPhotos.id));
 
   return { ok: true, data: { items: rows } };
 }
@@ -230,11 +256,7 @@ export async function getScanPhoto(input: {
     return { ok: false, code: 'photo_not_found', message: 'Photo not found' };
   }
 
-  const [scan] = await db
-    .select()
-    .from(passScans)
-    .where(eq(passScans.id, photo.scanId))
-    .limit(1);
+  const [scan] = await db.select().from(passScans).where(eq(passScans.id, photo.scanId)).limit(1);
   if (!scan) {
     return { ok: false, code: 'photo_not_found', message: 'Photo not found' };
   }

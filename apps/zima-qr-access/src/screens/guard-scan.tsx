@@ -13,7 +13,6 @@ import {
   View,
 } from 'react-native';
 import {
-  isPermanentPass,
   type BitacoraEntryDto,
   type ScanDecisionResponse,
   type ScanPassResponse,
@@ -28,12 +27,13 @@ import { DetailRow, DetailTable } from '@/components/detail-table';
 import { EvidenceCapture } from '@/components/evidence-capture';
 import { HelpHint } from '@/components/help-hint';
 import { IdentityCheck } from '@/components/identity-check';
+import { ScanIcon } from '@/components/tab-icons';
 import { useBitacoraStream } from '@/hooks/use-bitacora-stream';
 import { useFocusReload } from '@/hooks/use-focus-reload';
 import { useGuardShift } from '@/hooks/use-guard-shift';
 import { reasonText, toActivityItem } from '@/lib/bitacora';
 import { errorMessage } from '@/lib/errors';
-import { formatDateTime, formatTime } from '@/lib/format';
+import { formatTime, formatValidityLines } from '@/lib/format';
 import { colors, radius, spacing, typography } from '@/theme';
 
 // La previsualización describe lo que el pase hará ahora, así que va en
@@ -42,6 +42,14 @@ function actionLabel(action: string | null): string {
   if (action === 'entry') return 'Ingreso';
   if (action === 'exit') return 'Salida';
   return 'Acción';
+}
+
+/** Acceso se lee como comunidad + puerta; si falta una, queda la otra. */
+function accessLabel(communityName: string, accessPointName: string): string {
+  return [communityName, accessPointName]
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0)
+    .join(' · ');
 }
 
 /**
@@ -294,7 +302,12 @@ export function GuardScanScreen() {
                   text="Si el visitante no trae QR, verifica con la cédula: el registro queda en el mismo turno."
                 />
               </View>
-              <Button label="Escanear QR" onPress={() => void openCamera()} disabled={busy} />
+              <Button
+                label="Escanear QR"
+                icon={<ScanIcon color={colors.white} size={20} />}
+                onPress={() => void openCamera()}
+                disabled={busy}
+              />
               <IdentityCheck request={request} onConfirmed={() => void loadActivity()} />
             </Card>
 
@@ -367,16 +380,9 @@ export function GuardScanScreen() {
                   style={styles.modalKeyboard}
                 >
                   <View style={styles.modalCard}>
-                    <Pressable
-                      style={styles.modalClose}
-                      onPress={resetScan}
-                      accessibilityRole="button"
-                      accessibilityLabel="Cerrar"
-                    >
-                      <Text style={styles.modalCloseText}>X</Text>
-                    </Pressable>
-                    {/* El resultado puede traer hasta diez acompañantes y la nota:
-                        la hoja hace scroll en vez de empujar las acciones fuera. */}
+                    {/* El resultado puede traer hasta diez acompañantes y la nota: los
+                        datos hacen scroll y las acciones quedan fijas al pie de la hoja,
+                        para decidir sin bajar. */}
                     <ScrollView
                       ref={modalScrollRef}
                       style={styles.modalScroll}
@@ -386,12 +392,25 @@ export function GuardScanScreen() {
                     >
                       {scanResult ? (
                         <Card>
-                          <View style={styles.resultHeader}>
-                            <Badge
-                              label={scanResult.authorized ? 'Autorizado' : 'Denegado'}
-                              tone={scanResult.authorized ? 'success' : 'danger'}
-                            />
-                            <Badge label={actionLabel(scanResult.action)} tone="info" />
+                          <View style={styles.resultTop}>
+                            <View style={styles.resultHeader}>
+                              <Badge
+                                label={scanResult.authorized ? 'Autorizado' : 'Denegado'}
+                                tone={scanResult.authorized ? 'success' : 'danger'}
+                              />
+                              <Badge label={actionLabel(scanResult.action)} tone="info" />
+                            </View>
+                            {/* El cierre comparte la fila con las insignias: no gasta
+                                una franja propia en la hoja. */}
+                            <Pressable
+                              style={styles.modalClose}
+                              onPress={resetScan}
+                              accessibilityRole="button"
+                              accessibilityLabel="Cerrar"
+                              hitSlop={10}
+                            >
+                              <Text style={styles.modalCloseText}>X</Text>
+                            </Pressable>
                           </View>
                           <Text style={ui.heading}>
                             {scanResult.visitor.firstName} {scanResult.visitor.lastName}
@@ -402,15 +421,20 @@ export function GuardScanScreen() {
                               <DetailRow label="Vehículo" value={scanResult.vehiclePlate} />
                             ) : null}
                             <DetailRow label="Destino" value={scanResult.locationPath} />
-                            <DetailRow label="Acceso" value={scanResult.accessPointName} />
+                            <DetailRow
+                              label="Acceso"
+                              value={accessLabel(
+                                scanResult.communityName,
+                                scanResult.accessPointName,
+                              )}
+                            />
                             <DetailRow label="Autoriza" value={scanResult.authorizedByName} />
                             <DetailRow
                               label="Vigencia"
-                              value={`${formatDateTime(scanResult.schedule.validFrom)} – ${
-                                isPermanentPass(scanResult.schedule.validUntil)
-                                  ? 'sin fecha de fin'
-                                  : formatDateTime(scanResult.schedule.validUntil)
-                              }`}
+                              lines={formatValidityLines(
+                                scanResult.schedule.validFrom,
+                                scanResult.schedule.validUntil,
+                              )}
                             />
                           </DetailTable>
                           {scanResult.companions.length > 0 ? (
@@ -447,6 +471,12 @@ export function GuardScanScreen() {
                                   label="Foto vehículo"
                                 />
                               ) : null}
+                              <EvidenceCapture
+                                token={session?.accessToken ?? ''}
+                                scanId={scanResult.scanId}
+                                kind="extra"
+                                label="Foto extra"
+                              />
                             </View>
                           ) : null}
                           {scanResult.reason ? (
@@ -472,21 +502,6 @@ export function GuardScanScreen() {
                                 }}
                               />
                               <Text style={ui.muted}>{note.length}/500</Text>
-                              <Button
-                                label={
-                                  scanResult.action === 'exit'
-                                    ? 'Registrar salida'
-                                    : 'Registrar entrada'
-                                }
-                                onPress={() => void onConfirm()}
-                                loading={busy}
-                              />
-                              <Button
-                                label="Denegar ingreso"
-                                variant="danger"
-                                onPress={() => void onReject()}
-                                loading={busy}
-                              />
                             </>
                           ) : null}
 
@@ -500,6 +515,25 @@ export function GuardScanScreen() {
                         </Card>
                       ) : null}
                     </ScrollView>
+                    {/* Decidir no depende del scroll: los botones viven al pie de la
+                        hoja, siempre a la vista. */}
+                    {scanResult?.authorized && scanResult.scanId && !decision ? (
+                      <View style={styles.modalActions}>
+                        <Button
+                          label={
+                            scanResult.action === 'exit' ? 'Registrar salida' : 'Registrar entrada'
+                          }
+                          onPress={() => void onConfirm()}
+                          loading={busy}
+                        />
+                        <Button
+                          label="Denegar ingreso"
+                          variant="danger"
+                          onPress={() => void onReject()}
+                          loading={busy}
+                        />
+                      </View>
+                    ) : null}
                   </View>
                 </KeyboardAvoidingView>
               </View>
@@ -600,9 +634,16 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
+  resultTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
   resultHeader: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 1,
     gap: spacing.sm,
   },
   activityVisitor: {
@@ -620,6 +661,9 @@ const styles = StyleSheet.create({
   evidenceRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
+    // Tres baldosas de 92: en pantallas angostas la tercera baja de línea en
+    // vez de salirse de la tarjeta.
+    flexWrap: 'wrap',
     gap: spacing.sm,
   },
   companions: {
@@ -703,17 +747,20 @@ const styles = StyleSheet.create({
   modalScrollContent: {
     paddingBottom: spacing.xs,
   },
+  modalActions: {
+    gap: spacing.sm,
+  },
   modalClose: {
-    alignSelf: 'flex-end',
-    paddingHorizontal: spacing.sm,
-    minWidth: 44,
-    minHeight: 44,
-    alignItems: 'flex-end',
+    // 32 puntos visibles y `hitSlop` en el control: el área táctil sigue siendo
+    // cómoda sin gastar una franja de 44 en la hoja.
+    minWidth: 32,
+    minHeight: 32,
+    alignItems: 'center',
     justifyContent: 'center',
   },
   modalCloseText: {
     color: colors.textMuted,
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '700',
   },
 });

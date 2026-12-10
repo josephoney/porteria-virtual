@@ -286,20 +286,28 @@ function buildPreviewRows(
   });
 }
 
+const pad = (value: number) => String(value).padStart(2, '0');
+
 function toLocalInput(date: Date): string {
-  const pad = (value: number) => String(value).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
     date.getHours(),
   )}:${pad(date.getMinutes())}`;
 }
 
-function formatWindow(from: string, until: string): string {
-  const formatter = new Intl.DateTimeFormat('es-CO', { dateStyle: 'short', timeStyle: 'short' });
+function formatWindowLines(from: string, until: string): string[] {
   const start = new Date(from);
   const end = new Date(until);
 
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return 'Sin definir';
-  return `${formatter.format(start)} → ${formatter.format(end)}`;
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return ['Sin definir'];
+  return [`Desde ${formatStamp(start)}`, `Hasta ${formatStamp(end)}`];
+}
+
+/** DD/MM/AA · HH:MM: el mismo formato corto con el que el guardia lee el pase. */
+function formatStamp(date: Date) {
+  const year = String(date.getFullYear()).slice(-2);
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${year} · ${pad(
+    date.getHours(),
+  )}:${pad(date.getMinutes())}`;
 }
 
 function batchErrorFor(code: string | undefined): string {
@@ -914,10 +922,16 @@ export function ResidentAuthorizationBulkPage() {
                 <p className="text-sm">
                   Destino: <span className="font-medium">{selectedDestination?.path ?? '—'}</span>
                 </p>
-                <p className="text-sm">
-                  Vigencia:{' '}
-                  <span className="font-medium">{formatWindow(validFrom, validUntil)}</span>
-                </p>
+                <div className="text-sm">
+                  <span>Vigencia: </span>
+                  <span className="font-medium">
+                    {formatWindowLines(validFrom, validUntil).map((line) => (
+                      <span key={line} className="block">
+                        {line}
+                      </span>
+                    ))}
+                  </span>
+                </div>
 
                 {submitError && (
                   <p role="alert" className="text-sm text-destructive">

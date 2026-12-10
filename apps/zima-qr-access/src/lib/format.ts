@@ -6,6 +6,12 @@ const dateFormatter = new Intl.DateTimeFormat('es-AR', {
   year: 'numeric',
 });
 
+const shortDateFormatter = new Intl.DateTimeFormat('es-AR', {
+  day: '2-digit',
+  month: '2-digit',
+  year: '2-digit',
+});
+
 const timeFormatter = new Intl.DateTimeFormat('es-AR', {
   hour: '2-digit',
   minute: '2-digit',
@@ -29,9 +35,29 @@ export function formatDateTime(value: string | Date): string {
   return `${dateFormatter.format(date)} · ${timeFormatter.format(date)}`;
 }
 
+/** Fecha numérica corta (10/12/26) para la vigencia del pase. */
+export function formatDateShort(value: string | Date): string {
+  return shortDateFormatter.format(toDate(value));
+}
+
+/**
+ * Vigencia en dos líneas —inicio y fin— porque una sola línea con flecha se
+ * leía de corrido en la puerta. El formato es DD/MM/AA · HH:MM.
+ */
+export function formatValidityLines(from: string | Date, until: string | Date): string[] {
+  return [
+    `Desde ${formatDateShort(from)} · ${formatTime(from)}`,
+    isPermanentPass(until)
+      ? 'Sin fecha de fin'
+      : `Hasta ${formatDateShort(until)} · ${formatTime(until)}`,
+  ];
+}
+
+/** La misma vigencia en una línea, para donde no cabe el detalle en dos. */
 export function formatValidity(from: string | Date, until: string | Date): string {
-  if (isPermanentPass(until)) return `${formatDateTime(from)} → sin fecha de fin`;
-  return `${formatDateTime(from)} → ${formatDateTime(until)}`;
+  const start = `${formatDateShort(from)} · ${formatTime(from)}`;
+  if (isPermanentPass(until)) return `${start} → sin fecha de fin`;
+  return `${start} → ${formatDateShort(until)} · ${formatTime(until)}`;
 }
 
 /** Duración legible para un turno: segundos, minutos u horas y minutos. */
