@@ -122,16 +122,34 @@ botón. En web eso produce un `<button>` dentro de otro: React reporta el nestin
 y el toque en "Cerrar sesión" no llegaba a nada. El fondo ahora es un `View` con un
 `Pressable` hermano de la hoja, el mismo patrón de `help-hint.tsx`.
 
+### Subdominio propio para la PWA (en vez de una ruta del dashboard)
+
+La app se sirve en `RESIDENT_APP_HOST` (p. ej. `residente.<dominio>`), en la raíz de ese
+host. Bajo una ruta como `/app/` habría que recompilar con `experiments.baseUrl`,
+reescribir el manifiesto y convivir con el `scope` del service worker de la Fase 2,
+porque el export referencia `/_expo/static/**` de forma absoluta y el manifiesto declara
+`start_url` y `scope` en `/`. El subdominio cuesta un registro DNS y no toca el build.
+
+El API se proxya en ese mismo host (`handle /api/*` en Caddy), así el teléfono nunca hace
+una petición cruzada y no hay preflight que depender de `CORS_ORIGINS`; el origen del
+subdominio se declara igual en la lista porque los POST salen con cabecera `Origin`.
+
+Dos variables quedan horneadas en el build y obligan a reconstruir la imagen si cambian:
+`EXPO_PUBLIC_API_URL` (la lee `src/config.ts`) y `VITE_RESIDENT_APP_URL` (el enlace del
+login del dashboard). La segunda es opcional: sin valor el enlace no se dibuja, así que
+un despliegue sin PWA no expone una URL muerta.
+
 ## Riesgos
 
-| Riesgo                                                                       | Mitigación                                                                                                                                 |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `react-native-web` altera el bundle nativo                                   | Metro resuelve por plataforma; se valida con `expo export -p web` y con `typecheck`; sin cambios en archivos compartidos más allá del gate |
-| Ruta de guardia accesible por URL directa en web (`/turno`, `/accesos`)      | El layout de pestañas redirige antes de montar; el escáner no se abre sin turno                                                            |
-| Selector de fechas en la PWA no abre (Fase 3)                              | Resuelto: `date-time-field.web.tsx` con `input[type=date]`/`input[type=time]`, verificado sobre el export |
-| Compartir depende de `navigator.share`, que no existe en escritorio ni sin HTTPS | Respaldo en portapapeles con aviso al usuario; la hoja nativa queda por probar en teléfono |
-| CORS bloquea la PWA en desarrollo                                            | `CORS_ORIGINS` con `http://localhost:8081` y el origen LAN de Metro                                                                        |
-| Íconos borrosos o recortados                                                 | Se generan desde el PNG de 1024 y el maskable usa zona segura del 80 %                                                                     |
+| Riesgo                                                                           | Mitigación                                                                                                                                 |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `react-native-web` altera el bundle nativo                                       | Metro resuelve por plataforma; se valida con `expo export -p web` y con `typecheck`; sin cambios en archivos compartidos más allá del gate |
+| Ruta de guardia accesible por URL directa en web (`/turno`, `/accesos`)          | El layout de pestañas redirige antes de montar; el escáner no se abre sin turno                                                            |
+| Selector de fechas en la PWA no abre (Fase 3)                                    | Resuelto: `date-time-field.web.tsx` con `input[type=date]`/`input[type=time]`, verificado sobre el export                                  |
+| Compartir depende de `navigator.share`, que no existe en escritorio ni sin HTTPS | Respaldo en portapapeles con aviso al usuario; la hoja nativa queda por probar en teléfono                                                 |
+| Compose falla si falta `RESIDENT_APP_HOST`                                       | `:?falta RESIDENT_APP_HOST` detiene el despliegue antes de que Caddy intente el certificado                                                |
+| CORS bloquea la PWA en desarrollo                                                | `CORS_ORIGINS` con `http://localhost:8081` y el origen LAN de Metro                                                                        |
+| Íconos borrosos o recortados                                                     | Se generan desde el PNG de 1024 y el maskable usa zona segura del 80 %                                                                     |
 
 ## Verificación
 

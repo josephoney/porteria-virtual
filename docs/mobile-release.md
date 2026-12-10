@@ -77,6 +77,32 @@ Requiere Apple ID, equipo, certificados y provisioning. Para QA usar TestFlight 
 eas submit --platform android --profile production
 ```
 
+## Distribución web (PWA del residente)
+
+Además del APK, el residente puede usar la app desde el navegador y añadirla a la
+pantalla de inicio. Es el canal recomendado para residentes: no pasa por tiendas y se
+actualiza sola.
+
+- Vive en su **propio subdominio** (`RESIDENT_APP_HOST`, p. ej.
+  `residente.<dominio>`), no bajo una ruta del dashboard: el export de Expo pide
+  assets absolutos (`/_expo/static/**`) y el manifiesto declara `start_url` y `scope`
+  en `/`.
+- El build lo hace `deploy/web.Dockerfile` (`expo export -p web` → `/srv/movil`) y Caddy
+  lo sirve; el API se proxya en el mismo host, así que el teléfono no hace peticiones
+  cruzadas.
+- `EXPO_PUBLIC_API_URL` se hornea en el bundle: tiene que ser la URL pública del
+  subdominio en el momento del build, no un valor de runtime.
+- En el navegador solo funciona el **modo residente**. El guardia necesita la cámara
+  nativa y, en iOS, `BarcodeDetector`, que Safari no implementa.
+- Instalación: Chrome Android ofrece "Instalar app"; en iOS Safari es "Añadir a
+  pantalla de inicio". Sin service worker (Fase 2) no hay arranque offline.
+
+```bash
+# equivalente local del build de la imagen
+cd apps/zima-qr-access
+EXPO_PUBLIC_API_URL=https://residente.<dominio> pnpm web:export
+```
+
 ## QA en dispositivo (MVP)
 
 Con el APK de `preview` instalado y un entorno con QR dinámico habilitado:

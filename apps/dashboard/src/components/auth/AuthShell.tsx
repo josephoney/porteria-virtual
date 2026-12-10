@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
-import { RiBuilding2Line, RiShieldCheckLine, RiTimeLine } from '@remixicon/react';
+import { RiBuilding2Line, RiShieldCheckLine, RiSmartphoneLine, RiTimeLine } from '@remixicon/react';
+
+import { CONFIG } from '../../config';
 
 const FEATURES = [
   {
@@ -26,10 +28,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
 
       <section className="auth-hero relative hidden overflow-hidden lg:flex lg:flex-col">
         <div className="auth-hero-bg absolute inset-0" aria-hidden="true" />
-        <div
-          className="auth-hero-overlay absolute inset-0"
-          aria-hidden="true"
-        />
+        <div className="auth-hero-overlay absolute inset-0" aria-hidden="true" />
 
         <div className="relative z-10 flex h-full flex-col items-start justify-between p-12 text-white xl:p-16">
           <img src="/brand/logo-zima-w.svg" alt="Zima Seguridad" className="h-16 w-auto" />
@@ -69,10 +68,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       <section className="auth-panel flex min-h-svh flex-col">
         <div className="auth-mobile-hero relative flex h-48 items-end overflow-hidden p-6 lg:hidden">
           <div className="auth-hero-bg absolute inset-0" aria-hidden="true" />
-          <div
-            className="auth-mobile-overlay absolute inset-0"
-            aria-hidden="true"
-          />
+          <div className="auth-mobile-overlay absolute inset-0" aria-hidden="true" />
           <div className="relative flex flex-col items-start gap-2 text-white">
             <img src="/brand/logo-zima-w.svg" alt="Zima Seguridad" className="h-11 w-auto" />
             <p className="text-xs text-white/60">Portería virtual y control de accesos</p>
@@ -80,7 +76,24 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </div>
 
         <div className="flex flex-1 items-center justify-center p-6 md:p-10">
-          <div className="w-full max-w-[420px]">{children}</div>
+          <div className="w-full max-w-[420px]">
+            {children}
+
+            {/* El residente no usa el dashboard: la PWA vive en su propio
+                subdominio y esta es la única puerta hacia ella desde aquí. */}
+            {CONFIG.RESIDENT_APP_URL && (
+              <a
+                href={CONFIG.RESIDENT_APP_URL}
+                className="mt-6 flex items-center gap-3 rounded-xl border border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:bg-muted/50"
+              >
+                <RiSmartphoneLine className="size-5 shrink-0" aria-hidden="true" />
+                <span>
+                  ¿Eres residente?{' '}
+                  <span className="font-medium text-foreground">Abre la app en tu teléfono</span>
+                </span>
+              </a>
+            )}
+          </div>
         </div>
       </section>
     </div>

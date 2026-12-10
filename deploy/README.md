@@ -6,10 +6,11 @@ Este directorio contiene el stack mínimo para correr Portería Virtual en un se
 
 - Un servidor Linux con Docker Engine 24+ y Docker Compose v2.
 - Puertos **80** y **443** abiertos (Caddy gestiona los certificados Let's Encrypt).
-- Dos registros DNS apuntando al servidor:
+- Tres registros DNS apuntando al servidor:
   - `app.<dominio>` → dashboard.
   - `pases.<dominio>` → página pública de pases.
-- Opcional: un tercer registro `api.<dominio>` si querés exponer la API en un host separado. Por defecto el dashboard y pass-web proxyean `/api` al mismo origen, así que no es necesario.
+  - `residente.<dominio>` → app del residente (PWA).
+- Opcional: un cuarto registro `api.<dominio>` si querés exponer la API en un host separado. Por defecto el dashboard y pass-web proxyean `/api` al mismo origen, así que no es necesario.
 
 ## 1. Preparar variables
 
@@ -20,7 +21,7 @@ cp .env.production.example .env.production
 
 Editá `.env.production` y cambiá como mínimo:
 
-- `DASHBOARD_HOST`, `PASS_WEB_HOST`, `ACME_EMAIL`.
+- `DASHBOARD_HOST`, `PASS_WEB_HOST`, `RESIDENT_APP_HOST`, `ACME_EMAIL`.
 - `POSTGRES_PASSWORD`.
 - `JWT_SECRET`, `JWT_REFRESH_SECRET`, `PASS_QR_SECRET`, `INTERNAL_API_KEY`.
 
@@ -41,14 +42,14 @@ docker compose --env-file .env.production -f docker-compose.prod.yml up -d --bui
 
 Servicios:
 
-| Servicio      | Rol                                                              |
-| ------------- | ---------------------------------------------------------------- |
-| `db`          | Postgres 16 con volumen `pgdata`.                                |
-| `migrate`     | Aplica migraciones Drizzle y termina.                            |
-| `api`         | API Fastify en `:3000` (solo red interna).                       |
-| `signaling`   | Socket.IO para llamadas y WebRTC en `:3001` (solo red interna).  |
-| `mqtt-bridge` | Puente MQTT para relés en `:3002` (perfil opcional `mqtt`).      |
-| `web`         | Caddy: dashboard en `app.*`, pass-web en `pases.*`, TLS y proxy. |
+| Servicio      | Rol                                                                                                  |
+| ------------- | ---------------------------------------------------------------------------------------------------- |
+| `db`          | Postgres 16 con volumen `pgdata`.                                                                    |
+| `migrate`     | Aplica migraciones Drizzle y termina.                                                                |
+| `api`         | API Fastify en `:3000` (solo red interna).                                                           |
+| `signaling`   | Socket.IO para llamadas y WebRTC en `:3001` (solo red interna).                                      |
+| `mqtt-bridge` | Puente MQTT para relés en `:3002` (perfil opcional `mqtt`).                                          |
+| `web`         | Caddy: dashboard en `app.*`, pass-web en `pases.*`, PWA del residente en `residente.*`, TLS y proxy. |
 
 Verificá:
 
@@ -98,7 +99,25 @@ docker compose --env-file .env.production -f docker-compose.prod.yml up -d --bui
 
 El servicio `migrate` corre antes que `api`. Si una migración falla, `api` no arranca.
 
-## 6. MQTT (opcional)
+## 6. App del residente (PWA)
+
+El mismo contenedor `web` sirve la app del residente en `RESIDENT_APP_HOST`. La construye
+`deploy/web.Dockerfile` con `expo export -p web` y la deja en `/srv/movil`; Caddy la sirve
+en la raíz de ese subdominio y proxya `/api` al API, así que el teléfono nunca hace
+peticiones cruzadas.
+
+Dos cosas se hornean en el bundle y exigen reconstruir la imagen si cambian:
+
+- `EXPO_PUBLIC_API_URL` → la URL pública del subdominio.
+- `VITE_RESIDENT_APP_URL` → el enlace "Abre la app en tu teléfono" del login del
+  dashboard. Si queda vacío, el enlace no se muestra.
+
+En `docker-compose.staging.yml` y `deploy/docker-compose.prod.yml` ambos salen de
+`${RESIDENT_APP_HOST}`. El subdominio tiene que existir en el DNS antes de levantar el
+stack: sin él Caddy no puede emitir el certificado y la interpolación de Compose falla a
+propósito.
+
+## 7. MQTT (opcional)
 
 El perfil `mqtt` levanta `mqtt-bridge`, pero **no** levanta un broker. Configurá `MQTT_HOST`/`MQTT_PORT` para apuntar a tu Mosquitto o broker gestionado. Si no usás relés, no levantes el perfil:
 
@@ -106,7 +125,7 @@ El perfil `mqtt` levanta `mqtt-bridge`, pero **no** levanta un broker. Configur�
 docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
 ```
 
-## 7. Logs y métricas
+## 8. Logs y métricas
 
 ```bash
 docker compose --env-file .env.production -f docker-compose.prod.yml logs -f api
@@ -117,7 +136,7 @@ docker compose --env-file .env.production -f docker-compose.prod.yml ps
 - Métricas Prometheus en `/metrics`.
 - Ver `docs/observability.md` para alertas recomendadas.
 
-## 8. Troubleshooting rápido
+## 9. Troubleshooting rápido
 
 | Síntoma                | Revisar                                                                |
 | ---------------------- | ---------------------------------------------------------------------- |
@@ -127,5 +146,6 @@ docker compose --env-file .env.production -f docker-compose.prod.yml ps
 | QR inválido            | `PASS_QR_SECRET` distinto entre instancias o QR vencido (24 s).        |
 | Socket.IO no conecta   | Caddy no está proxyeando `/socket.io/*` a `signaling:3001`.            |
 | Pass-web no abre el QR | Link ya vinculado a otro dispositivo; regenerar link.                  |
+| La PWA no carga datos  | `EXPO_PUBLIC_API_URL` quedó vieja en el bundle; reconstruir `web`.     |
 
 Para incidentes detallados, ver `docs/runbook-produccion.md`.

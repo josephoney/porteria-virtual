@@ -140,6 +140,37 @@ y hora usa los controles del navegador (`src/components/date-time-field.web.tsx`
   hand
 - **AND** the form never clips content above the visible area when it does not fit
 
+### Requirement: Resident app served from its own origin
+
+The resident web build SHALL be served from the root of a dedicated host and talk to the
+API through that same origin, so installing it never depends on a subpath.
+
+El export referencia `/_expo/static/**` de forma absoluta y el manifiesto declara
+`start_url` y `scope` en `/`. Servirla bajo una ruta obligaría a recompilar con
+`experiments.baseUrl` y a reescribir el manifiesto.
+
+#### Scenario: The build is published on the resident host
+
+- **WHEN** the `web` image is built and deployed
+- **THEN** `deploy/web.Dockerfile` exports the Expo web build and copies it to
+  `/srv/movil`
+- **AND** Caddy serves that directory at the root of `RESIDENT_APP_HOST` with
+  `try_files {path} /index.html`
+- **AND** `EXPO_PUBLIC_API_URL` was set to `https://RESIDENT_APP_HOST` at build time
+
+#### Scenario: The API answers on the resident host
+
+- **WHEN** the app requests `/api/**` from `RESIDENT_APP_HOST`
+- **THEN** Caddy proxies it to the API without buffering the SSE streams
+- **AND** that origin is listed in `CORS_ORIGINS`
+
+#### Scenario: Residents find the app from the dashboard
+
+- **WHEN** someone opens the dashboard login, registration or password recovery screen
+- **THEN** a link invites residents to open the app on their phone
+- **AND** that link points to `VITE_RESIDENT_APP_URL`
+- **AND** if the variable is empty the link is not rendered
+
 ### Requirement: Web development origin allowed by the API
 
 The API SHALL accept the Metro web origin so the PWA can be exercised in development.

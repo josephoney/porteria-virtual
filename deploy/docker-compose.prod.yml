@@ -68,7 +68,7 @@ services:
       # Interruptor de emergencia global: cada comunidad habilita o apaga el QR
       # dinámico desde su configuración. En false, ninguna comunidad lo emite.
       DYNAMIC_QR_ENABLED: 'true'
-      CORS_ORIGINS: https://${DASHBOARD_HOST},https://${PASS_WEB_HOST}
+      CORS_ORIGINS: https://${DASHBOARD_HOST},https://${PASS_WEB_HOST},https://${RESIDENT_APP_HOST}
       PUBLIC_APP_URL: https://${DASHBOARD_HOST}
       PASS_WEB_URL: https://${PASS_WEB_HOST}
       MQTT_BRIDGE_URL: http://mqtt-bridge:3002
@@ -138,10 +138,16 @@ services:
     build:
       context: ..
       dockerfile: deploy/web.Dockerfile
+      args:
+        # La PWA del residente pega al API por su propio dominio (Caddy
+        # proxya /api ahí); el valor queda horneado en el bundle.
+        EXPO_PUBLIC_API_URL: https://${RESIDENT_APP_HOST}
+        VITE_RESIDENT_APP_URL: https://${RESIDENT_APP_HOST}
     restart: unless-stopped
     environment:
       DASHBOARD_HOST: ${DASHBOARD_HOST}
       PASS_WEB_HOST: ${PASS_WEB_HOST}
+      RESIDENT_APP_HOST: ${RESIDENT_APP_HOST}
       ACME_EMAIL: ${ACME_EMAIL}
     ports:
       - '80:80'

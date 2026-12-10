@@ -1,7 +1,8 @@
-# Caddyfile de staging: un dominio, todos los servicios detrás.
+# Caddyfile de staging: dos dominios, todos los servicios detrás.
 #
-# El dominio llega por variable de entorno para no hardcodearlo en el repo:
+# Los dominios llegan por variable de entorno para no hardcodearlos en el repo:
 #   STAGING_DOMAIN=staging.midominio.com
+#   RESIDENT_APP_HOST=residente.midominio.com
 #
 # Caddy pide el certificado solo, siempre que el DNS apunte a este servidor.
 
@@ -44,6 +45,44 @@
 		try_files {path} /index.html
 		file_server
 	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+}
+
+# App del residente (PWA). Va en su propio subdominio y no bajo una ruta del
+# dashboard: el export de Expo pide assets absolutos (`/_expo/static/**`) y el
+# manifiesto declara `start_url` y `scope` en `/`. Bajo /app habría que
+# recompilar con baseUrl y pelear con el scope del service worker.
+{$RESIDENT_APP_HOST} {
+	encode zstd gzip
+
+	# El bundle apunta a este mismo origen, así que el API se proxya aquí: el
+	# teléfono nunca hace una petición cruzada y CORS queda fuera del camino.
+	handle /health {
+		reverse_proxy api:3000
+	}
+
+	handle /api/* {
+		reverse_proxy api:3000 {
+			# Igual que en el dashboard: los SSE de la bitácora necesitan que
+			# nada se buffeere.
+			flush_interval -1
+		}
+	}
+
+	handle {
+		root * /srv/movil
+		try_files {path} /index.html
+		file_server
+	}
+
+	# Los chunks del bundle llevan hash en el nombre: no cambian nunca.
+	header /_expo/static/* Cache-Control "public, max-age=31536000, immutable"
+	header /icons/* Cache-Control "public, max-age=604800"
 
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"

@@ -66,8 +66,10 @@ services:
       ZEPTOMAIL_TOKEN: ${ZEPTOMAIL_TOKEN:-}
       MAIL_FROM: ${MAIL_FROM:-}
       # Caddy sirve todo en el mismo origen, pero la API exige la lista en
-      # producción: se declara el propio dominio y no hay origen cruzado.
-      CORS_ORIGINS: https://${STAGING_DOMAIN}
+      # producción: se declara el propio dominio y no hay origen cruzado. El
+      # subdominio del residente se agrega igual, porque sus POST llegan con
+      # cabecera Origin aunque el proxy los haga parecer mismo origen.
+      CORS_ORIGINS: https://${STAGING_DOMAIN},https://${RESIDENT_APP_HOST:?falta RESIDENT_APP_HOST}
       # Los logos y demás assets viven en un volumen, no en la capa del
       # contenedor: sin esto se pierden en cada rebuild.
       ASSET_STORAGE: local
@@ -100,9 +102,16 @@ services:
     build:
       context: .
       dockerfile: deploy/web.Dockerfile
+      args:
+        # La PWA del residente pega al API por su propio dominio (Caddy
+        # proxya /api), así que este es el origen público de la app.
+        EXPO_PUBLIC_API_URL: https://${RESIDENT_APP_HOST:?falta RESIDENT_APP_HOST}
+        # Enlace "app para residentes" en el login del dashboard.
+        VITE_RESIDENT_APP_URL: https://${RESIDENT_APP_HOST:?falta RESIDENT_APP_HOST}
     restart: unless-stopped
     environment:
       STAGING_DOMAIN: ${STAGING_DOMAIN:?falta STAGING_DOMAIN}
+      RESIDENT_APP_HOST: ${RESIDENT_APP_HOST:?falta RESIDENT_APP_HOST}
     ports:
       - '80:80'
       - '443:443'

@@ -48,8 +48,8 @@
       login del residente entra. CORS verificado contra el origen exacto del teléfono
       (preflight `OPTIONS /api/auth/login` → 204 y `POST` → 200 con
       `access-control-allow-origin: http://192.168.0.9:8081`).
-- [x] 3.7 Sobre el export servido en estático (`localhost:5176`, residente `María
-      Residente`): el campo "Desde" es un `input[type=date]` enfocable y editable
+- [x] 3.7 Sobre el export servido en estático (`localhost:5176`, residente "María
+      Residente"): el campo "Desde" es un `input[type=date]` enfocable y editable
       (cambió a 30/12/2026 y el resumen se actualizó), los dos `input[type=time]` existen
       con `08:00`/`18:00`, la hoja de cuenta ya no emite el error de botón anidado
       (`button button` = 0) y "Cerrar sesión" acepta el `window.confirm`, vuelve al login
@@ -76,8 +76,8 @@
       a `confirmAction`/`confirmDestructive`/`notify`. Límite: el diálogo del navegador
       no cambia el texto de los botones, así que título y mensaje tienen que explicar la
       acción sin depender del verbo del botón.
-- [x] 5.2 Compartir pase: `Share` de react-native-web lanza *"Share is not supported
-      in this browser"* en cuanto se toca el botón. Se partió por plataforma:
+- [x] 5.2 Compartir pase: `Share` de react-native-web lanza _"Share is not supported
+      in this browser"_ en cuanto se toca el botón. Se partió por plataforma:
       `src/lib/share.ts` (nativo, `Share.share`), `src/lib/share.web.ts` y la forma en
       `src/lib/share.types.ts`. La versión web intenta `navigator.share` y, si no existe o
       el usuario cancela, copia el texto con `expo-clipboard` y cae a
@@ -104,15 +104,37 @@
       tipografía de la app (`Text` de react-native-web usa `font: 14px System` y el body
       deja la fuente por defecto, que en Chrome es serif). `date-time-field.web.tsx`
       declara la misma pila sans-serif que react-native-web
-      (`-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
-      sans-serif`) y `colorScheme: 'dark'` para los iconos del selector. Confirmado en el
-      navegador: el control ya computa la pila sans-serif.
+      (`-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif`) y
+      `colorScheme: 'dark'` para los iconos del selector. Confirmado en el navegador: el
+      control ya computa la pila sans-serif.
 
-## 6. Despliegue (Fase 4, pendiente)
+## 6. Despliegue (Fase 4)
 
-- [ ] 6.1 Ejecutar `expo export -p web` en el pipeline y publicar `dist/` en un
-      subdominio propio con `try_files {path} /index.html`.
-- [ ] 6.2 Agregar el origen de producción a `CORS_ORIGINS` y documentar el subdominio en
-      `deploy/README.md`.
-- [ ] 6.3 Verificar instalación real: Chrome Android (instalable) e iOS Safari
-      ("Añadir a pantalla de inicio"), con el rol guardia rechazado en web.
+- [x] 6.1 Publicar `dist/` en un subdominio propio con `try_files {path} /index.html`.
+      `deploy/web.Dockerfile` ahora copia `apps/zima-qr-access/package.json` antes de
+      `pnpm install` y corre `web:export` junto a los otros tres builds; el runtime copia
+      `dist/` a `/srv/movil`. `deploy/Caddyfile` ganó un bloque de sitio para
+      `{$RESIDENT_APP_HOST}` que sirve esa carpeta en la raíz y proxya `/api/*` y
+      `/health` al API, así el bundle trabaja contra su mismo origen. Los chunks
+      `/_expo/static/*` se cachean como inmutables.
+- [x] 6.2 Origen en `CORS_ORIGINS` y documentación. `docker-compose.staging.yml` y
+      `deploy/docker-compose.prod.yml` declaran `https://${RESIDENT_APP_HOST}` en
+      `CORS_ORIGINS` (los POST llegan con cabecera `Origin` aunque el proxy los haga
+      parecer mismo origen), pasan `RESIDENT_APP_HOST` al contenedor `web` y lo hornean
+      como `EXPO_PUBLIC_API_URL` y `VITE_RESIDENT_APP_URL` en el build. Documentado en
+      `deploy/README.md` §6 (tres registros DNS, variables horneadas) y
+      `docs/mobile-release.md` (distribución web). `.env.staging.example` y
+      `deploy/.env.production.example` traen `RESIDENT_APP_HOST`.
+- [x] 6.3 Enlace desde el dashboard. `AuthShell` muestra "¿Eres residente? Abre la app en
+      tu teléfono" bajo el formulario de login, registro y recuperación, apuntando a
+      `CONFIG.RESIDENT_APP_URL`. Sin `VITE_RESIDENT_APP_URL` el enlace no se dibuja: un
+      despliegue sin PWA no queda con una URL muerta.
+- [ ] 6.4 Crear el registro A de `residente.<dominio>` y desplegar en staging con
+      `RESIDENT_APP_HOST` en `.env.staging`. Sin esa variable Compose falla a propósito
+      (`falta RESIDENT_APP_HOST`) antes de que Caddy intente el certificado.
+- [ ] 6.5 Aviso de instalación dentro de la PWA cuando corre en el navegador
+      (`display-mode: browser`), con "Añadir a pantalla de inicio" para iOS, que no
+      expone `beforeinstallprompt`.
+- [ ] 6.6 Verificar instalación real: Chrome Android (instalable) e iOS Safari
+      ("Añadir a pantalla de inicio"), con el rol guardia rechazado en web y la hoja
+      nativa de compartir disponible por HTTPS.

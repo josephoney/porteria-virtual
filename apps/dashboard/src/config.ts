@@ -14,6 +14,11 @@ const TURN_SERVER = {
   credential: 'cambiar_esta_clave',
 };
 
+// App del residente (PWA). Llega por build arg y se hornea en el bundle: sin
+// valor el login no muestra el enlace, así que un despliegue sin la PWA no
+// queda apuntando a una URL muerta.
+const RESIDENT_APP_URL = (import.meta.env.VITE_RESIDENT_APP_URL ?? '').replace(/\/+$/, '');
+
 export const CONFIG = {
   API_URL: isDev
     ? isLocalhost
@@ -40,4 +45,5 @@ export const CONFIG = {
     { urls: 'stun:stun1.l.google.com:19302' },
     ...(isDev ? [TURN_SERVER] : []),
   ],
+  RESIDENT_APP_URL,
 } as const;
