@@ -142,11 +142,11 @@ Todas las rutas devuelven el mismo sobre:
 
 ### 5.7 Perfil del guardia
 
-| Método | Ruta                                                   | Rol                               |
-| ------ | ------------------------------------------------------ | --------------------------------- |
-| GET    | `/api/communities/:communityId/guards`                 | community_admin, org_admin        |
-| GET    | `/api/communities/:communityId/guards/:personId`       | guard (el propio), admin          |
-| PATCH  | `/api/communities/:communityId/guards/:personId/profile` | guard (el propio), admin        |
+| Método | Ruta                                                     | Rol                        |
+| ------ | -------------------------------------------------------- | -------------------------- |
+| GET    | `/api/communities/:communityId/guards`                   | community_admin, org_admin |
+| GET    | `/api/communities/:communityId/guards/:personId`         | guard (el propio), admin   |
+| PATCH  | `/api/communities/:communityId/guards/:personId/profile` | guard (el propio), admin   |
 
 El `PATCH` es parcial: los campos que no llegan conservan su valor. `firstName`,
 `lastName` y `phone` se escriben en `people`; `bloodType`, `supervisorName`,
@@ -165,13 +165,13 @@ La bitácora es inmutable: no hay `PATCH` ni `DELETE`.
 
 ### 5.9 Accesos físicos
 
-| Método | Ruta                                              | Rol                                      |
-| ------ | ------------------------------------------------- | ---------------------------------------- |
-| GET    | `/api/communities/:communityId/access-points`     | org_admin, community_admin, guard        |
-| POST   | `/api/communities/:communityId/access-points`     | org_admin, community_admin               |
-| PATCH  | `/api/communities/:communityId/access-points/:id` | org_admin, community_admin               |
-| DELETE | `/api/communities/:communityId/access-points/:id` | org_admin, community_admin (baja lógica) |
-| GET    | `/api/communities/:communityId/access-points/:accessPointId/guards` | org_admin, community_admin |
+| Método | Ruta                                                                | Rol                                      |
+| ------ | ------------------------------------------------------------------- | ---------------------------------------- |
+| GET    | `/api/communities/:communityId/access-points`                       | org_admin, community_admin, guard        |
+| POST   | `/api/communities/:communityId/access-points`                       | org_admin, community_admin               |
+| PATCH  | `/api/communities/:communityId/access-points/:id`                   | org_admin, community_admin               |
+| DELETE | `/api/communities/:communityId/access-points/:id`                   | org_admin, community_admin (baja lógica) |
+| GET    | `/api/communities/:communityId/access-points/:accessPointId/guards` | org_admin, community_admin               |
 
 ### 5.9.1 Puesto de trabajo del guardia
 
@@ -186,29 +186,33 @@ La asignación es informativa: no restringe en qué acceso inicia turno el guard
 
 ### 5.10 Administración de comunidad y ubicaciones
 
-| Grupo              | Rutas base                                                                      |
-| ------------------ | ------------------------------------------------------------------------------- |
-| Comunidades        | `/api/communities`, `/:id/overview`, `/:id`, `/:id/buildings`, `/:id/units`     |
-| Estructuras        | `/api/location-structures`, `/api/communities/:communityId/location-structures` |
-| Nodos de ubicación | `/api/location-units`, `/:id`, `/:id/archive`, `/:id/restore`, `/:id/move`      |
-| Secciones          | `/api/sections`, `/:id`                                                         |
-| Unidades legadas   | `/api/units`, `/:id`                                                            |
+| Grupo              | Rutas base                                                                          |
+| ------------------ | ----------------------------------------------------------------------------------- |
+| Comunidades        | `/api/communities`, `/:id/overview`, `/:id`, `/:id/buildings`, `/:id/units`         |
+| Estructuras        | `/api/location-structures`, `/api/communities/:communityId/location-structures`     |
+| Nodos de ubicación | `/api/location-units`, `/:id`, `/:id/archive`, `/:id/restore`, `/:id/move`          |
+| Secciones          | `/api/sections`, `/:id`                                                             |
+| Unidades legadas   | `/api/units`, `/:id`                                                                |
 | Membresías         | `/api/memberships`, `/:id` (PATCH inactiva, DELETE borra), `/:id/workstation` (PUT) |
-| Invitaciones       | `/api/invitations`, `/:id/revoke`, `/:id/resend`                                |
-| Personas           | `/api/people`, `/:id`                                                           |
-| Usuarios           | `/api/users`, `/:id`, `/api/me`, `/api/me/password`                             |
-| Activos            | `/api/assets`, `/:id`, `/:id/content`                                           |
-| Organización       | `/api/organizations/me`, `/me/communities`                                      |
-| Plataforma         | `/api/platform/*` (solo platform admin; tenant read-only)                       |
-| Kioscos            | `/api/kiosks`, `/:id/device-token`, `/resolve`, `/stats`                        |
-| Llamadas           | `/api/calls`, `/:id`, `/:callId`                                                |
-| Eventos            | `/api/events`, `/api/events/stats`                                              |
-| Reportes           | `/api/reports/daily`, `/weekly`, `/monthly`, `/call-stats`, `/event-breakdown`  |
-| Relés              | `/api/kiosks/:kioskId/relays`, `/api/relays/trigger`                            |
+| Invitaciones       | `/api/invitations`, `/:id/revoke`, `/:id/resend`                                    |
+| Personas           | `/api/people`, `/:id`                                                               |
+| Usuarios           | `/api/users`, `/:id` (DELETE borra la cuenta), `/api/me`, `/api/me/password`        |
+| Activos            | `/api/assets`, `/:id`, `/:id/content`                                               |
+| Organización       | `/api/organizations/me`, `/me/communities`                                          |
+| Plataforma         | `/api/platform/*` (solo platform admin; tenant read-only)                           |
+| Kioscos            | `/api/kiosks`, `/:id/device-token`, `/resolve`, `/stats`                            |
+| Llamadas           | `/api/calls`, `/:id`, `/:callId`                                                    |
+| Eventos            | `/api/events`, `/api/events/stats`                                                  |
+| Reportes           | `/api/reports/daily`, `/weekly`, `/monthly`, `/call-stats`, `/event-breakdown`      |
+| Relés              | `/api/kiosks/:kioskId/relays`, `/api/relays/trigger`                                |
 
 Cada comunidad tiene como máximo una estructura de ubicación. `location_structures.community_id` es único; `POST /api/location-structures` responde `409 structure_already_exists` si ya existe una, y `PATCH /api/location-structures/:id` responde `409 structure_has_units_at_removed_level` al intentar reducir niveles con unidades. `GET /api/communities/:id/overview` incluye `structureSummary` (o `null`).
 
 `organizations` y `communities` agregan `municipality`, `department` y `country` (`varchar(120)`, nullable). Las altas nuevas usan `Colombia` por defecto; los registros históricos quedan en `null` y la UI los muestra como `—`. Los tres campos viajan en `GET/PATCH /api/organizations/me`, `POST /api/organizations/me/communities`, `PATCH /api/communities/:id` y `GET /api/platform/organizations/:id/overview`.
+
+`GET /api/users` devuelve las cuentas del registro de la organización, no solo a quienes tienen asignación: tras un `DELETE /api/memberships/:id` la fila sigue apareciendo con `memberships: []` para poder asignarle un rol de nuevo. Las cuentas nuevas guardan su organización en `accounts.organization_id`; las antiguas se resuelven por membresía. Un `community_admin` sigue viendo únicamente su comunidad.
+
+`DELETE /api/users/:id` borra la cuenta y todas sus membresías (`204`, solo `org_admin` / `community_admin`). Exige `{ "confirmEmail": "..." }` igual al correo de la cuenta. Errores: `404 not_found` (no existe, fuera de alcance o el correo no coincide), `400 self` (la propia cuenta), `409 other_org` (también pertenece a otra organización o comunidad), `409 last_org_admin` (última cuenta `org_admin` de la organización). Escribe `user.deleted` en la bitácora de administración; el historial de accesos se conserva porque pases y escaneos apuntan a la persona, no a la cuenta.
 
 `PATCH /api/platform/organizations/:id` acepta `{ name?, slug?, administratorEmail? }` (solo platform admin) y responde `{ organization, administrator }`. Cambiar el administrador a un correo con cuenta transfiere el rol en el acto y desactiva los `org_admin` anteriores; a un correo sin cuenta crea una invitación `org_admin`, mantiene activo al administrador actual y devuelve `acceptUrl` una única vez. Nombre duplicado responde `409 organization_name_taken`; organización inexistente, `404`.
 
@@ -330,12 +334,12 @@ Incluye `id`, `communityId`, `locationUnitId`, `structureId`, `createdByPersonId
 
 Endpoints agregados (no rompen los existentes):
 
-| Método | Ruta | Rol | Notas |
-|---|---|---|---|
-| POST | `/api/access/scans/:id/photos?kind=person\|vehicle` | guardia | multipart o JSON base64; ≤ 1 MB; sólo el escaneo propio y reciente |
-| GET | `/api/access/scans/:id/photos` | admin, operador, guardia | metadatos, sin claves de almacenamiento |
-| GET | `/api/scan-photos/:id/content` | admin, operador, guardia | imagen autenticada, sin URL pública |
-| POST | `/api/passes/:id/resume` | dueño del pase | limpia la pausa del QR tras una denegación |
+| Método | Ruta                                                | Rol                      | Notas                                                              |
+| ------ | --------------------------------------------------- | ------------------------ | ------------------------------------------------------------------ |
+| POST   | `/api/access/scans/:id/photos?kind=person\|vehicle` | guardia                  | multipart o JSON base64; ≤ 1 MB; sólo el escaneo propio y reciente |
+| GET    | `/api/access/scans/:id/photos`                      | admin, operador, guardia | metadatos, sin claves de almacenamiento                            |
+| GET    | `/api/scan-photos/:id/content`                      | admin, operador, guardia | imagen autenticada, sin URL pública                                |
+| POST   | `/api/passes/:id/resume`                            | dueño del pase           | limpia la pausa del QR tras una denegación                         |
 
 Campos nuevos:
 

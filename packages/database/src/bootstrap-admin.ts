@@ -149,6 +149,7 @@ async function main() {
         .insert(accounts)
         .values({
           personId: person.id,
+          organizationId: organization.id,
           email: adminEmail,
           passwordHash,
           active: true,

@@ -31,14 +31,19 @@ let communityBName: string;
 let orgAdminPersonId: string;
 let orgAdminAccountId: string;
 let orgAdminMembershipId: string;
+let orgAdminEmail: string;
 let orgAdminToken: string;
 let communityAdminPersonId: string;
 let communityAdminAccountId: string;
 let communityAdminMembershipId: string;
 let communityAdminToken: string;
 let multiAccountId: string;
+let multiPersonId: string;
 let anaAccountId: string;
 let carlaAccountId: string;
+let carlaEmail: string;
+let orphanAccountId = '';
+let orphanEmail = '';
 let activationEmail = '';
 let activationAccountId = '';
 let activationToken = '';
@@ -52,7 +57,7 @@ function auth(token: string) {
 }
 
 async function request(
-  method: 'GET' | 'POST' | 'PATCH',
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
   url: string,
   token: string,
   payload?: unknown,
@@ -165,6 +170,7 @@ describe('users list filters integration', () => {
     orgAdminPersonId = orgAdmin.person.id;
     orgAdminAccountId = orgAdmin.account.id;
     orgAdminMembershipId = orgAdmin.membership.id;
+    orgAdminEmail = orgAdmin.account.email;
 
     const communityAdmin = await createUserFixture({
       suffix,
@@ -219,6 +225,7 @@ describe('users list filters integration', () => {
       communityId: communityBId,
     });
     carlaAccountId = carla.account.id;
+    carlaEmail = carla.account.email;
 
     const multi = await createUserFixture({
       suffix,
@@ -232,6 +239,7 @@ describe('users list filters integration', () => {
       communityId: communityAId,
     });
     multiAccountId = multi.account.id;
+    multiPersonId = multi.person.id;
     await db.insert(memberships).values({
       personId: multi.person.id,
       organizationId,
@@ -392,6 +400,45 @@ describe('users list filters integration', () => {
     assert.deepEqual(names.sort(), [communityAName, communityBName].sort());
   });
 
+  it('only exposes memberships belonging to the requester organization', async () => {
+    const suffix = randomUUID().slice(0, 8);
+    const [otherOrg] = await db
+      .insert(organizations)
+      .values({ name: `Other Org ${suffix}`, slug: `users-other-org-${suffix}` })
+      .returning();
+    const [foreignMembership] = await db
+      .insert(memberships)
+      .values({
+        personId: multiPersonId,
+        organizationId: otherOrg.id,
+        communityId: null,
+        role: 'resident',
+        status: 'active',
+      })
+      .returning();
+
+    try {
+      const response = await request(
+        'GET',
+        '/api/users?page=1&pageSize=50&search=multi',
+        orgAdminToken,
+      );
+      assert.equal(response.statusCode, 200, response.body);
+      const memberships = (parse(response).data as Json[])[0].memberships as Json[];
+      assert.equal(memberships.length, 2);
+      for (const membership of memberships) {
+        assert.equal(membership.organizationId, organizationId);
+      }
+      assert.ok(
+        !memberships.some((membership) => membership.id === foreignMembership.id),
+        'la membresía de la otra organización no debe viajar en la respuesta',
+      );
+    } finally {
+      await db.delete(memberships).where(eq(memberships.id, foreignMembership.id));
+      await db.delete(organizations).where(eq(organizations.id, otherOrg.id));
+    }
+  });
+
   it('exposes the account id and resolves memberships by person', async () => {
     const response = await request('GET', `/api/users/${multiAccountId}`, orgAdminToken);
     assert.equal(response.statusCode, 200, response.body);
@@ -442,20 +489,15 @@ describe('users list filters integration', () => {
     activationEmail = `activation-${randomUUID().slice(0, 8)}@test.local`;
     createdEmails.push(activationEmail);
 
-    const response = await request(
-      'POST',
-      '/api/users',
-      orgAdminToken,
-      {
-        email: activationEmail,
-        firstName: 'Activo',
-        lastName: 'Prueba',
-        role: 'staff',
-        communityId: communityAId,
-        // El servidor ignora cualquier contraseña enviada por el administrador.
-        password: 'ignored-password-123',
-      },
-    );
+    const response = await request('POST', '/api/users', orgAdminToken, {
+      email: activationEmail,
+      firstName: 'Activo',
+      lastName: 'Prueba',
+      role: 'staff',
+      communityId: communityAId,
+      // El servidor ignora cualquier contraseña enviada por el administrador.
+      password: 'ignored-password-123',
+    });
     assert.equal(response.statusCode, 201, response.body);
     const body = parse(response);
     activationAccountId = body.id;
@@ -516,22 +558,18 @@ describe('users list filters integration', () => {
     const email = `resend-${randomUUID().slice(0, 8)}@test.local`;
     createdEmails.push(email);
 
-    const created = await request(
-      'POST',
-      '/api/users',
-      orgAdminToken,
-      { email, firstName: 'Reenvío', role: 'staff', communityId: communityAId },
-    );
+    const created = await request('POST', '/api/users', orgAdminToken, {
+      email,
+      firstName: 'Reenvío',
+      role: 'staff',
+      communityId: communityAId,
+    });
     assert.equal(created.statusCode, 201, created.body);
     const createdBody = parse(created);
     const firstToken = new URL(createdBody.activationUrl).searchParams.get('token') ?? '';
     assert.ok(firstToken);
 
-    const resent = await request(
-      'POST',
-      `/api/users/${createdBody.id}/activation`,
-      orgAdminToken,
-    );
+    const resent = await request('POST', `/api/users/${createdBody.id}/activation`, orgAdminToken);
     assert.equal(resent.statusCode, 200, resent.body);
     const resentBody = parse(resent);
     assert.equal(resentBody.emailSent, false);
@@ -561,5 +599,80 @@ describe('users list filters integration', () => {
       communityAdminToken,
     );
     assert.equal(response.statusCode, 403, response.body);
+  });
+
+  it('keeps the person in the organization list after removing their last assignment', async () => {
+    orphanEmail = `sin-rol-${randomUUID().slice(0, 8)}@test.local`;
+    createdEmails.push(orphanEmail);
+
+    const created = await request('POST', '/api/users', orgAdminToken, {
+      email: orphanEmail,
+      firstName: 'Sofía',
+      lastName: 'Sin Rol',
+      role: 'staff',
+      communityId: communityAId,
+    });
+    assert.equal(created.statusCode, 201, created.body);
+    const createdBody = parse(created);
+    orphanAccountId = createdBody.id;
+    personIds.push(createdBody.personId);
+
+    const [membership] = await db
+      .select({ id: memberships.id })
+      .from(memberships)
+      .where(eq(memberships.personId, createdBody.personId));
+    const removed = await request('DELETE', `/api/memberships/${membership.id}`, orgAdminToken);
+    assert.equal(removed.statusCode, 200, removed.body);
+
+    const listed = await request(
+      'GET',
+      `/api/users?page=1&pageSize=50&search=${encodeURIComponent(orphanEmail)}`,
+      orgAdminToken,
+    );
+    assert.equal(listed.statusCode, 200, listed.body);
+    const listedBody = parse(listed);
+    assert.equal(listedBody.total, 1);
+    assert.equal((listedBody.data as Json[])[0].memberships.length, 0);
+
+    // La cuenta queda anclada a la organización: eso es lo que la mantiene en
+    // la lista sin rol y permite volver a asignarle uno.
+    const [stored] = await db
+      .select({ organizationId: accounts.organizationId })
+      .from(accounts)
+      .where(eq(accounts.id, orphanAccountId));
+    assert.equal(stored.organizationId, organizationId);
+  });
+
+  it('deletes the account only when the typed email matches', async () => {
+    const wrongEmail = await request('DELETE', `/api/users/${orphanAccountId}`, orgAdminToken, {
+      confirmEmail: 'otra-cuenta@test.local',
+    });
+    assert.equal(wrongEmail.statusCode, 404, wrongEmail.body);
+    assert.equal(parse(wrongEmail).code, 'not_found');
+
+    const self = await request('DELETE', `/api/users/${orgAdminAccountId}`, orgAdminToken, {
+      confirmEmail: orgAdminEmail,
+    });
+    assert.equal(self.statusCode, 400, self.body);
+    assert.equal(parse(self).code, 'self');
+
+    // Borrar arrastra todas las membresías: la comunidad no puede tocar a
+    // alguien que también está en otra comunidad.
+    const otherCommunity = await request(
+      'DELETE',
+      `/api/users/${carlaAccountId}`,
+      communityAdminToken,
+      { confirmEmail: carlaEmail },
+    );
+    assert.equal(otherCommunity.statusCode, 409, otherCommunity.body);
+    assert.equal(parse(otherCommunity).code, 'other_org');
+
+    const removed = await request('DELETE', `/api/users/${orphanAccountId}`, orgAdminToken, {
+      confirmEmail: orphanEmail,
+    });
+    assert.equal(removed.statusCode, 204, removed.body);
+
+    const after = await request('GET', `/api/users/${orphanAccountId}`, orgAdminToken);
+    assert.equal(after.statusCode, 404, after.body);
   });
 });

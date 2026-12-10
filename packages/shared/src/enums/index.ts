@@ -63,6 +63,7 @@ export const EventType = {
   KioskOffline: 'kiosk.offline',
   UserCreated: 'user.created',
   UserUpdated: 'user.updated',
+  UserDeleted: 'user.deleted',
   GuardCheckin: 'guard.checkin',
   GuardCheckout: 'guard.checkout',
   GuardRondaStarted: 'guard.ronda_started',

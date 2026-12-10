@@ -54,6 +54,11 @@ contexto de plataforma.
 Los residentes (`owner`, `tenant`, `resident`) nunca ven el dashboard: se los redirige a
 `/app-required`, la pantalla que invita a usar la app móvil.
 
+`staff` existe como rol de comunidad asignable, pero hoy no abre ningún módulo: el login
+lo lleva al `OperatorPanel` sin links en el sidebar (ver hallazgo 1 en §7). Para tareas de
+administración se usa `org_admin` / `community_admin`; para operación, `operator`; para
+portería, `guard`.
+
 ### Diagrama: alcance de cada rol
 
 ```mermaid
@@ -227,7 +232,10 @@ Contraseña para todos: `porteria123`.
 
 1. **`staff` es un rol huérfano.** Es asignable, pero `HomePage` lo manda al
    `OperatorPanel` y el sidebar no le muestra ningún link. Queda en una pantalla vacía
-   (`App.tsx:18-44`, `AppSidebar.tsx:271-276`).
+   (`App.tsx:18-44`, `AppSidebar.tsx:271-276`). Hoy solo tiene dos usos: el membership
+   sintético del platform admin (§1) y una etiqueta genérica de personal de comunidad que
+   todavía no habilita ningún módulo. Mientras no exista ese módulo conviene asignar
+   `operator` o `guard` según la tarea real.
 2. **`relays.routes.ts:27` usa `requireRole('admin', 'operator')`.** `'admin'` no existe
    en `MembershipRole`. Solo `operator` (y platform admin por bypass) puede listar relés;
    `org_admin` y `community_admin` quedan afuera.

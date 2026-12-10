@@ -1,4 +1,13 @@
-import { pgTable, uuid, varchar, boolean, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import {
+  pgTable,
+  uuid,
+  varchar,
+  boolean,
+  timestamp,
+  uniqueIndex,
+  index,
+} from 'drizzle-orm/pg-core';
+import { organizations } from './organizations';
 import { people } from './people';
 
 export const accounts = pgTable(
@@ -8,6 +17,15 @@ export const accounts = pgTable(
     personId: uuid('person_id')
       .notNull()
       .references(() => people.id, { onDelete: 'cascade' }),
+    /**
+     * Organización que dio de alta la cuenta.
+     *
+     * Sin asignaciones la persona seguiría siendo invisible para su
+     * administrador, así que el registro se ancla acá y no en la membresía.
+     */
+    organizationId: uuid('organization_id').references(() => organizations.id, {
+      onDelete: 'set null',
+    }),
     email: varchar('email', { length: 255 }).notNull(),
     passwordHash: varchar('password_hash', { length: 255 }).notNull(),
     active: boolean('active').notNull().default(true),
@@ -33,5 +51,6 @@ export const accounts = pgTable(
   (table) => ({
     emailIdx: uniqueIndex('accounts_email_idx').on(table.email),
     personIdx: uniqueIndex('accounts_person_idx').on(table.personId),
+    organizationIdx: index('accounts_organization_idx').on(table.organizationId),
   }),
 );

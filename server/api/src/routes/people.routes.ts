@@ -375,6 +375,7 @@ export async function peopleRoutes(app: FastifyInstance) {
           .insert(accounts)
           .values({
             personId: id,
+            organizationId: u.orgId,
             email,
             passwordHash,
             active: true,

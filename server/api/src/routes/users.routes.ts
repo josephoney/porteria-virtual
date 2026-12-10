@@ -6,7 +6,12 @@ import { canAssignRole } from '../services/role-policy.service.js';
 import { validateLocationUnit } from '../services/location-unit.service.js';
 import { can } from '../services/admin-permissions.service.js';
 import type { MembershipRole } from '@porteria/shared';
-import { createUserSchema, updateUserSchema, changePasswordSchema } from '../schemas/index.js';
+import {
+  createUserSchema,
+  updateUserSchema,
+  deleteUserSchema,
+  changePasswordSchema,
+} from '../schemas/index.js';
 import { PasswordPolicyError } from '../services/credentials.service.js';
 import { getWorkstationForAccount } from '../services/workstation.service.js';
 
@@ -346,6 +351,70 @@ export async function userRoutes(app: FastifyInstance) {
       }
 
       return result;
+    },
+  );
+
+  /**
+   * Elimina la cuenta del usuario.
+   *
+   * No es lo mismo que quitar una asignación: acá desaparecen la cuenta y todas
+   * sus membresías, y la persona queda solo en el historial. El cuerpo pide el
+   * correo para que nadie borre por error desde la fila de al lado.
+   */
+  app.delete(
+    '/users/:id',
+    { preHandler: [requireRole('org_admin', 'community_admin')] },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      const u = getUser(request);
+      if (!can(u, 'people.write', { organizationId: u.orgId, communityId: u.communityId })) {
+        return reply
+          .status(403)
+          .send({ statusCode: 403, error: 'Forbidden', message: 'Insufficient permissions' });
+      }
+      const { id } = request.params as { id: string };
+      const body = deleteUserSchema.parse(request.body ?? {});
+      const result = await usersService.deleteUser(id, u, body.confirmEmail);
+
+      if (result.ok) return reply.status(204).send();
+
+      if (result.code === 'not_found') {
+        return reply.status(404).send({
+          statusCode: 404,
+          error: 'Not Found',
+          message: 'User not found',
+          code: 'not_found',
+        });
+      }
+      if (result.code === 'self') {
+        return reply.status(400).send({
+          statusCode: 400,
+          error: 'Bad Request',
+          message: 'No puedes eliminar tu propia cuenta',
+          code: 'self',
+        });
+      }
+      if (result.code === 'last_org_admin') {
+        return reply.status(409).send({
+          statusCode: 409,
+          error: 'Conflict',
+          message: 'No puedes eliminar la última cuenta de administrador de la organización',
+          code: 'last_org_admin',
+        });
+      }
+      if (result.code === 'other_org') {
+        return reply.status(409).send({
+          statusCode: 409,
+          error: 'Conflict',
+          message: 'La cuenta también pertenece a otra organización o comunidad',
+          code: 'other_org',
+        });
+      }
+      return reply.status(403).send({
+        statusCode: 403,
+        error: 'Forbidden',
+        message: 'User out of scope',
+        code: 'forbidden',
+      });
     },
   );
 }

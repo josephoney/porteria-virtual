@@ -8,8 +8,8 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '.
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
-import { LabelWithHelp } from '../ui/help-hint';
-import { Alert, AlertDescription } from '../ui/alert';
+import { LabelWithHelp, HelpHint } from '../ui/help-hint';
+import { Alert, AlertAction, AlertDescription, AlertTitle } from '../ui/alert';
 import { LoadingState } from '../ui/loading-state';
 import {
   RiSearchLine,
@@ -17,6 +17,7 @@ import {
   RiLockPasswordLine,
   RiUserFollowLine,
   RiUserUnfollowLine,
+  RiUserMinusLine,
   RiMailSendLine,
   RiMapPinLine,
   RiDeleteBinLine,
@@ -89,12 +90,33 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 const DELETE_ERRORS: Record<string, string> = {
-  last_org_admin: 'No puedes eliminar la última asignación de administrador de la organización.',
-  own_active_membership: 'No puedes eliminar la asignación de tu propio contexto activo.',
+  last_org_admin: 'No puedes quitar la última asignación de administrador de la organización.',
+  own_active_membership: 'No puedes quitar tu propia asignación activa.',
   open_shift: 'La persona tiene un turno abierto. Fuerza el cierre del turno y vuelve a intentar.',
-  'Role out of scope': 'No puedes eliminar una asignación con un rol que no puedes asignar.',
+  'Role out of scope': 'No puedes quitar una asignación con un rol que no puedes asignar.',
   tenant_read_only: 'El administrador de plataforma no puede modificar datos del conjunto.',
 };
+
+/**
+ * Códigos que devuelve `deleteUser` en el servidor al eliminar una cuenta.
+ * El resto de mensajes se muestran tal cual llegan.
+ */
+const DELETE_USER_ERRORS: Record<string, string> = {
+  not_found: 'No encontramos esa cuenta o el correo no coincide con el de la fila.',
+  self: 'No puedes eliminar tu propia cuenta.',
+  forbidden: 'Tu rol no permite eliminar cuentas en esta organización.',
+  other_org:
+    'Esa cuenta también tiene asignaciones en otra organización o comunidad: no se puede eliminar desde aquí.',
+  last_org_admin:
+    'Es la última persona con rol de administrador de la organización: no se puede eliminar.',
+};
+
+/** Código de error que manda la API en el cuerpo, si lo trae. */
+function apiErrorCode(err: unknown): string | undefined {
+  if (!(err instanceof ApiError)) return undefined;
+  const body = err.body as { code?: unknown } | null;
+  return typeof body?.code === 'string' ? body.code : undefined;
+}
 
 export function UsersTable() {
   const { user, activeMembership } = useAuth();
@@ -169,6 +191,32 @@ export function UsersTable() {
     if (!target.pendingActivation) return false;
     if (target.isPlatformAdmin) return Boolean(user?.isPlatformAdmin);
     if (target.memberships.length === 0) return false;
+    if (user?.isPlatformAdmin) return true;
+    if (activeMembership?.role === 'org_admin') {
+      return target.memberships.every(
+        (membership) =>
+          membership.role !== 'org_admin' &&
+          membership.organizationId === activeMembership.organizationId,
+      );
+    }
+    if (activeMembership?.role === 'community_admin') {
+      return target.memberships.every(
+        (membership) =>
+          membership.communityId === activeMembership.communityId &&
+          !['org_admin', 'community_admin'].includes(membership.role),
+      );
+    }
+    return false;
+  }
+
+  /**
+   * El borrado es definitivo, así que se ofrece solo con el alcance que valida
+   * el servidor: nadie se elimina a sí mismo, a un platform admin, ni a alguien
+   * que también pertenece a otra comunidad u organización.
+   */
+  function canDeleteUser(target: UserData): boolean {
+    if (target.isPlatformAdmin) return false;
+    if (target.id === user?.id) return false;
     if (user?.isPlatformAdmin) return true;
     if (activeMembership?.role === 'org_admin') {
       return target.memberships.every(
@@ -291,6 +339,17 @@ export function UsersTable() {
     membership: MembershipView;
   } | null>(null);
   const [deleting, setDeleting] = useState(false);
+  /**
+   * Confirmación de «Eliminar usuario».
+   *
+   * Acá sí desaparece la cuenta, así que se pide escribir el correo: es la
+   * única acción de la tabla que no se puede deshacer.
+   */
+  const [deleteUserTarget, setDeleteUserTarget] = useState<UserData | null>(null);
+  const [deleteUserEmail, setDeleteUserEmail] = useState('');
+  const [deletingUser, setDeletingUser] = useState(false);
+  /** Qué se acaba de quitar, para dejar el cambio a la vista. */
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [assignmentUnits, setAssignmentUnits] = useState<UnitOption[]>([]);
   const [assignmentSaving, setAssignmentSaving] = useState(false);
   const [assignmentForm, setAssignmentForm] = useState({
@@ -448,19 +507,53 @@ export function UsersTable() {
 
   async function handleDeleteMembership() {
     if (!deleteTarget) return;
+    const { user: targetUser, membership } = deleteTarget;
     setDeleting(true);
     setActionError('');
+    setActionNotice(null);
     try {
-      await del(`/api/memberships/${deleteTarget.membership.id}`);
+      await del(`/api/memberships/${membership.id}`);
+      setActionNotice(
+        activeMembership?.role === 'community_admin'
+          ? `Quitaste la asignación de ${targetUser.email}. La cuenta sigue existiendo; la verá un administrador de la organización.`
+          : `Quitaste la asignación de ${targetUser.email} en ${
+              membership.communityName ?? 'la organización'
+            }. La persona sigue en la lista sin rol: asígnale uno cuando quieras.`,
+      );
       fetchUsers();
     } catch (err: unknown) {
       const message = err instanceof ApiError ? err.message : '';
       setActionError(
-        DELETE_ERRORS[message] ?? 'No se pudo eliminar la asignación. Reintenta en unos segundos.',
+        DELETE_ERRORS[message] ?? 'No se pudo quitar la asignación. Reintenta en unos segundos.',
       );
     } finally {
       setDeleting(false);
       setDeleteTarget(null);
+    }
+  }
+
+  /** Elimina la cuenta y todas sus asignaciones: no se puede deshacer. */
+  async function handleDeleteUser(event: React.FormEvent) {
+    event.preventDefault();
+    if (!deleteUserTarget) return;
+    const email = deleteUserTarget.email;
+    setDeletingUser(true);
+    setActionError('');
+    setActionNotice(null);
+    try {
+      await del(`/api/users/${deleteUserTarget.id}`, { confirmEmail: deleteUserEmail.trim() });
+      setActionNotice(`Eliminaste la cuenta de ${email}. Su historial de accesos se conserva.`);
+      setDeleteUserTarget(null);
+      setDeleteUserEmail('');
+      fetchUsers();
+    } catch (err: unknown) {
+      const code = apiErrorCode(err);
+      setActionError(
+        (code ? DELETE_USER_ERRORS[code] : undefined) ??
+          (err instanceof ApiError ? err.message : 'No se pudo eliminar la cuenta.'),
+      );
+    } finally {
+      setDeletingUser(false);
     }
   }
 
@@ -811,6 +904,18 @@ export function UsersTable() {
           </Button>
         </div>
 
+        {actionNotice && (
+          <Alert>
+            <AlertTitle>Cambio aplicado</AlertTitle>
+            <AlertDescription>{actionNotice}</AlertDescription>
+            <AlertAction>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setActionNotice(null)}>
+                Descartar
+              </Button>
+            </AlertAction>
+          </Alert>
+        )}
+
         {actionError && (
           <Alert variant="destructive">
             <AlertDescription>{actionError}</AlertDescription>
@@ -828,8 +933,41 @@ export function UsersTable() {
               <TableHead>Persona</TableHead>
               <TableHead>Documento</TableHead>
               <TableHead>Comunidad</TableHead>
-              <TableHead>Membresía</TableHead>
-              <TableHead>Acciones</TableHead>
+              <TableHead>
+                <div className="flex items-center gap-1.5">
+                  <span>Membresía</span>
+                  <HelpHint label="Membresía" side="bottom">
+                    El selector de rol cambia el rol sin tocar la asignación: para ascender a
+                    alguien busca «Admin comunidad» o «Admin organización». «Quitar asignación»
+                    borra solo esa membresía y la persona sigue en la lista sin rol.
+                  </HelpHint>
+                </div>
+              </TableHead>
+              <TableHead>
+                <div className="flex items-center gap-1.5">
+                  <span>Acciones</span>
+                  <HelpHint label="Acciones" mode="popover" side="bottom">
+                    <span className="block space-y-1 text-sm">
+                      <span className="block">
+                        Agregar asignación: crea una membresía nueva en una comunidad.
+                      </span>
+                      <span className="block">
+                        Inactivar: suspende la asignación sin borrarla. La persona deja de entrar
+                        con ese rol, pero el rol, la comunidad, la unidad y el puesto quedan
+                        guardados para reactivarla después.
+                      </span>
+                      <span className="block">
+                        Quitar asignación: borra solo esa membresía. La cuenta se conserva y la
+                        persona queda en la lista sin rol hasta que le asignes uno.
+                      </span>
+                      <span className="block">
+                        Eliminar usuario: borra la cuenta completa y todas sus asignaciones. No se
+                        puede deshacer.
+                      </span>
+                    </span>
+                  </HelpHint>
+                </div>
+              </TableHead>
               <TableHead>Estado</TableHead>
             </TableRow>
           </TableHeader>
@@ -928,7 +1066,12 @@ export function UsersTable() {
                                 </SelectContent>
                               </Select>
                             ) : (
-                              <Badge variant="outline">{ROLE_LABELS[m.role] ?? m.role}</Badge>
+                              <Badge
+                                variant="outline"
+                                title="Tu rol no permite cambiar este rol: necesita un administrador de la organización."
+                              >
+                                {ROLE_LABELS[m.role] ?? m.role}
+                              </Badge>
                             )}
                             {m.status !== 'active' && (
                               <Badge variant="outline" className="text-[10px]">
@@ -942,11 +1085,17 @@ export function UsersTable() {
                             )}
                           </div>
                         ) : (
-                          <span className="text-xs text-muted-foreground">Sin membresías</span>
+                          <span
+                            className="text-xs text-muted-foreground"
+                            title="La cuenta está en el registro de la organización pero todavía no tiene una asignación."
+                          >
+                            Sin rol
+                          </span>
                         )}
                       </TableCell>
 
                       <TableCell className="py-2 align-top">
+                        {/* Asignaciones → credenciales → borrar la cuenta: de lo reversible a lo definitivo. */}
                         <div className="flex flex-nowrap items-center gap-1">
                           {index === 0 && !u.isPlatformAdmin && assignableRoles.length > 0 && (
                             <Button
@@ -958,33 +1107,6 @@ export function UsersTable() {
                               onClick={() => openAssignment(u)}
                             >
                               <RiUserAddLine />
-                            </Button>
-                          )}
-                          {index === 0 && canResetUser(u) && (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="icon-xs"
-                              title="Cambiar contraseña"
-                              aria-label={`Cambiar contraseña de ${u.email}`}
-                              onClick={() => openResetDialog(u)}
-                            >
-                              <RiLockPasswordLine />
-                            </Button>
-                          )}
-                          {index === 0 && canResendActivation(u) && (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="icon-xs"
-                              title="Reenviar activación"
-                              aria-label={`Reenviar activación de ${u.email}`}
-                              onClick={() => {
-                                setActionError('');
-                                setActivationTarget(u);
-                              }}
-                            >
-                              <RiMailSendLine />
                             </Button>
                           )}
                           {m &&
@@ -1047,9 +1169,54 @@ export function UsersTable() {
                               variant="ghost"
                               size="icon-xs"
                               className="text-destructive hover:text-destructive"
-                              title="Eliminar asignación"
-                              aria-label={`Eliminar asignación de ${u.email} en ${m.communityName ?? 'la comunidad'}`}
+                              title="Quitar asignación"
+                              aria-label={`Quitar la asignación de ${u.email} en ${m.communityName ?? 'la organización'}; la cuenta se conserva sin rol`}
                               onClick={() => setDeleteTarget({ user: u, membership: m })}
+                            >
+                              <RiUserMinusLine />
+                            </Button>
+                          )}
+                          {index === 0 && canResendActivation(u) && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon-xs"
+                              title="Reenviar activación"
+                              aria-label={`Reenviar activación de ${u.email}`}
+                              onClick={() => {
+                                setActionError('');
+                                setActivationTarget(u);
+                              }}
+                            >
+                              <RiMailSendLine />
+                            </Button>
+                          )}
+                          {index === 0 && canResetUser(u) && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon-xs"
+                              title="Cambiar contraseña"
+                              aria-label={`Cambiar contraseña de ${u.email}`}
+                              onClick={() => openResetDialog(u)}
+                            >
+                              <RiLockPasswordLine />
+                            </Button>
+                          )}
+                          {index === 0 && canDeleteUser(u) && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-xs"
+                              className="text-destructive hover:text-destructive"
+                              title="Eliminar usuario"
+                              aria-label={`Eliminar la cuenta de ${u.email}`}
+                              onClick={() => {
+                                setActionError('');
+                                setActionNotice(null);
+                                setDeleteUserEmail('');
+                                setDeleteUserTarget(u);
+                              }}
                             >
                               <RiDeleteBinLine />
                             </Button>
@@ -1092,13 +1259,79 @@ export function UsersTable() {
         onOpenChange={(open) => {
           if (!open) setDeleteTarget(null);
         }}
-        title="Eliminar asignación"
-        description={`Se eliminará definitivamente la asignación de ${deleteTarget?.membership.role ?? ''} de ${deleteTarget?.user.email ?? ''} en ${deleteTarget?.membership.communityName ?? 'la organización'}. La persona, su cuenta y su historial se conservan.`}
-        confirmLabel="Eliminar"
+        title="Quitar asignación"
+        description={`Se elimina solo la asignación de ${
+          ROLE_LABELS[deleteTarget?.membership.role ?? ''] ?? deleteTarget?.membership.role ?? ''
+        } de ${deleteTarget?.user.email ?? ''} en ${
+          deleteTarget?.membership.communityName ?? 'la organización'
+        }. La cuenta sigue existiendo y la persona queda en la lista sin rol: asígnale uno cuando quieras. Para borrar la cuenta completa usa «Eliminar usuario».`}
+        confirmLabel="Quitar asignación"
         destructive
         pending={deleting}
         onConfirm={() => void handleDeleteMembership()}
       />
+
+      <Dialog
+        open={Boolean(deleteUserTarget)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeleteUserTarget(null);
+            setDeleteUserEmail('');
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Eliminar usuario</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleDeleteUser} className="flex flex-col gap-3">
+            <p className="text-sm text-muted-foreground">
+              Se borra la cuenta{' '}
+              <span className="font-medium text-foreground">{deleteUserTarget?.email}</span> y todas
+              sus asignaciones. El historial de accesos se conserva, pero la cuenta y su contraseña
+              desaparecen: no se puede deshacer.
+            </p>
+            <div className="space-y-1">
+              <Label htmlFor="delete-user-email">Escribe el correo para confirmar</Label>
+              <Input
+                id="delete-user-email"
+                value={deleteUserEmail}
+                onChange={(event) => setDeleteUserEmail(event.target.value)}
+                placeholder={deleteUserTarget?.email ?? ''}
+                autoComplete="off"
+                autoFocus
+              />
+              <p className="text-xs text-muted-foreground">
+                Si solo querías cambiarle el rol o la comunidad, cancela y usa «Quitar asignación» o
+                «Agregar asignación» en lugar de borrar la cuenta.
+              </p>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setDeleteUserTarget(null);
+                  setDeleteUserEmail('');
+                }}
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                variant="destructive"
+                disabled={
+                  deletingUser ||
+                  deleteUserEmail.trim().toLowerCase() !==
+                    (deleteUserTarget?.email ?? '').toLowerCase()
+                }
+              >
+                {deletingUser ? 'Eliminando…' : 'Eliminar usuario'}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <WorkstationDialog
         open={Boolean(workstationTarget)}
@@ -1166,6 +1399,13 @@ export function UsersTable() {
                   ))}
                 </SelectContent>
               </Select>
+              {!user?.isPlatformAdmin && activeMembership?.role === 'community_admin' && (
+                <p className="text-xs text-muted-foreground">
+                  Solo un administrador de la organización puede asignar «Admin comunidad» o «Admin
+                  organización». Para ascender a alguien a administrador, pídelo a un administrador
+                  de la organización: no hace falta quitarle la asignación.
+                </p>
+              )}
             </div>
             <div className="space-y-1">
               <Label htmlFor="assignment-unit">Unidad (opcional)</Label>

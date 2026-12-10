@@ -208,8 +208,8 @@ export function put<T>(path: string, body?: unknown): Promise<ApiResponse<T>> {
   return request<T>('PUT', path, body);
 }
 
-export function del<T>(path: string): Promise<ApiResponse<T>> {
-  return request<T>('DELETE', path);
+export function del<T>(path: string, body?: unknown): Promise<ApiResponse<T>> {
+  return request<T>('DELETE', path, body);
 }
 
 export async function assetObjectUrl(id: string): Promise<string | null> {

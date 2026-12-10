@@ -984,6 +984,7 @@ export async function acceptInvitation(
         .insert(accounts)
         .values({
           personId: person.id,
+          organizationId: invitation.organizationId,
           email,
           passwordHash,
           active: true,
@@ -1048,7 +1049,11 @@ export async function acceptInvitation(
           .where(otherOrgAdminsCondition(invitation.organizationId, membership.id));
       }
 
-      return { accountId: account.id, membershipId: membership.id, membershipsCreated: createdCount };
+      return {
+        accountId: account.id,
+        membershipId: membership.id,
+        membershipsCreated: createdCount,
+      };
     });
 
     const auth = await authService.switchContext(tokens.accountId, tokens.membershipId);

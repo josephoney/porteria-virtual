@@ -52,6 +52,16 @@ export const updateUserSchema = z.object({
   active: z.boolean().optional(),
 });
 
+/**
+ * Borrado de cuenta: exige repetir el correo.
+ *
+ * La acción no se puede deshacer y arrastra todas las asignaciones, así que el
+ * cuerpo obliga a nombrar a la persona en lugar de confirmar a ciegas.
+ */
+export const deleteUserSchema = z.object({
+  confirmEmail: z.string().min(1).max(255),
+});
+
 export const createMembershipSchema = z.object({
   userId: z.string().uuid(),
   role: membershipRoleSchema,

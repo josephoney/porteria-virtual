@@ -1,4 +1,4 @@
-import { eq, and, countDistinct, inArray, or, ilike, sql, type SQL } from 'drizzle-orm';
+import { eq, and, countDistinct, inArray, ne, or, ilike, sql, type SQL } from 'drizzle-orm';
 import { createDb } from '@porteria/database';
 import {
   accounts,
@@ -72,6 +72,7 @@ export interface UserResult {
 const accountPersonColumns = {
   id: accounts.id,
   personId: accounts.personId,
+  organizationId: accounts.organizationId,
   email: accounts.email,
   active: accounts.active,
   isPlatformAdmin: accounts.isPlatformAdmin,
@@ -88,6 +89,7 @@ const accountPersonColumns = {
 interface AccountPersonRow {
   id: string;
   personId: string;
+  organizationId: string | null;
   email: string;
   active: boolean;
   isPlatformAdmin: boolean;
@@ -254,7 +256,9 @@ export async function getUserById(id: string, requester: Requester): Promise<Use
         .from(memberships)
         .where(and(...scopeConditions(requester, account.personId)));
 
-  if (!isSelf && membershipRows.length === 0) return null;
+  if (!isSelf && membershipRows.length === 0 && account.organizationId !== requester.orgId) {
+    return null;
+  }
 
   const [result] = await enrichUsers([toUserResult(account, membershipRows)]);
   return result;
@@ -281,12 +285,31 @@ export async function listUsers(
 
   const scopeConditions: SQL[] = [];
   if (!requester.isPlatformAdmin) {
-    scopeConditions.push(eq(memberships.organizationId, requester.orgId));
+    // La cuenta pertenece al registro de la organización aunque se haya quedado
+    // sin asignaciones; el `EXISTS` cubre las cuentas anteriores a
+    // `accounts.organization_id`, que solo se relacionaban por membresía.
+    scopeConditions.push(
+      sql`(${accounts.organizationId} = ${requester.orgId} OR EXISTS (
+        SELECT 1 FROM ${memberships} AS scope_membership
+        WHERE scope_membership.person_id = ${accounts.personId}
+          AND scope_membership.organization_id = ${requester.orgId}
+      ))`,
+    );
   }
-  if (requester.role === 'community_admin' && requester.communityId) {
-    scopeConditions.push(eq(memberships.communityId, requester.communityId));
-  } else if (communityId) {
-    scopeConditions.push(eq(memberships.communityId, communityId));
+  // Un administrador de comunidad solo ve a quien tiene asignación en su
+  // comunidad; ahí «quitar la asignación» sí saca a la persona de su vista.
+  const communityFilter =
+    requester.role === 'community_admin' && requester.communityId
+      ? requester.communityId
+      : communityId;
+  if (communityFilter) {
+    scopeConditions.push(
+      sql`EXISTS (
+        SELECT 1 FROM ${memberships} AS community_membership
+        WHERE community_membership.person_id = ${accounts.personId}
+          AND community_membership.community_id = ${communityFilter}
+      )`,
+    );
   }
 
   const filterConditions: SQL[] = [];
@@ -315,7 +338,6 @@ export async function listUsers(
     .selectDistinct({ id: accounts.id, createdAt: accounts.createdAt })
     .from(accounts)
     .innerJoin(people, eq(accounts.personId, people.id))
-    .innerJoin(memberships, eq(memberships.personId, accounts.personId))
     .where(whereClause)
     .orderBy(accounts.createdAt, accounts.id)
     .limit(pageSize)
@@ -325,13 +347,11 @@ export async function listUsers(
     .select({ count: countDistinct(accounts.id) })
     .from(accounts)
     .innerJoin(people, eq(accounts.personId, people.id))
-    .innerJoin(memberships, eq(memberships.personId, accounts.personId))
     .where(whereClause);
 
   const [scopeTotalRow] = await db
     .select({ count: countDistinct(accounts.id) })
     .from(accounts)
-    .innerJoin(memberships, eq(memberships.personId, accounts.personId))
     .where(scopeWhereClause);
 
   const ids = accountRows.map((row) => row.id);
@@ -353,8 +373,21 @@ export async function listUsers(
   const usersById = new Map(userRows.map((row) => [row.id, row]));
 
   const personIds = [...new Set(userRows.map((row) => row.personId))];
+  // El rol que se muestra es el de la organización de quien mira. Una cuenta que
+  // además vive en otra organización no debe revelar ese rol ni su comunidad, y
+  // para el admin propio queda «sin rol» aunque afuera tenga uno.
+  const membershipConditions = [inArray(memberships.personId, personIds)];
+  if (!requester.isPlatformAdmin) {
+    membershipConditions.push(eq(memberships.organizationId, requester.orgId));
+    if (requester.role === 'community_admin' && requester.communityId) {
+      membershipConditions.push(eq(memberships.communityId, requester.communityId));
+    }
+  }
   const membershipRows = personIds.length
-    ? await db.select().from(memberships).where(inArray(memberships.personId, personIds))
+    ? await db
+        .select()
+        .from(memberships)
+        .where(and(...membershipConditions))
     : [];
   const membershipsByPerson = new Map<string, (typeof memberships.$inferSelect)[]>();
   for (const membership of membershipRows) {
@@ -439,6 +472,7 @@ export async function createUser(
       .insert(accounts)
       .values({
         personId: person.id,
+        organizationId: requester.orgId,
         email: data.email,
         passwordHash,
         active: true,
@@ -647,6 +681,127 @@ export async function updateUser(
   });
 
   return getUserById(id, requester);
+}
+
+export type DeleteUserResult =
+  | { ok: true }
+  | {
+      ok: false;
+      code: 'not_found' | 'forbidden' | 'self' | 'last_org_admin' | 'other_org';
+    };
+
+/**
+ * Elimina la cuenta y sus asignaciones; la persona y su historial quedan.
+ *
+ * Los pases, escaneos y bitácora apuntan a la persona, así que borrar la cuenta
+ * solo le quita el acceso: es la diferencia entre «eliminar usuario» y «quitar
+ * la asignación», que sí conserva la cuenta.
+ */
+export async function deleteUser(
+  accountId: string,
+  requester: Requester,
+  confirmEmail: string,
+): Promise<DeleteUserResult> {
+  if (!canManage(requester)) return { ok: false, code: 'forbidden' };
+
+  const [account] = await db
+    .select({
+      id: accounts.id,
+      email: accounts.email,
+      personId: accounts.personId,
+      organizationId: accounts.organizationId,
+      isPlatformAdmin: accounts.isPlatformAdmin,
+    })
+    .from(accounts)
+    .where(eq(accounts.id, accountId))
+    .limit(1);
+
+  if (!account) return { ok: false, code: 'not_found' };
+  if (requester.accountId === account.id) return { ok: false, code: 'self' };
+  if (account.isPlatformAdmin && !requester.isPlatformAdmin) {
+    return { ok: false, code: 'forbidden' };
+  }
+  if (confirmEmail.trim().toLowerCase() !== account.email.toLowerCase()) {
+    return { ok: false, code: 'not_found' };
+  }
+
+  const membershipRows = await db
+    .select({
+      role: memberships.role,
+      status: memberships.status,
+      organizationId: memberships.organizationId,
+      communityId: memberships.communityId,
+    })
+    .from(memberships)
+    .where(eq(memberships.personId, account.personId));
+
+  if (!requester.isPlatformAdmin) {
+    const inScope =
+      account.organizationId === requester.orgId ||
+      membershipRows.some((membership) => membership.organizationId === requester.orgId);
+    if (!inScope) return { ok: false, code: 'not_found' };
+
+    // Borrar la cuenta arrastra todas sus membresías: no se puede tocar a
+    // alguien que además pertenece a otra organización.
+    const outOfScope = membershipRows.some(
+      (membership) =>
+        membership.organizationId !== requester.orgId ||
+        (requester.role === 'community_admin' && membership.communityId !== requester.communityId),
+    );
+    if (outOfScope) return { ok: false, code: 'other_org' };
+  }
+
+  const hasActiveOrgAdmin = membershipRows.some(
+    (membership) => membership.role === 'org_admin' && membership.status === 'active',
+  );
+  if (hasActiveOrgAdmin) {
+    const orgId = requester.isPlatformAdmin
+      ? (account.organizationId ?? membershipRows[0]?.organizationId)
+      : requester.orgId;
+    if (orgId) {
+      const [other] = await db
+        .select({ id: memberships.id })
+        .from(memberships)
+        .where(
+          and(
+            eq(memberships.organizationId, orgId),
+            eq(memberships.role, 'org_admin'),
+            eq(memberships.status, 'active'),
+            ne(memberships.personId, account.personId),
+          ),
+        )
+        .limit(1);
+      if (!other) return { ok: false, code: 'last_org_admin' };
+    }
+  }
+
+  const organizationId =
+    account.organizationId ?? membershipRows[0]?.organizationId ?? requester.orgId;
+
+  await db.transaction(async (tx) => {
+    // El evento se escribe antes del borrado: después ya no queda a quién
+    // atribuirlo y la bitácora de administración se perdería.
+    await insertEvent(
+      {
+        eventType: 'user.deleted',
+        actorId: requester.sub,
+        actorRole: requester.role,
+        organizationId,
+        communityId: membershipRows[0]?.communityId ?? null,
+        metadata: {
+          accountId: account.id,
+          email: account.email,
+          roles: membershipRows.map((membership) => membership.role),
+        },
+      },
+      tx,
+    );
+
+    await tx.delete(memberships).where(eq(memberships.personId, account.personId));
+    await tx.delete(accounts).where(eq(accounts.id, account.id));
+  });
+
+  return { ok: true };
 }
 
 export async function changePassword(
