@@ -846,6 +846,11 @@ export function UsersTable() {
                             {createFieldErrors.community}
                           </p>
                         )}
+                        {createFieldErrors.unit && communityIds.length > 1 && (
+                          <p role="alert" className="text-xs text-destructive">
+                            {createFieldErrors.unit}
+                          </p>
+                        )}
                       </div>
                     )}
                     {wantsUnit && communityIds.length === 1 && (
