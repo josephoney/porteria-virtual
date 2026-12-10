@@ -1,4 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 
 export interface CameraPrefs {
   flash: boolean;
@@ -7,6 +8,35 @@ export interface CameraPrefs {
 
 const KEY = 'camera.prefs.v1';
 const DEFAULTS: CameraPrefs = { flash: false, muted: false };
+
+const isWeb = Platform.OS === 'web';
+
+interface WebStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+function webStorage(): WebStorage | undefined {
+  return (globalThis as { localStorage?: WebStorage }).localStorage;
+}
+
+/**
+ * En el navegador `expo-secure-store` no existe y sus métodos lanzan: la
+ * preferencia baja a `localStorage`, igual que la sesión. No es un secreto, es
+ * un ajuste de la cámara de este dispositivo.
+ */
+async function readRaw(): Promise<string | null> {
+  if (isWeb) return webStorage()?.getItem(KEY) ?? null;
+  return SecureStore.getItemAsync(KEY);
+}
+
+async function writeRaw(raw: string): Promise<void> {
+  if (isWeb) {
+    webStorage()?.setItem(KEY, raw);
+    return;
+  }
+  await SecureStore.setItemAsync(KEY, raw);
+}
 
 /**
  * Preferencias de la cámara de evidencia. Se guardan en el dispositivo para que
@@ -21,7 +51,7 @@ let cache: CameraPrefs | null = null;
 export async function loadCameraPrefs(): Promise<CameraPrefs> {
   if (cache) return cache;
   try {
-    const raw = await SecureStore.getItemAsync(KEY);
+    const raw = await readRaw();
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<CameraPrefs>;
       cache = {
@@ -40,7 +70,7 @@ export async function loadCameraPrefs(): Promise<CameraPrefs> {
 export async function saveCameraPrefs(prefs: CameraPrefs): Promise<void> {
   cache = { ...prefs };
   try {
-    await SecureStore.setItemAsync(KEY, JSON.stringify(cache));
+    await writeRaw(JSON.stringify(cache));
   } catch {
     // La preferencia queda en memoria para esta sesión.
   }
