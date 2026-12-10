@@ -1,0 +1,139 @@
+# Design: PWA para residentes de Zima QR Access
+
+## Contexto
+
+`apps/zima-qr-access` es un solo proyecto Expo Router (SDK 58, React Native 0.88, React
+19.3) donde el rol decide el modo: residente (`inicio`, `unidad`, `accesos`) y guardia
+(`inicio`, `turno`, `accesos`, `comunicacion`), con las rutas del otro rol registradas
+pero ocultas (`href: null`). La distribución es EAS. No hay destino web: faltan
+`react-native-web` y `@expo/metro-runtime`, no hay `public/` ni `+html.tsx`.
+
+## Decisiones
+
+### Una app, dos artefactos (en vez de una app web aparte)
+
+Se usa el destino web del mismo proyecto. La alternativa —un `apps/resident-web` con
+Vite— aislaría el riesgo pero duplicaría toda la UI del residente (login, inicio, unidad,
+accesos, crear pase, detalle de pase, tema, componentes, storage) y ambas versiones
+empezarían a divergir el primer día.
+
+Consecuencia que se acepta: un cambio en una pantalla compartida afecta a los dos
+clientes y exige volver a probar el APK. Para que el riesgo sea mínimo en esta fase:
+
+- Todo lo nuevo es web-only: `public/` (`index.html`, manifiesto, íconos), `app/app-movil.tsx` y el bloque `web` de `app.json`.
+- El gate de rol usa `Platform.OS === 'web'` dentro de `app/(tabs)/_layout.tsx`, un
+  archivo compartido, pero la condición es falsa en nativo.
+- No se toca `Alert`, `Share` ni el selector de fechas; eso queda en Fase 3 y se hará con
+  split por plataforma (`*.web.ts`), no con ramas dentro del archivo compartido.
+
+### Modo residente únicamente en web
+
+El guardia necesita cámara nativa y, en iOS, `BarcodeDetector`: `expo-camera` en web usa
+esa API del navegador (`ExpoCamera.web.js` → `useWebBarcodeScanner`), que Safari no
+implementa. Por eso el rol `guard` que abra la PWA se redirige a `app/app-movil.tsx`, una
+pantalla que explica que el escaneo se hace en la app móvil y permite cerrar sesión. El
+APK conserva el modo guardia sin cambios.
+
+### Manifiesto propio en `public/` (en vez de generarlo)
+
+Con Metro web (`output: single`) el manifiesto no se genera desde `app.json`; el archivo
+se escribe a mano en `public/manifest.webmanifest`. El bloque `web` de `app.json` queda
+para `bundler`, `output`, `favicon` y los metadatos que Expo sí consume.
+
+Valores: `start_url` y `scope` en `/` (dominio propio en Fase 4), `display: standalone`,
+`orientation: portrait` (coincide con `app.json`), `lang: es`, `theme_color` y
+`background_color` `#0B1220`, `id: /`.
+
+### Documento HTML en `public/index.html` (en vez de `app/+html.tsx`)
+
+Verificado leyendo `@expo/cli` y el export real: `app/+html.tsx` **solo** se usa con
+renderizado estático (`output: 'static'`). Con `output: 'single'` la plantilla base es
+`public/index.html` si existe; si no, el CLI cae en su `static/template/index.html`.
+Sobre esa plantilla el CLI sustituye `%LANG_ISO_CODE%` y `%WEB_TITLE%`, e inyecta
+`theme-color` (desde `app.json`) más el favicon y los `<script>` del bundle. Por eso el
+manifiesto y las metas de iOS viven en `public/index.html` y el `+html.tsx` se eliminó:
+con `single` era código muerto que aparentaba funcionar.
+
+Trampa registrada: la inyección reemplaza la **primera** aparición de `</body>`, así que
+un comentario HTML dentro de la plantilla que contenga esa etiqueta se traga los scripts
+y el build queda en blanco. El propio archivo lo advierte.
+
+### Íconos derivados del artefacto existente
+
+`assets/icon.png` es 1024×1024 y ya es la marca de la app. De ahí se generan
+`icon-192.png`, `icon-512.png`, `apple-touch-icon-180.png` (fondo opaco) y
+`maskable-512.png` (la marca al 80 % sobre fondo `#0B1220`, para que el recorte circular
+de Android no corte el logo). No se agrega una librería de íconos ni un paso de build
+extra: los PNG quedan versionados en `public/icons/`.
+
+### Sin service worker todavía
+
+La Fase 1 entrega instalación, no offline. Un service worker mal configurado en un
+`output: single` sirve bundles viejos y es la causa más común de "la app no se actualiza".
+Se deja para la Fase 2, donde se define: cache-first para `/_expo/static/**`, network-first
+para navegación con fallback al `index.html` cacheado, y **network-only** para `/api/**`
+(incluido `/api/bitacora/stream`, que es SSE) para no cachear datos de otro usuario en un
+dispositivo compartido.
+
+### Offline futuro
+
+La Fase 2 deja el shell; el modo offline de datos es otro change (`add-offline-mode`,
+Fase 3 del roadmap). Para no rehacerlo, toda persistencia local ya pasa por
+`src/auth/storage.ts` (SecureStore en nativo, `localStorage` en web): una cola de
+escrituras con `requestId` encajaría ahí, reusando la idempotencia por
+`(device_id, request_id)` que ya existe en el servidor.
+
+### Módulos partidos por plataforma para la paridad del residente
+
+Tres piezas de la app no existen en `react-native-web` y se resolvieron con archivos de
+sufijo `.web.tsx` en vez de ramas `Platform.OS === 'web'` dentro del mismo componente:
+
+- **Diálogos** (`src/lib/confirm.ts` + `confirm.web.ts`, forma en `confirm.types.ts`).
+  `Alert` de react-native-web es `class Alert { static alert() {} }`: cualquier
+  confirmación se perdía en silencio, incluido "Cerrar sesión". La versión web usa
+  `window.confirm`/`window.alert`. Límite aceptado: el diálogo del navegador no permite
+  cambiar el texto de los botones, así que título y mensaje deben explicar la acción por
+  sí solos.
+- **Fecha y hora** (`src/components/date-time-field.tsx` + `.web.tsx`). El picker
+  comunitario no tiene implementación web y el campo no abría nada. La versión web usa
+  `input[type=date]`/`input[type=time]`, que además abren el selector del sistema en el
+  teléfono y respetan `min`/`max`. El contrato compartido vive en `.types.ts` porque `tsc`
+  resuelve el archivo nativo y Metro el web: sin él, las props se desincronizan sin que
+  nadie lo note.
+- **Teclado del login** (`src/lib/use-visual-viewport.ts`). `KeyboardAvoidingView` no
+  reacciona en web y el teclado del teléfono sólo achica `window.visualViewport`, no el
+  documento: con el alto viejo el campo de contraseña quedaba debajo del teclado. La
+  pantalla toma el alto visible real y centra con márgenes automáticos (no con
+  `justifyContent: 'center'`, que recorta lo de arriba cuando el contenido no entra).
+
+Aparte, la hoja de cuenta de `AppHeader` envolvía los botones en un `Pressable` con rol de
+botón. En web eso produce un `<button>` dentro de otro: React reporta el nesting inválido
+y el toque en "Cerrar sesión" no llegaba a nada. El fondo ahora es un `View` con un
+`Pressable` hermano de la hoja, el mismo patrón de `help-hint.tsx`.
+
+## Riesgos
+
+| Riesgo                                                                       | Mitigación                                                                                                                                 |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `react-native-web` altera el bundle nativo                                   | Metro resuelve por plataforma; se valida con `expo export -p web` y con `typecheck`; sin cambios en archivos compartidos más allá del gate |
+| Ruta de guardia accesible por URL directa en web (`/turno`, `/accesos`)      | El layout de pestañas redirige antes de montar; el escáner no se abre sin turno                                                            |
+| Selector de fechas en la PWA no abre (Fase 3)                              | Resuelto: `date-time-field.web.tsx` con `input[type=date]`/`input[type=time]`, verificado sobre el export |
+| CORS bloquea la PWA en desarrollo                                            | `CORS_ORIGINS` con `http://localhost:8081` y el origen LAN de Metro                                                                        |
+| Íconos borrosos o recortados                                                 | Se generan desde el PNG de 1024 y el maskable usa zona segura del 80 %                                                                     |
+
+## Verificación
+
+1. `pnpm --filter @porteria/zima-qr-access typecheck` sin errores.
+2. `pnpm exec prettier --check` sobre los archivos tocados.
+3. `expo export -p web` en `apps/zima-qr-access`: `dist/index.html` enlaza
+   `/manifest.webmanifest`, y `dist/` contiene `manifest.webmanifest`, `icons/*` y los
+   metadatos de iOS.
+4. `openspec validate add-resident-pwa --strict`.
+5. Hecho: el export servido en estático se cargó en navegador — renderiza el login del
+   residente, 0 errores de consola, `body` en `rgb(11, 18, 32)`, manifiesto 200 y
+   `serviceWorker.getRegistrations()` en 0 (coherente con la Fase 1 sin service worker).
+6. Hecho: la paridad del residente se probó sobre el export servido en estático — el
+   campo "Desde" es un `input[type=date]` editable, la hoja de cuenta no emite el error de
+   botón anidado y "Cerrar sesión" confirma, vuelve al login y borra `zima.session`.
+7. Manual pendiente: instalar desde Chrome Android y verificar que el rol guardia no abre
+   pestañas; en iOS, "Añadir a pantalla de inicio".

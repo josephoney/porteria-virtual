@@ -99,6 +99,15 @@
 - [x] 5.8 `guard-profile.tsx`: el título y la tarjeta Emergencias llevan su ayuda en el
       ícono; "Opcional" queda en el título de la tarjeta y Nombre/Apellido ya no repiten su
       etiqueta en el placeholder.
+- [x] 5.9 Ayuda compacta: `HelpHint` acepta `compact` y abre una ventana chica sin botón que
+      se cierra al tocar fuera (o con el botón de atrás); se usa en las ayudas dentro de
+      Opciones avanzadas.
+- [x] 5.10 Pasar a esa ayuda las explicaciones fijas de los `ToggleRow` ("Sólo entrada",
+      "Restringir horario") y agregar la de Vehículo; los avisos que dependen del estado
+      (entrada inmediata, errores) siguen visibles.
+- [x] 5.11 Desplegable evidente: el glifo suelto pasa a un botón redondo de 32 dp con borde
+      que se rellena en color primario, y la sección abierta se enmarca en color primario con
+      el fondo teñido.
 
 ## 6. Accesibilidad para personas mayores
 
@@ -120,24 +129,29 @@
 
 ## 7. Verificación
 
-- [ ] 7.1 Un residente ve Inicio, Mi unidad y Accesos, y ninguna pestaña de guardia.
-- [ ] 7.2 Un guardia ve Inicio, Turno, Accesos y Comunicación, y Comunicación explica su
+Verificado por el usuario en dispositivo el 2026-12-08 (7.1 a 7.8, 7.10 a 7.12).
+
+- [x] 7.1 Un residente ve Inicio, Mi unidad y Accesos, y ninguna pestaña de guardia.
+- [x] 7.2 Un guardia ve Inicio, Turno, Accesos y Comunicación, y Comunicación explica su
       estado sin prometer llamadas.
-- [ ] 7.3 Iniciar, cambiar y cerrar turno desde Turno; el historial aparece en la misma
+- [x] 7.3 Iniciar, cambiar y cerrar turno desde Turno; el historial aparece en la misma
       pestaña y no en Inicio.
-- [ ] 7.4 Escanear desde Accesos con turno abierto; sin turno, el bloqueo lleva a Turno.
-- [ ] 7.5 Crear un pase con solo los tres bloques visibles y con opciones avanzadas
+- [x] 7.4 Escanear desde Accesos con turno abierto; sin turno, el bloqueo lleva a Turno.
+- [x] 7.5 Crear un pase con solo los tres bloques visibles y con opciones avanzadas
       cerradas.
-- [ ] 7.6 El lector de pantalla anuncia pestañas, chips de días y resultado del escaneo.
-- [ ] 7.7 Revisar en dispositivo que ningún control quede por debajo de 48 dp.
+- [x] 7.6 El lector de pantalla anuncia pestañas, chips de días y resultado del escaneo.
+- [x] 7.7 Revisar en dispositivo que ningún control quede por debajo de 48 dp.
 - [x] 7.8 `tsc --noEmit` y `openspec validate add-zima-app-shell --strict`. El paquete de
       la app no tiene script `lint`; el gate de tipos es `tsc`.
 - [ ] 7.9 Build `preview` instalado en dispositivo y QA visual de las siete pantallas.
-- [ ] 7.10 Los "?" abren y cierran la ayuda con un toque; ningún campo repite su etiqueta
+- [x] 7.10 Los "?" abren y cierran la ayuda con un toque; ningún campo repite su etiqueta
       en el placeholder y los errores se ven sin abrir la ayuda.
-- [ ] 7.11 Compartir un pase creado antes de esta iteración no pide regenerar el link y el
+- [x] 7.11 Compartir un pase creado antes de esta iteración no pide regenerar el link y el
       mensaje nombra al residente y al invitado; el link nuevo mide 16 caracteres tras
       `/p/`.
-- [ ] 7.12 Con la pestaña Accesos abierta y el turno en curso, un movimiento registrado en
+- [x] 7.12 Con la pestaña Accesos abierta y el turno en curso, un movimiento registrado en
       otra puerta aparece sin tocar nada y sin esperar 30 s; al cambiar de pestaña el
       stream se cierra y al volver se retoma.
+- [ ] 7.13 En Opciones avanzadas cada "?" abre una ventana chica, más angosta que la
+      pantalla, que se cierra al tocar fuera o con atrás; al desplegar, el botón redondo y el
+      marco quedan en color primario y la flecha apunta hacia abajo.

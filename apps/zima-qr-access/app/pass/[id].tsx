@@ -2,13 +2,14 @@ import type { PassStatus, PassTicketTone } from '@porteria/shared';
 import { passTicketState } from '@porteria/shared';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Share, StyleSheet, Text, View } from 'react-native';
+import { Share, StyleSheet, Text, View } from 'react-native';
 
 import type { PassWithPath } from '@/api/passes';
 import { useAuth } from '@/auth/AuthContext';
 import { homeForRole, modeForRole } from '@/auth/roles';
 import { QrIcon } from '@/components/tab-icons';
 import { Badge, Button, Card, LoadingView, Screen, ui } from '@/components/ui';
+import { confirmAction, confirmDestructive, notify } from '@/lib/confirm';
 import { errorMessage } from '@/lib/errors';
 import { formatDateTime, formatValidity } from '@/lib/format';
 import { colors, radius, spacing } from '@/theme';
@@ -89,7 +90,7 @@ export default function PassDetailScreen() {
       await request(`/api/passes/${passId}/resume`, { method: 'POST' });
       await loadPass();
     } catch (reactivateError) {
-      Alert.alert('No se pudo reactivar el QR', errorMessage(reactivateError));
+      notify('No se pudo reactivar el QR', errorMessage(reactivateError));
     } finally {
       setActing(false);
     }
@@ -128,29 +129,22 @@ export default function PassDetailScreen() {
     return result.shareUrl;
   };
 
-  const confirmRegenerate = () =>
-    new Promise<string | null>((resolve) => {
-      Alert.alert(
-        'Generar link',
+  const confirmRegenerate = async (): Promise<string | null> => {
+    const confirmed = await confirmAction({
+      title: 'Generar link',
+      message:
         'Este pase no tiene un link vigente. Si generas uno nuevo, el link que compartiste antes dejará de funcionar. ¿Continuar?',
-        [
-          { text: 'Cancelar', style: 'cancel', onPress: () => resolve(null) },
-          {
-            text: 'Generar',
-            onPress: () => {
-              void (async () => {
-                try {
-                  resolve(await regenerate());
-                } catch (regenerateError) {
-                  Alert.alert('Error', errorMessage(regenerateError));
-                  resolve(null);
-                }
-              })();
-            },
-          },
-        ],
-      );
+      confirmLabel: 'Generar',
     });
+    if (!confirmed) return null;
+
+    try {
+      return await regenerate();
+    } catch (regenerateError) {
+      notify('Error', errorMessage(regenerateError));
+      return null;
+    }
+  };
 
   const ensureShareUrl = async (): Promise<string | null> => {
     if (shareUrl) return shareUrl;
@@ -177,52 +171,46 @@ export default function PassDetailScreen() {
   };
 
   const onRevoke = () => {
-    Alert.alert('Revocar pase', 'El visitante ya no podrá ingresar. ¿Confirmas?', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Revocar',
-        style: 'destructive',
-        onPress: () => {
-          void (async () => {
-            setActing(true);
-            try {
-              await request(`/api/passes/${passId}/revoke`, { method: 'POST' });
-              await loadPass();
-            } catch (revokeError) {
-              Alert.alert('Error', errorMessage(revokeError));
-            } finally {
-              setActing(false);
-            }
-          })();
-        },
+    confirmDestructive({
+      title: 'Revocar pase',
+      message: 'El visitante ya no podrá ingresar. ¿Confirmas?',
+      confirmLabel: 'Revocar',
+      onConfirm: () => {
+        void (async () => {
+          setActing(true);
+          try {
+            await request(`/api/passes/${passId}/revoke`, { method: 'POST' });
+            await loadPass();
+          } catch (revokeError) {
+            notify('Error', errorMessage(revokeError));
+          } finally {
+            setActing(false);
+          }
+        })();
       },
-    ]);
+    });
   };
 
   const onRegenerate = () => {
-    Alert.alert(
-      'Regenerar link',
-      'El link anterior dejará de funcionar y el dispositivo vinculado se libera. ¿Continuar?',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Regenerar',
-          onPress: () => {
-            void (async () => {
-              setActing(true);
-              try {
-                await regenerate();
-                Alert.alert('Link regenerado', 'Ya puedes compartir el nuevo link.');
-              } catch (regenerateError) {
-                Alert.alert('Error', errorMessage(regenerateError));
-              } finally {
-                setActing(false);
-              }
-            })();
-          },
-        },
-      ],
-    );
+    confirmDestructive({
+      title: 'Regenerar link',
+      message:
+        'El link anterior dejará de funcionar y el dispositivo vinculado se libera. ¿Continuar?',
+      confirmLabel: 'Regenerar',
+      onConfirm: () => {
+        void (async () => {
+          setActing(true);
+          try {
+            await regenerate();
+            notify('Link regenerado', 'Ya puedes compartir el nuevo link.');
+          } catch (regenerateError) {
+            notify('Error', errorMessage(regenerateError));
+          } finally {
+            setActing(false);
+          }
+        })();
+      },
+    });
   };
 
   const ticket = passTicketState(pass);

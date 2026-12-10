@@ -230,6 +230,28 @@ respaldo para redes que cortan los sockets largos.
 **Alternativas:** bajar el sondeo a 5 s. Se descarta: no es instantáneo, multiplica las
 peticiones por puesto y deja el mismo problema con varios turnos abiertos.
 
+## 11. Ayuda compacta y bloque desplegable evidente
+
+Las opciones avanzadas del pase juntan cinco controles con su explicación. Con párrafos
+visibles la tarjeta crecía hasta que el residente perdía de vista el botón de crear; con la
+hoja de "Entendido" el texto corto obligaba a un botón extra que competía con el formulario.
+
+**Decisión:** `HelpHint` acepta `compact`. La misma explicación se abre como una ventana de
+320 pt como máximo, sin botón, con borde en color primario, que se cierra al tocar fuera o
+con el botón de atrás del sistema. El lector de pantalla la lee como un solo elemento y el
+gesto de escape la cierra. Las explicaciones que no cambian con el estado de la pantalla
+(«Sólo entrada», «Restringir horario») pasan del texto visible detrás del "?"; los avisos que
+sí cambian —entrada inmediata, errores de validación— se quedan a la vista.
+
+**Desplegable:** el glifo `▸`/`▾` suelto no se leía como control. Ahora es un botón redondo de
+32 dp con borde, que se rellena en color primario al abrir, y el marco de la sección entera
+cambia al color primario con un fondo teñido: se ve dónde empieza y dónde termina el bloque
+abierto, que era la otra mitad del problema.
+
+**Alternativas:** un tooltip anclado al ícono. Se descarta: en React Native exige medir la
+posición del ícono y reposicionar en cada teclado; el resultado visual es el mismo y el costo
+triple.
+
 ## Estructura de rutas
 
 ```text

@@ -48,9 +48,22 @@ twice in a field.
 #### Scenario: Explanation on demand
 - **WHEN** a screen has a paragraph that explains a card, a group of fields or a setting
 - **THEN** the explanation lives behind a "?" next to the title it explains
-- **THEN** tapping it opens a sheet with the title, the text and a button to close it
+- **THEN** tapping it opens the help with the title and the text
 - **THEN** the "?" touch area is at least 48 by 48 dp and its accessible name says what it
   explains
+
+#### Scenario: Help inside a dense block
+- **WHEN** the help lives inside a block that holds several controls, such as the advanced
+  pass options
+- **THEN** it opens as a small window without a close button
+- **THEN** it closes when the person taps outside the window or presses the system back button
+- **THEN** the screen reader reads the title and the text as one element and the escape gesture
+  closes it
+
+#### Scenario: Help on a switch
+- **WHEN** a switch explains what it does and that explanation does not depend on the current state
+- **THEN** the explanation sits behind the "?" of its label
+- **THEN** only a notice whose text changes with the state stays visible
 
 #### Scenario: Errors stay visible
 - **WHEN** a validation error or a notice depends on the current state of the screen
@@ -70,6 +83,14 @@ Screens SHALL show the common fields first and hide the rest behind an explicit 
 - **WHEN** the person opens the optional block
 - **THEN** the fields appear in place, without leaving the screen
 - **THEN** the block can be closed again without losing the entered values
+- **THEN** the control that opens it reads as a control: a bordered round chevron of at least
+  32 dp, not a bare glyph
+
+#### Scenario: Open block is framed
+- **WHEN** the optional block is open
+- **THEN** its frame is drawn in the primary color and the background is tinted
+- **THEN** the chevron fills with the primary color
+- **THEN** it is evident where the block starts and ends
 
 #### Scenario: Configured summary
 - **WHEN** the optional block is closed and has values

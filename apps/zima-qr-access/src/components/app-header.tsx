@@ -87,17 +87,20 @@ export function AppHeader({ title, right }: { title: string; right?: ReactNode }
       </Pressable>
 
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-        <Pressable
-          style={styles.backdrop}
-          onPress={() => setOpen(false)}
-          accessibilityLabel="Cerrar"
-          accessibilityRole="button"
-        >
-          {/* El toque dentro de la hoja no la cierra. */}
+        {/*
+         * El fondo NO es un `Pressable` con rol de botón envolviendo la hoja:
+         * en web eso produce un `<button>` dentro de otro `<button>` (los
+         * botones de la hoja quedan anidados) y el navegador lo rechaza. El
+         * gesto de cerrar vive en una capa aparte, hermana de la hoja.
+         */}
+        <View style={styles.backdrop}>
           <Pressable
-            style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}
-            onPress={() => undefined}
-          >
+            style={StyleSheet.absoluteFill}
+            onPress={() => setOpen(false)}
+            accessibilityLabel="Cerrar"
+            accessibilityRole="button"
+          />
+          <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
             <View style={styles.sheetHandle} />
             <Text style={ui.heading} numberOfLines={1}>
               {user.name || 'Tu cuenta'}
@@ -125,8 +128,8 @@ export function AppHeader({ title, right }: { title: string; right?: ReactNode }
               <LogoutIcon color={colors.textMuted} size={14} />
               <Text style={styles.version}>Zima QR Access · versión {version}</Text>
             </View>
-          </Pressable>
-        </Pressable>
+          </View>
+        </View>
       </Modal>
     </View>
   );

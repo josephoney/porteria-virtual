@@ -1,6 +1,6 @@
 import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 
 import { getGuardDetail, updateGuardProfile } from '@/api/guards';
 import { useAuth } from '@/auth/AuthContext';
@@ -92,6 +92,8 @@ export default function GuardProfileScreen() {
   if (modeForRole(session.activeMembership.role) !== 'guard') {
     return <Redirect href={homeForRole(session.activeMembership.role)} />;
   }
+  // El perfil del guardia no aplica en la PWA.
+  if (Platform.OS === 'web') return <Redirect href="/app-movil" />;
 
   function setField(field: keyof FormState, value: string) {
     setForm((current) => ({ ...current, [field]: value }));

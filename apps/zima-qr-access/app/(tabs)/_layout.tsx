@@ -1,5 +1,6 @@
 import { Redirect, Tabs } from 'expo-router';
 import type { ComponentType } from 'react';
+import { Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthContext';
@@ -60,6 +61,9 @@ export default function TabsLayout() {
   if (mode === 'none') return <Redirect href="/no-mode" />;
   // El guardia sin nombre ni apellido no opera: el registro de turnos y la
   // bitácora lo necesitan, y no hay a quién avisar en una emergencia.
+  // En el navegador solo vive el residente: el escáner del guardia necesita cámara
+  // nativa y, en iOS, `BarcodeDetector`, que Safari no implementa.
+  if (mode === 'guard' && Platform.OS === 'web') return <Redirect href="/app-movil" />;
   if (mode === 'guard' && session.user.nameMissing) return <Redirect href="/guard-profile" />;
 
   const tabs = mode === 'guard' ? GUARD_TABS : RESIDENT_TABS;

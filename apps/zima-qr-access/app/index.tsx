@@ -8,6 +8,7 @@ import { Button, Field, LoadingView, Screen, ui } from '@/components/ui';
 import { AuthBackground } from '@/components/auth-background';
 import { ZimaLogo } from '@/components/zima-logo';
 import { errorMessage } from '@/lib/errors';
+import { useVisualViewportHeight } from '@/lib/use-visual-viewport';
 import { colors, radius, spacing, typography } from '@/theme';
 
 export default function LoginScreen() {
@@ -17,6 +18,9 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Alto visible real: con el teclado abierto en el teléfono es menor que la
+  // ventana, y sin esto el campo de la contraseña queda debajo del teclado.
+  const viewportHeight = useVisualViewportHeight();
 
   if (loading) {
     return <LoadingView message="Restaurando sesión…" />;
@@ -55,8 +59,12 @@ export default function LoginScreen() {
       <AuthBackground />
 
       <KeyboardAvoidingView
-        style={styles.keyboard}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        // `maxHeight` y no `height`: el contenedor padre es flex y `flex: 1` (que
+        // en CSS equivale a `flex-basis: 0%`) ignora un alto explícito. El tope
+        // sí manda, así que el formulario se encoge al espacio visible.
+        style={[styles.keyboard, viewportHeight ? { maxHeight: viewportHeight } : null]}
+        // En web el alto ya viene del viewport visible; `height` ahí no aplica.
+        behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'web' ? undefined : 'height'}
       >
         {/*
           El formulario scrollea y se adapta al teclado: cuando el gestor de
@@ -70,13 +78,13 @@ export default function LoginScreen() {
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.hero}>
+          <View style={[styles.hero, styles.centerStart]}>
             <ZimaLogo />
             <Text style={ui.title}>QR Access</Text>
             <Text style={styles.subtitle}>Acceso a tu comunidad.</Text>
           </View>
 
-          <View style={styles.formCard}>
+          <View style={[styles.formCard, styles.centerEnd]}>
             <Text style={styles.kicker}>ACCESO SEGURO</Text>
             <Field
               label="Email"
@@ -115,9 +123,20 @@ const styles = StyleSheet.create({
   },
   content: {
     flexGrow: 1,
-    justifyContent: 'center',
     gap: spacing.xxl,
     padding: spacing.lg,
+  },
+  /*
+   * Centrado sin `justifyContent: 'center'`: con el teclado abierto el
+   * contenido es más alto que la pantalla y el centrado recorta lo de arriba,
+   * que después no se puede recuperar scrolleando. Los márgenes automáticos
+   * centran cuando sobra lugar y se vuelven 0 cuando falta.
+   */
+  centerStart: {
+    marginTop: 'auto',
+  },
+  centerEnd: {
+    marginBottom: 'auto',
   },
   hero: {
     alignItems: 'center',

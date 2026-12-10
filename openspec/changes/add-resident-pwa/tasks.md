@@ -1,0 +1,103 @@
+# Tasks: PWA para residentes de Zima QR Access
+
+## 1. Destino web (Fase 0)
+
+- [x] 1.1 Instalar `react-native-web` y `@expo/metro-runtime` con `expo install`. Quedó
+      `react-native-web@^0.21.4` y `@expo/metro-runtime@~58.0.19`; `bundledNativeModules.json`
+      declara `~0.21.4` y `~58.0.17`, así que `expo install` resolvió un parche por encima.
+      Aviso conocido: `@expo/metro-runtime` pide `@expo/log-box@^58.0.16` y el árbol trae
+      58.0.15 (afecta al overlay de errores en dev, no al export verificado).
+- [x] 1.2 Declarar `web` en `app.json`: `bundler: metro`, `output: single`, `favicon`,
+      `name`, `shortName`, `lang`, `themeColor`, `backgroundColor`, `display`,
+      `orientation` y `startUrl`.
+- [x] 1.3 Agregar el origen de Metro web a `CORS_ORIGINS` en `.env` y `.env.example`
+      (`http://localhost:8081` y el origen LAN equivalente).
+- [x] 1.4 Agregar el script `web:export` (`expo export -p web`) a `package.json`.
+
+## 2. Instalable (Fase 1)
+
+- [x] 2.1 Crear `public/manifest.webmanifest` con `id`, `name`, `short_name`,
+      `description`, `lang: es`, `start_url` y `scope` en `/`, `display: standalone`,
+      `orientation: portrait`, tema y fondo `#0B1220`, e íconos 192/512/maskable.
+- [x] 2.2 Generar `public/icons/icon-192.png`, `icon-512.png`,
+      `apple-touch-icon-180.png` y `maskable-512.png` desde `assets/icon.png` (1024×1024),
+      con la marca al 80 % sobre fondo `#0B1220` en el maskable.
+- [x] 2.3 Crear `public/index.html` con `manifest`, `theme-color` vía `app.json`,
+      `description`, `viewport-fit=cover`, `apple-touch-icon`,
+      `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style`,
+      `apple-mobile-web-app-title` y fondo `#0B1220` en `html` y `body`.
+      Corrección: el plan decía `app/+html.tsx`, pero con `output: 'single'` ese archivo
+      no se usa (solo aplica a `output: 'static'`); la plantilla real es `public/index.html`.
+- [x] 2.4 Crear `app/app-movil.tsx`: pantalla que explica que el escaneo se hace en la
+      app móvil, con cierre de sesión.
+- [x] 2.5 En `app/(tabs)/_layout.tsx`, redirigir a `/app-movil` cuando
+      `Platform.OS === 'web'` y el modo sea `guard`.
+
+## 3. Verificación
+
+- [x] 3.1 `pnpm --filter @porteria/zima-qr-access typecheck` sin errores.
+- [x] 3.2 `pnpm exec prettier --check` limpio en los archivos tocados.
+- [x] 3.3 `expo export -p web` genera `dist/` con `manifest.webmanifest`, `icons/` y el
+      `index.html` enlazando el manifiesto.
+- [x] 3.4 `openspec validate add-resident-pwa --strict`.
+- [x] 3.5 Servir `dist/` en estático y abrirlo en navegador: renderiza el login del
+      residente sin errores de consola, `body` en `rgb(11, 18, 32)`, manifiesto 200 y
+      cero service workers registrados.
+- [x] 3.6 Probado desde un teléfono en la misma red con `expo start --web`
+      (`http://192.168.0.9:8081`) y `EXPO_PUBLIC_API_URL=http://192.168.0.9:3000`: el
+      login del residente entra. CORS verificado contra el origen exacto del teléfono
+      (preflight `OPTIONS /api/auth/login` → 204 y `POST` → 200 con
+      `access-control-allow-origin: http://192.168.0.9:8081`).
+- [x] 3.7 Sobre el export servido en estático (`localhost:5176`, residente `María
+      Residente`): el campo "Desde" es un `input[type=date]` enfocable y editable
+      (cambió a 30/12/2026 y el resumen se actualizó), los dos `input[type=time]` existen
+      con `08:00`/`18:00`, la hoja de cuenta ya no emite el error de botón anidado
+      (`button button` = 0) y "Cerrar sesión" acepta el `window.confirm`, vuelve al login
+      y borra `zima.session`. A 390×600 el login muestra los dos campos y el botón sin
+      desplazarse.
+
+## 4. Shell offline (Fase 2, pendiente)
+
+- [ ] 4.1 `public/sw.js` con cache-first para `/_expo/static/**`, network-first para
+      navegación con fallback a `index.html`, y **network-only** para `/api/**` incluido
+      `/api/bitacora/stream`.
+- [ ] 4.2 Registrar el service worker solo en build de producción, con `skipWaiting` y
+      aviso de versión nueva.
+- [ ] 4.3 Estado explícito de "sin conexión" en las pantallas que dependen del API, sin
+      mostrar datos falsos.
+
+## 5. Paridad web del residente (Fase 3)
+
+- [x] 5.1 Confirmaciones: `Alert.alert` es un método vacío en react-native-web, así que
+      "Cerrar sesión", revocar y regenerar un pase no hacían nada en el navegador.
+      `src/lib/confirm.ts` quedó como implementación nativa y se agregó
+      `src/lib/confirm.web.ts` con `window.confirm`/`window.alert`; la forma compartida
+      vive en `src/lib/confirm.types.ts`. `app/pass/[id].tsx` pasó de cinco `Alert.alert`
+      a `confirmAction`/`confirmDestructive`/`notify`. Límite: el diálogo del navegador
+      no cambia el texto de los botones, así que título y mensaje tienen que explicar la
+      acción sin depender del verbo del botón.
+- [ ] 5.2 Compartir pase: `Share.share` en `app/pass/[id].tsx` necesita
+      `navigator.share` con fallback a copiar el link.
+- [x] 5.3 Fechas: `@react-native-community/datetimepicker` no renderiza nada en web. El
+      campo salió de `app/create.tsx` a `src/components/date-time-field.tsx` (nativo) con
+      respaldo `date-time-field.web.tsx` sobre `input[type=date]`/`input[type=time]`, y el
+      contrato común en `date-time-field.types.ts` (tsc resuelve el nativo, Metro el web).
+- [ ] 5.4 `src/lib/camera-prefs.ts` usa `SecureStore` sin guardia web; reusar el adapter
+      de `src/auth/storage.ts`.
+- [x] 5.5 Botón anidado en la hoja de cuenta: `AppHeader` envolvía la hoja en un
+      `Pressable` con rol de botón, y en web eso produce `button > div > button`. El
+      error de nesting bloqueaba el cierre de sesión. Ahora el fondo es un `View` con un
+      `Pressable` hermano de la hoja (`StyleSheet.absoluteFill`), como en `help-hint`.
+- [x] 5.6 Teclado en el login: el teclado del teléfono tapaba "Contraseña". Se agregó
+      `src/lib/use-visual-viewport.ts` (`window.visualViewport`) y `app/index.tsx` fija el
+      alto de la pantalla a lo que de verdad se ve, con centrado por márgenes automáticos
+      para que el contenido siga siendo alcanzable cuando no entra entero.
+
+## 6. Despliegue (Fase 4, pendiente)
+
+- [ ] 6.1 Ejecutar `expo export -p web` en el pipeline y publicar `dist/` en un
+      subdominio propio con `try_files {path} /index.html`.
+- [ ] 6.2 Agregar el origen de producción a `CORS_ORIGINS` y documentar el subdominio en
+      `deploy/README.md`.
+- [ ] 6.3 Verificar instalación real: Chrome Android (instalable) e iOS Safari
+      ("Añadir a pantalla de inicio"), con el rol guardia rechazado en web.

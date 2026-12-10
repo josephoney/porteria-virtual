@@ -1,7 +1,6 @@
 import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
-import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import {
   PERMANENT_PASS_UNTIL,
   isPermanentPass,
@@ -10,14 +9,14 @@ import {
 } from '@porteria/shared';
 import { useAuth } from '@/auth/AuthContext';
 import { homeForRole, modeForRole } from '@/auth/roles';
-import { HelpTitle } from '@/components/help-hint';
+import { DateTimeField } from '@/components/date-time-field';
+import { HelpHint, HelpTitle } from '@/components/help-hint';
 import { Button, Card, CollapsibleSection, Divider, Field, Screen, ui } from '@/components/ui';
 import { errorMessage } from '@/lib/errors';
 import { colors, layout, radius, spacing, typography } from '@/theme';
 
 type ValidityMode = 'today' | 'tomorrow' | 'range' | 'recurrent';
 type Recurrence = 'once' | 'range' | 'weekly';
-type PickerMode = 'date' | 'time';
 
 /**
  * Un error de validación dice si el campo vive en Opciones avanzadas, para
@@ -114,126 +113,19 @@ function daysLabel(days: number[]) {
   return `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
 }
 
-interface DateTimeFieldProps {
-  label: string;
-  value: Date | null;
-  mode: PickerMode;
-  onChange: (date: Date) => void;
-  onClear?: () => void;
-  disabled?: boolean;
-  minimumDate?: Date;
-  maximumDate?: Date;
-  placeholder?: string;
-}
-
-/**
- * Native picker. Android opens the platform dialog; iOS shows an inline
- * spinner in a sheet because the component does not dismiss itself there.
- */
-function DateTimeField({
-  label,
-  value,
-  mode,
-  onChange,
-  onClear,
-  disabled,
-  minimumDate,
-  maximumDate,
-  placeholder,
-}: DateTimeFieldProps) {
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<Date>(value ?? new Date());
-
-  function openPicker() {
-    setDraft(value ?? new Date());
-    setOpen(true);
-  }
-
-  function handleChange(event: DateTimePickerEvent, selected?: Date) {
-    if (Platform.OS === 'android') {
-      setOpen(false);
-      if (event.type === 'set' && selected) onChange(selected);
-      return;
-    }
-    if (event.type === 'set' && selected) setDraft(selected);
-  }
-
-  const shown = value
-    ? mode === 'date'
-      ? formatDate(value)
-      : formatTime(value)
-    : (placeholder ?? (mode === 'date' ? 'Elegir fecha' : 'Elegir hora'));
-
-  return (
-    <View style={styles.field}>
-      <View style={styles.fieldHeader}>
-        <Text style={styles.fieldLabel}>{label}</Text>
-        {onClear && value ? (
-          <Pressable onPress={onClear} hitSlop={8}>
-            <Text style={ui.link}>Quitar</Text>
-          </Pressable>
-        ) : null}
-      </View>
-      <Pressable
-        disabled={disabled}
-        onPress={openPicker}
-        style={[styles.input, disabled && styles.inputDisabled]}
-      >
-        <Text style={value ? styles.inputText : styles.inputPlaceholder}>{shown}</Text>
-      </Pressable>
-
-      {open && Platform.OS === 'android' ? (
-        <DateTimePicker
-          value={draft}
-          mode={mode}
-          display="default"
-          is24Hour={false}
-          minimumDate={mode === 'date' ? minimumDate : undefined}
-          maximumDate={mode === 'date' ? maximumDate : undefined}
-          onChange={handleChange}
-        />
-      ) : null}
-
-      {open && Platform.OS === 'ios' ? (
-        <Modal transparent animationType="fade" visible onRequestClose={() => setOpen(false)}>
-          <View style={styles.overlay}>
-            <Pressable style={StyleSheet.absoluteFill} onPress={() => setOpen(false)} />
-            <View style={styles.sheet}>
-              <Text style={ui.sectionTitle}>{label}</Text>
-              <DateTimePicker
-                value={draft}
-                mode={mode}
-                display="spinner"
-                is24Hour={false}
-                minimumDate={mode === 'date' ? minimumDate : undefined}
-                maximumDate={mode === 'date' ? maximumDate : undefined}
-                themeVariant="dark"
-                onChange={handleChange}
-              />
-              <Button
-                label="Listo"
-                onPress={() => {
-                  onChange(draft);
-                  setOpen(false);
-                }}
-              />
-            </View>
-          </View>
-        </Modal>
-      ) : null}
-    </View>
-  );
-}
-
 function ToggleRow({
   label,
   hint,
+  help,
   value,
   onValueChange,
   disabled,
 }: {
   label: string;
+  /** Aviso que depende del estado del formulario: se ve sin tocar nada. */
   hint?: string;
+  /** Explicación permanente: va detrás del "?" para no competir con los campos. */
+  help?: string;
   value: boolean;
   onValueChange: (value: boolean) => void;
   disabled?: boolean;
@@ -241,7 +133,10 @@ function ToggleRow({
   return (
     <View style={styles.switchRow}>
       <View style={styles.switchBody}>
-        <Text style={styles.switchText}>{label}</Text>
+        <View style={styles.switchLabelRow}>
+          <Text style={styles.switchText}>{label}</Text>
+          {help ? <HelpHint text={help} label={label} compact /> : null}
+        </View>
         {hint ? <Text style={ui.muted}>{hint}</Text> : null}
       </View>
       <Switch
@@ -709,6 +604,7 @@ export default function CreatePassScreen() {
         <HelpTitle
           title="Acompañantes"
           style={styles.advancedTitle}
+          compact
           help={`Llegan con el visitante principal y comparten el mismo QR. Máximo ${MAX_COMPANIONS}.`}
         />
         {companions.map((companion, index) => (
@@ -746,7 +642,12 @@ export default function CreatePassScreen() {
 
         <Divider />
 
-        <Text style={styles.advancedTitle}>Vehículo</Text>
+        <HelpTitle
+          title="Vehículo"
+          style={styles.advancedTitle}
+          compact
+          help="La placa queda en el pase: el guardia la ve al escanearlo y en la actividad del turno."
+        />
         <ToggleRow label="Ingresa en vehículo" value={hasVehicle} onValueChange={setHasVehicle} />
         {hasVehicle ? (
           <Field
@@ -779,11 +680,7 @@ export default function CreatePassScreen() {
         ) : null}
         <ToggleRow
           label="Restringir horario"
-          hint={
-            mode === 'today' && !immediate
-              ? 'Con una hora de inicio elegida, el horario queda activo.'
-              : 'Apagado, el pase sirve a cualquier hora.'
-          }
+          help="Apagado, el pase sirve a cualquier hora. Con una hora de inicio elegida, el horario queda activo."
           value={hasSchedule}
           onValueChange={(value) => {
             setHasSchedule(value);
@@ -813,6 +710,7 @@ export default function CreatePassScreen() {
         <HelpTitle
           title="Usos"
           style={styles.advancedTitle}
+          compact
           help={
             entryOnly
               ? 'El pase se consume al entrar y no hace falta registrar la salida.'
@@ -833,7 +731,7 @@ export default function CreatePassScreen() {
         )}
         <ToggleRow
           label="Sólo entrada"
-          hint="Desmarcado, el pase permite entrar y salir."
+          help="Desmarcado, el pase permite entrar y salir."
           value={entryOnly}
           onValueChange={setEntryOnly}
         />
@@ -843,6 +741,7 @@ export default function CreatePassScreen() {
         <HelpTitle
           title="PIN (opcional)"
           style={styles.advancedTitle}
+          compact
           help="Con PIN, el visitante lo necesita para abrir el link y ver el QR. Después de varios intentos fallidos el link se bloquea un rato. En la portería se escanea igual."
         />
         <Field
@@ -877,14 +776,6 @@ export default function CreatePassScreen() {
 }
 
 const styles = StyleSheet.create({
-  field: {
-    gap: spacing.xs,
-  },
-  fieldHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
   fieldLabel: {
     color: colors.textMuted,
     fontSize: typography.small,
@@ -907,26 +798,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  input: {
-    minHeight: 50,
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceElevated,
-    paddingHorizontal: spacing.md,
-  },
-  inputDisabled: {
-    opacity: 0.5,
-  },
-  inputText: {
-    color: colors.text,
-    fontSize: typography.body,
-  },
-  inputPlaceholder: {
-    color: colors.textMuted,
-    fontSize: typography.body,
-  },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -936,6 +807,11 @@ const styles = StyleSheet.create({
   switchBody: {
     flex: 1,
     gap: 2,
+  },
+  switchLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
   switchText: {
     color: colors.text,
@@ -998,17 +874,5 @@ const styles = StyleSheet.create({
   },
   chipTextActive: {
     color: colors.white,
-  },
-  overlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-  },
-  sheet: {
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-    backgroundColor: colors.surface,
   },
 });

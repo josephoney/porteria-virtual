@@ -300,7 +300,7 @@ export function CollapsibleSection({
   };
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, open && styles.cardOpen]}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
@@ -312,7 +312,16 @@ export function CollapsibleSection({
           <Text style={styles.sectionHeaderTitle}>{title}</Text>
           {badge ? <Text style={styles.sectionHeaderBadge}>{badge}</Text> : null}
         </View>
-        <Text style={styles.sectionChevron}>{open ? '▾' : '▸'}</Text>
+        {/* El glifo solo no se veía: ahora es un botón redondo con borde, del
+            tamaño mínimo táctil, que se rellena cuando la sección está abierta. */}
+        <View style={[styles.sectionChevronBadge, open && styles.sectionChevronBadgeOpen]}>
+          <Text
+            style={[styles.sectionChevron, open && styles.sectionChevronOpen]}
+            allowFontScaling={false}
+          >
+            {open ? '\u25BE' : '\u25B8'}
+          </Text>
+        </View>
       </Pressable>
       {open ? <View style={styles.sectionBody}>{children}</View> : null}
     </View>
@@ -385,6 +394,14 @@ const styles = StyleSheet.create({
   },
   cardPressed: {
     backgroundColor: colors.surfaceElevated,
+  },
+  /**
+   * Sección desplegada: el marco cambia de color y el fondo se tiñe apenas, para
+   * que se vea de dónde a dónde llega el bloque que se abrió.
+   */
+  cardOpen: {
+    borderColor: colors.primary,
+    backgroundColor: 'rgba(109, 141, 255, 0.08)',
   },
   button: {
     minHeight: layout.primaryAction,
@@ -554,9 +571,27 @@ const styles = StyleSheet.create({
     fontSize: typography.tiny,
     fontWeight: '600',
   },
+  sectionChevronBadge: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceElevated,
+  },
+  sectionChevronBadgeOpen: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primary,
+  },
   sectionChevron: {
     color: colors.textMuted,
-    fontSize: typography.body,
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  sectionChevronOpen: {
+    color: colors.white,
   },
   sectionBody: {
     gap: spacing.sm,

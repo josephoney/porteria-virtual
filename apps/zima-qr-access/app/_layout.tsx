@@ -25,6 +25,8 @@ export default function RootLayout() {
           <Stack.Screen name="no-mode" options={{ title: 'Zima QR Access' }} />
           {/* Las pestañas traen su propio encabezado dentro de la pantalla. */}
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          {/* El modo guardia no existe en la PWA: esta ruta lo explica. */}
+          <Stack.Screen name="app-movil" options={{ title: 'App móvil' }} />
           {/* Estas pantallas se abren encima de la barra: conservan el gesto de
               volver y no pierden la pestaña desde la que se abrieron. */}
           <Stack.Screen name="create" options={{ title: 'Nuevo pase' }} />

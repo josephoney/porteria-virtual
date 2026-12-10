@@ -21,6 +21,19 @@
       },
       "permissions": ["CAMERA", "android.permission.CAMERA"]
     },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/icon.png",
+      "name": "Zima QR Access",
+      "shortName": "Zima",
+      "lang": "es",
+      "themeColor": "#0B1220",
+      "backgroundColor": "#0B1220",
+      "display": "standalone",
+      "orientation": "portrait",
+      "startUrl": "/"
+    },
     "plugins": [
       "expo-router",
       "expo-secure-store",

@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# Store local de pnpm (algunas instalaciones lo dejan dentro del repo).
+.pnpm-store/
 .env
 .env.staging
 .env.production
