@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader } from '@/components/app-header';
+import { HelpHint } from '@/components/help-hint';
 import { Button, Card, TabScreen, ui } from '@/components/ui';
 import { PanicIcon } from '@/components/tab-icons';
 import { colors, spacing, typography } from '@/theme';
@@ -19,12 +20,14 @@ export function GuardCommunicationScreen() {
       <AppHeader title="Comunicación" />
       <TabScreen>
         <Card>
-          <Text style={styles.label}>Central de monitoreo</Text>
+          <View style={styles.labelRow}>
+            <Text style={styles.label}>Central de monitoreo</Text>
+            <HelpHint
+              label="Central de monitoreo"
+              text="Aquí vas a poder llamar a la central y recibir sus comunicados. Mientras no esté habilitado, usa el teléfono o la radio de la portería."
+            />
+          </View>
           <Text style={ui.heading}>Todavía no disponible</Text>
-          <Text style={ui.muted}>
-            Aquí vas a poder llamar a la central y recibir sus comunicados. Mientras no esté
-            habilitado, usa el teléfono o la radio de la portería.
-          </Text>
         </Card>
 
         <Card>
@@ -33,16 +36,22 @@ export function GuardCommunicationScreen() {
               <PanicIcon color={colors.danger} size={26} />
             </View>
             <View style={styles.panicText}>
-              <Text style={styles.panicTitle}>Botón de pánico</Text>
-              <Text style={ui.muted}>Avisará a la central con tu ubicación y tu turno.</Text>
+              <View style={styles.panicTitleRow}>
+                <Text style={styles.panicTitle}>Botón de pánico</Text>
+                <HelpHint
+                  label="Botón de pánico"
+                  text="Avisará a la central con tu ubicación y tu turno. Se habilita cuando la central pueda recibir la alerta; si necesitas ayuda ahora, llama por teléfono."
+                />
+              </View>
             </View>
           </View>
           {/* Deshabilitado a propósito: sin backend no hay a quién avisar. */}
-          <Button label="Pedir ayuda (no disponible)" variant="danger" onPress={() => undefined} disabled />
-          <Text style={ui.muted}>
-            Se habilita cuando la central pueda recibir la alerta. Si necesitas ayuda ahora, llama
-            por teléfono.
-          </Text>
+          <Button
+            label="Pedir ayuda (no disponible)"
+            variant="danger"
+            onPress={() => undefined}
+            disabled
+          />
         </Card>
 
         <Card>
@@ -64,6 +73,16 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.6,
     textTransform: 'uppercase',
+  },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  panicTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
   panicHeader: {
     flexDirection: 'row',

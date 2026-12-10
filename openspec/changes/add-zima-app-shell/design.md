@@ -53,10 +53,10 @@ navegación anterior.
 
 ### 2. Mapa de pestañas
 
-| Rol      | Pestaña 1 (Inicio) | Pestaña 2 | Pestaña 3 | Pestaña 4      |
-| -------- | ------------------ | --------- | --------- | -------------- |
-| Residente | Inicio            | Mi unidad | Accesos   | —              |
-| Guardia  | Inicio             | Turno     | Accesos   | Comunicación   |
+| Rol       | Pestaña 1 (Inicio) | Pestaña 2 | Pestaña 3 | Pestaña 4    |
+| --------- | ------------------ | --------- | --------- | ------------ |
+| Residente | Inicio             | Mi unidad | Accesos   | —            |
+| Guardia   | Inicio             | Turno     | Accesos   | Comunicación |
 
 - **Inicio (guardia):** pantalla informativa, sin acciones. Saludo con el nombre
   ("¡Bienvenido, <nombre>!"), estado del turno (abierto o cerrado, hora de inicio y
@@ -158,10 +158,10 @@ del sistema.
 ### 8. La ayuda va en un ícono, no en un párrafo
 
 **Decisión:** `src/components/help-hint.tsx` exporta `HelpHint` (círculo "?" de 28 dp con
-`hitSlop` de 12, que abre una hoja con título, explicación y "Entendido") y `HelpTitle`
-(título con su "?" al lado). Las explicaciones fijas de `create` y `guard-profile` viven
-ahí; los errores y los avisos que dependen de lo que la persona acaba de elegir siguen
-a la vista.
+`hitSlop` de 12, que abre un globo con el título y la explicación) y `HelpTitle` (título con
+su "?" al lado). Las explicaciones fijas de `create`, `guard-profile` y las pestañas del
+guardia viven ahí; los errores y los avisos que dependen de lo que la persona acaba de elegir
+siguen a la vista.
 
 Dos reglas acompañan al componente:
 
@@ -233,24 +233,28 @@ peticiones por puesto y deja el mismo problema con varios turnos abiertos.
 ## 11. Ayuda compacta y bloque desplegable evidente
 
 Las opciones avanzadas del pase juntan cinco controles con su explicación. Con párrafos
-visibles la tarjeta crecía hasta que el residente perdía de vista el botón de crear; con la
-hoja de "Entendido" el texto corto obligaba a un botón extra que competía con el formulario.
+visibles la tarjeta crecía hasta que el residente perdía de vista el botón de crear; y una
+ventana centrada sobre un fondo oscurecido tapaba el formulario para leer dos líneas.
 
-**Decisión:** `HelpHint` acepta `compact`. La misma explicación se abre como una ventana de
-320 pt como máximo, sin botón, con borde en color primario, que se cierra al tocar fuera o
-con el botón de atrás del sistema. El lector de pantalla la lee como un solo elemento y el
-gesto de escape la cierra. Las explicaciones que no cambian con el estado de la pantalla
-(«Sólo entrada», «Restringir horario») pasan del texto visible detrás del "?"; los avisos que
-sí cambian —entrada inmediata, errores de validación— se quedan a la vista.
+**Decisión:** la ayuda es un globo anclado al "?". Al tocarlo, `measureInWindow` da la
+posición del ícono y el globo se dibuja 6 pt debajo (o encima si no cabe), con 288 pt de ancho
+máximo y 12 pt de margen contra los bordes; el resto de la pantalla no se oscurece, no hay
+botón "Entendido" y cualquier toque fuera del globo —o el botón de atrás— lo cierra. Iba a
+servir igual en el navegador y en la app, así que hay una sola forma de mostrarla y `compact`
+se eliminó. El lector de pantalla la lee como un solo elemento y el gesto de escape la cierra.
+Las explicaciones que no cambian con el estado de la pantalla («Sólo entrada», «Restringir
+horario», «Si el visitante no trae QR, verifica con la cédula») pasan del texto visible detrás
+del "?"; los avisos que sí cambian —entrada inmediata, errores de validación, "Sin turno
+abierto"— se quedan a la vista.
 
 **Desplegable:** el glifo `▸`/`▾` suelto no se leía como control. Ahora es un botón redondo de
 32 dp con borde, que se rellena en color primario al abrir, y el marco de la sección entera
 cambia al color primario con un fondo teñido: se ve dónde empieza y dónde termina el bloque
 abierto, que era la otra mitad del problema.
 
-**Alternativas:** un tooltip anclado al ícono. Se descarta: en React Native exige medir la
-posición del ícono y reposicionar en cada teclado; el resultado visual es el mismo y el costo
-triple.
+**Alternativas:** la hoja inferior con "Entendido" (un paso de más para leer dos líneas) y la
+ventana centrada sobre fondo oscuro (se leía como un popup que cubría la pantalla y obligaba
+a cerrarla para ver el campo que explicaba).
 
 ## Estructura de rutas
 

@@ -26,6 +26,7 @@ import { AppHeader } from '@/components/app-header';
 import { Badge, Button, Card, EmptyState, Field, TabScreen, ui } from '@/components/ui';
 import { DetailRow, DetailTable } from '@/components/detail-table';
 import { EvidenceCapture } from '@/components/evidence-capture';
+import { HelpHint } from '@/components/help-hint';
 import { IdentityCheck } from '@/components/identity-check';
 import { useBitacoraStream } from '@/hooks/use-bitacora-stream';
 import { useFocusReload } from '@/hooks/use-focus-reload';
@@ -286,12 +287,14 @@ export function GuardScanScreen() {
             ) : null}
 
             <Card>
-              <Text style={styles.label}>Escaneo</Text>
+              <View style={styles.labelRow}>
+                <Text style={styles.label}>Escaneo</Text>
+                <HelpHint
+                  label="Escaneo"
+                  text="Si el visitante no trae QR, verifica con la cédula: el registro queda en el mismo turno."
+                />
+              </View>
               <Button label="Escanear QR" onPress={() => void openCamera()} disabled={busy} />
-              <Text style={ui.muted}>
-                Si el visitante no trae QR, verifica con la cédula: el registro queda en el mismo
-                turno.
-              </Text>
               <IdentityCheck request={request} onConfirmed={() => void loadActivity()} />
             </Card>
 
@@ -580,6 +583,11 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.6,
     textTransform: 'uppercase',
+  },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
   sectionTitle: {
     color: colors.text,

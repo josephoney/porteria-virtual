@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthContext';
 import { AppHeader } from '@/components/app-header';
+import { HelpTitle } from '@/components/help-hint';
 import { Badge, Button, Card, LoadingView, TabScreen, ui } from '@/components/ui';
 import { useGuardShift, useShiftElapsed } from '@/hooks/use-guard-shift';
 import {
@@ -54,7 +55,10 @@ export function GuardHomeScreen() {
             {activeShift ? (
               <Card>
                 <View style={styles.row}>
-                  <Text style={ui.sectionTitle}>Turno en curso</Text>
+                  <HelpTitle
+                    title="Turno en curso"
+                    help="Registra los accesos en la pestaña Accesos."
+                  />
                   {current?.stale ? <Badge label="Turno largo" tone="warning" /> : null}
                 </View>
                 <Text style={ui.heading}>{currentPoint?.name ?? 'Sin acceso'}</Text>
@@ -63,7 +67,6 @@ export function GuardHomeScreen() {
                 </Text>
                 {/* La duración se actualiza cada segundo, no solo al recargar. */}
                 <Text style={styles.elapsed}>{formatDuration(elapsed)}</Text>
-                <Text style={ui.muted}>Registra los accesos en la pestaña Accesos.</Text>
               </Card>
             ) : (
               <Card>

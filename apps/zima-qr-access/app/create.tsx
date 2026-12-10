@@ -135,7 +135,7 @@ function ToggleRow({
       <View style={styles.switchBody}>
         <View style={styles.switchLabelRow}>
           <Text style={styles.switchText}>{label}</Text>
-          {help ? <HelpHint text={help} label={label} compact /> : null}
+          {help ? <HelpHint text={help} label={label} /> : null}
         </View>
         {hint ? <Text style={ui.muted}>{hint}</Text> : null}
       </View>
@@ -604,7 +604,6 @@ export default function CreatePassScreen() {
         <HelpTitle
           title="Acompañantes"
           style={styles.advancedTitle}
-          compact
           help={`Llegan con el visitante principal y comparten el mismo QR. Máximo ${MAX_COMPANIONS}.`}
         />
         {companions.map((companion, index) => (
@@ -645,7 +644,6 @@ export default function CreatePassScreen() {
         <HelpTitle
           title="Vehículo"
           style={styles.advancedTitle}
-          compact
           help="La placa queda en el pase: el guardia la ve al escanearlo y en la actividad del turno."
         />
         <ToggleRow label="Ingresa en vehículo" value={hasVehicle} onValueChange={setHasVehicle} />
@@ -710,7 +708,6 @@ export default function CreatePassScreen() {
         <HelpTitle
           title="Usos"
           style={styles.advancedTitle}
-          compact
           help={
             entryOnly
               ? 'El pase se consume al entrar y no hace falta registrar la salida.'
@@ -741,7 +738,6 @@ export default function CreatePassScreen() {
         <HelpTitle
           title="PIN (opcional)"
           style={styles.advancedTitle}
-          compact
           help="Con PIN, el visitante lo necesita para abrir el link y ver el QR. Después de varios intentos fallidos el link se bloquea un rato. En la portería se escanea igual."
         />
         <Field

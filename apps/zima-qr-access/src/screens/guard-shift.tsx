@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { changeAccessPoint, endShift, startShift } from '@/api/shifts';
 import { useAuth } from '@/auth/AuthContext';
 import { AppHeader } from '@/components/app-header';
+import { HelpTitle } from '@/components/help-hint';
 import { Badge, Button, Card, EmptyState, LoadingView, TabScreen, ui } from '@/components/ui';
 import { useGuardShift, useShiftElapsed } from '@/hooks/use-guard-shift';
 import { confirmDestructive } from '@/lib/confirm';
@@ -108,8 +109,10 @@ export function GuardShiftScreen() {
 
             {!activeShift ? (
               <Card>
-                <Text style={ui.sectionTitle}>Iniciar turno</Text>
-                <Text style={ui.muted}>Elige el punto de acceso donde vas a cubrir el turno.</Text>
+                <HelpTitle
+                  title="Iniciar turno"
+                  help="Elige el punto de acceso donde vas a cubrir el turno."
+                />
                 {!communityId ? (
                   <Text style={ui.error}>Tu usuario no tiene una comunidad asignada.</Text>
                 ) : null}

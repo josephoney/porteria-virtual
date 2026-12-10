@@ -124,8 +124,9 @@
 - [x] 6.6 Unificar las confirmaciones destructivas: verbo en el botón y "Cancelar" como
       salida.
 - [x] 6.7 El ícono de ayuda mide 28 dp con `hitSlop` de 12 (52 dp de área táctil), tiene
-      `accessibilityRole="button"`, nombre accesible "Ayuda: <título>" y abre una hoja
-      modal con el título, el texto y "Entendido".
+      `accessibilityRole="button"`, nombre accesible "Ayuda: <título>" y abre un globo
+      anclado al ícono con el título y el texto, sin botón, que se cierra al tocar fuera o
+      con el botón de atrás.
 
 ## 7. Verificación
 
@@ -143,7 +144,10 @@ Verificado por el usuario en dispositivo el 2026-12-08 (7.1 a 7.8, 7.10 a 7.12).
 - [x] 7.7 Revisar en dispositivo que ningún control quede por debajo de 48 dp.
 - [x] 7.8 `tsc --noEmit` y `openspec validate add-zima-app-shell --strict`. El paquete de
       la app no tiene script `lint`; el gate de tipos es `tsc`.
-- [ ] 7.9 Build `preview` instalado en dispositivo y QA visual de las siete pantallas.
+- [x] 7.9 Build `preview` instalado en dispositivo y QA visual de las siete pantallas.
+      Verificado por el usuario en dispositivo el 2026-12-10: login, Inicio, Mi unidad, Accesos
+      del residente, crear pase, detalle del pase, Turno, Accesos del guardia, Comunicación y
+      la hoja de cuenta, más un pase creado y compartido de punta a punta.
 - [x] 7.10 Los "?" abren y cierran la ayuda con un toque; ningún campo repite su etiqueta
       en el placeholder y los errores se ven sin abrir la ayuda.
 - [x] 7.11 Compartir un pase creado antes de esta iteración no pide regenerar el link y el
@@ -155,3 +159,12 @@ Verificado por el usuario en dispositivo el 2026-12-08 (7.1 a 7.8, 7.10 a 7.12).
 - [ ] 7.13 En Opciones avanzadas cada "?" abre una ventana chica, más angosta que la
       pantalla, que se cierra al tocar fuera o con atrás; al desplegar, el botón redondo y el
       marco quedan en color primario y la flecha apunta hacia abajo.
+      Falló en dispositivo el 2026-12-10: la ayuda se ve como una ventana centrada sobre un
+      fondo oscurecido que cubre la pantalla, con botón "Entendido". Corregido el mismo día:
+      `help-hint.tsx` se reescribió como globo anclado al "?" (posición medida con
+      `measureInWindow`, debajo o encima según el espacio, sin fondo oscurecido, sin botón,
+      cierre por toque fuera o botón atrás) y se eliminó la variante `compact`. Además las
+      pestañas del guardia pasaron de párrafos fijos a "?": Escaneo, Iniciar turno, Turno en
+      curso, Central de monitoreo y Botón de pánico; los avisos que dependen del estado (sin
+      turno, sin puerta asignada, errores) siguen visibles. Falta reverificar en dispositivo
+      con un APK nuevo.
