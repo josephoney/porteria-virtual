@@ -155,6 +155,10 @@
       evento vive en un store de módulo con `useSyncExternalStore` y los listeners se
       registran al importar el módulo; `appinstalled` deja `installed` en el store para
       que el aviso no reaparezca como instrucción manual después de instalar.
+      Ajuste de jerarquía: "Ahora no" pasó de botón fantasma a enlace chico y subrayado
+      (estilo `ui.link`, 36 px de alto con área de toque ampliada). En la captura de iPhone
+      ocupaba una fila entera y competía con la instrucción de Compartir; ahora la tarjeta
+      queda compacta y la instalación es lo único que resalta.
 - [ ] 6.6 Verificar instalación real: Chrome Android (instalable) e iOS Safari
       ("Añadir a pantalla de inicio"), con el rol guardia rechazado en web y la hoja
       nativa de compartir disponible por HTTPS.

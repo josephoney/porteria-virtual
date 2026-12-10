@@ -154,7 +154,10 @@ misma desde `src/components/install-card.tsx`, sobre `src/lib/install.web.ts`:
   direcciones ya lo ofrece y el aviso solo sería ruido.
 - Con `display-mode: standalone` (ya instalada) el aviso no existe. "Ahora no" se guarda en
   `localStorage`, no en el servidor: es una preferencia del dispositivo.
-- El botón es secundario; la acción principal de esa pantalla sigue siendo "Ingresar".
+- El botón "Instalar" es secundario; la acción principal de esa pantalla sigue siendo
+  "Ingresar". Descartar, en cambio, no es una acción sino la salida: es un enlace chico y
+  subrayado, con el estilo de texto de `ui.link`, para que la instrucción de instalación
+  quede como único foco de la tarjeta.
 - El evento capturado vive en un store de módulo, no en el estado del hook. Se dispara una
   sola vez por carga de página y el login se desmonta al entrar, así que una instancia
   creada después (la portada del residente) nunca lo recibía: el aviso aparecía una vez y
@@ -191,7 +194,7 @@ misma desde `src/components/install-card.tsx`, sobre `src/lib/install.web.ts`:
    botón anidado y "Cerrar sesión" confirma, vuelve al login y borra `zima.session`.
 7. Hecho: instalación desde el propio export — con UA de iPhone el login muestra "Compartir →
    Añadir a pantalla de inicio", un `beforeinstallprompt` sintético muestra el botón
-   "Instalar", "Ahora no" la oculta y la decisión sobrevive a la recarga, sin desborde a
-   390 px.
+   "Instalar", "Ahora no" (enlace subrayado, 36 px de alto) la oculta y la decisión
+   sobrevive a la recarga, sin desborde a 390 px.
 8. Manual pendiente: instalar desde Chrome Android y verificar que el rol guardia no abre
    pestañas; en iOS, "Añadir a pantalla de inicio".

@@ -1,6 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '@/components/ui';
+import { Button, ui } from '@/components/ui';
 import { useInstallPrompt } from '@/lib/install';
 import { colors, radius, spacing, typography } from '@/theme';
 
@@ -29,7 +29,16 @@ export function InstallCard() {
         {canPrompt ? (
           <Button label="Instalar" variant="secondary" onPress={() => void promptInstall()} />
         ) : null}
-        <Button label="Ahora no" variant="ghost" onPress={dismiss} />
+        {/* Descartar es la salida, no una acción: un enlace chico no compite con
+            la instrucción de instalación ni con el botón de ingresar. */}
+        <Pressable
+          accessibilityRole="button"
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          onPress={dismiss}
+          style={({ pressed }) => [styles.dismiss, pressed && styles.dismissPressed]}
+        >
+          <Text style={[ui.link, styles.dismissLabel]}>Ahora no</Text>
+        </Pressable>
       </View>
     </View>
   );
@@ -58,5 +67,16 @@ const styles = StyleSheet.create({
   actions: {
     gap: spacing.xs,
     marginTop: spacing.xs,
+  },
+  dismiss: {
+    alignSelf: 'flex-start',
+    paddingVertical: spacing.sm,
+  },
+  // El realce del toque reemplaza al fondo del botón que se quitó.
+  dismissPressed: {
+    opacity: 0.6,
+  },
+  dismissLabel: {
+    textDecorationLine: 'underline',
   },
 });
