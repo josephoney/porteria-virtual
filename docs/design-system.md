@@ -333,6 +333,14 @@ no pesar en el arranque.
   visibles y editables, y son el camino accesible.
 - Si el mapa no carga, se muestra un aviso sobre el contenedor y el formulario sigue
   funcionando.
+- El worker del motor se publica como asset desde `lib/maplibre-worker.ts`
+  (`import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'` más
+  `setWorkerUrl(workerUrl)`). MapLibre arma la URL del worker en tiempo de ejecución a
+  partir de `import.meta.url` del bundle: sin esa publicación, el build de producción
+  pedía `/assets/maplibre-gl-worker.mjs` —un archivo que Vite no emite, porque la ruta
+  se construye con un template string que no puede analizar— y el mapa nunca cargaba.
+  En el servidor de desarrollo no se nota, porque el archivo se sirve junto al paquete:
+  el mapa se verifica también sobre `vite preview`, no sólo en desarrollo.
 - Atribución obligatoria: `© OpenStreetMap` / OpenFreeMap queda en la esquina del mapa,
   compacta y sin cubrir el punto. No se oculta ni se elimina: es condición de uso de
   los mosaicos. La píldora es la estándar del motor en los dos temas.

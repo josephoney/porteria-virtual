@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Map as MapLibreMap, Marker, NavigationControl, type MapMouseEvent } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+// Publica el worker de MapLibre antes de crear el mapa (ver el módulo).
+import '../../lib/maplibre-worker';
 import { cleanPlaceName, placeLabel } from '@porteria/shared';
 import { COUNTRIES } from '../../lib/countries';
 import { Button } from './button';
