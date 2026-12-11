@@ -28,7 +28,9 @@ export function DayWeatherCard({ now, weather }: DayWeatherCardProps) {
 
   // Un solo nodo para lectores de pantalla: la tarjeta se lee de corrido.
   const spoken = current
-    ? `${dayLabel}, ${timeLabel}, ${temperature}, ${current.condition}`
+    ? `${dayLabel}, ${timeLabel}, ${temperature}, ${current.condition}${
+        current.location ? `, ${current.location}` : ''
+      }`
     : `${dayLabel}, ${timeLabel}`;
 
   return (
@@ -53,6 +55,11 @@ export function DayWeatherCard({ now, weather }: DayWeatherCardProps) {
             <Text style={styles.condition} numberOfLines={2}>
               {current.condition}
             </Text>
+            {current.location ? (
+              <Text style={styles.location} numberOfLines={1}>
+                {current.location}
+              </Text>
+            ) : null}
           </View>
         ) : null}
       </View>
@@ -103,5 +110,13 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: typography.tiny,
     textAlign: 'right',
+  },
+  // Ciudad de la comunidad tal como la reporta el mapa; un tono más tenue
+  // que la condición para no competir con la temperatura.
+  location: {
+    color: colors.textMuted,
+    fontSize: typography.tiny,
+    textAlign: 'right',
+    opacity: 0.85,
   },
 });

@@ -134,6 +134,34 @@ describe('clima del Inicio', () => {
     assert.deepEqual(second, first);
   });
 
+  it('agrega la ciudad del perfil sin pedirle nada extra a la fuente', async () => {
+    stubFetch(async () =>
+      weatherResponse({ current: { temperature_2m: 10, weather_code: 3, is_day: 1 } }),
+    );
+
+    const payload = await weatherForCommunity(
+      'community-1',
+      coords,
+      source,
+      undefined,
+      'Bogotá, Cundinamarca',
+    );
+    assert.equal(payload.available, true);
+    if (!payload.available) return;
+    assert.equal(payload.location, 'Bogotá, Cundinamarca');
+  });
+
+  it('omite la ciudad cuando el perfil no la tiene', async () => {
+    stubFetch(async () =>
+      weatherResponse({ current: { temperature_2m: 10, weather_code: 3, is_day: 1 } }),
+    );
+
+    const payload = await weatherForCommunity('community-1', coords, source);
+    assert.equal(payload.available, true);
+    if (!payload.available) return;
+    assert.equal(payload.location, undefined);
+  });
+
   it('vuelve a consultar cuando la caché vence', async () => {
     let calls = 0;
     stubFetch(async () => {

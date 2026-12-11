@@ -15,6 +15,11 @@ export interface WeatherNowDto {
   code: number;
   /** La fuente informa si en la comunidad es de día. */
   isDay: boolean;
+  /**
+   * Ciudad o zona de la comunidad según el mapa ("Bogotá, Cundinamarca").
+   * Sale del perfil de la comunidad, no de la fuente del clima.
+   */
+  location?: string | null;
   /** Momento en que la API resolvió el dato (ISO 8601). */
   updatedAt: string;
 }

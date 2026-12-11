@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { createDb } from '@porteria/database';
 import { communities } from '@porteria/database/schema';
 import type { CurrentWeatherDto, WeatherNowDto } from '@porteria/shared';
+import { placeLabel } from '@porteria/shared';
 import config from '../config.js';
 
 const db = createDb();
@@ -117,10 +118,16 @@ export async function fetchWeather(
   }
 }
 
-async function communityCoordinates(communityId: string, log?: WeatherLogger) {
+async function communityPlace(communityId: string, log?: WeatherLogger) {
   try {
     const [row] = await db
-      .select({ latitude: communities.latitude, longitude: communities.longitude })
+      .select({
+        latitude: communities.latitude,
+        longitude: communities.longitude,
+        municipality: communities.municipality,
+        department: communities.department,
+        country: communities.country,
+      })
       .from(communities)
       .where(eq(communities.id, communityId))
       .limit(1);
@@ -129,7 +136,14 @@ async function communityCoordinates(communityId: string, log?: WeatherLogger) {
     const latitude = Number(row.latitude);
     const longitude = Number(row.longitude);
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
-    return { latitude, longitude };
+
+    // La app muestra la ciudad del perfil (la que se eligió en el mapa).
+    const place = placeLabel({
+      municipality: row.municipality,
+      department: row.department,
+      country: row.country,
+    });
+    return { latitude, longitude, place };
   } catch (error) {
     log?.warn({ reason: reasonFrom(error) }, 'No se pudieron leer las coordenadas de la comunidad');
     return null;
@@ -147,11 +161,15 @@ export async function weatherForCommunity(
   coords: Coordinates,
   source: WeatherSource,
   log?: WeatherLogger,
+  place?: string | null,
 ): Promise<CurrentWeatherDto> {
   const cached = cache.get(communityId);
   if (cached && Date.now() - cached.fetchedAt < source.cacheTtlMs) return cached.payload;
 
-  const payload = await fetchWeather(coords, source, log);
+  const fresh = await fetchWeather(coords, source, log);
+  // El clima es de la fuente; la ciudad del perfil de la comunidad.
+  const payload: CurrentWeatherDto =
+    fresh.available && place ? { ...fresh, location: place } : fresh;
   if (payload.available) {
     cache.set(communityId, { payload, fetchedAt: Date.now() });
   } else {
@@ -174,8 +192,8 @@ export async function currentWeather(
   const source = resolveSource(overrides);
   if (!communityId || !source.enabled) return { available: false };
 
-  const coords = await communityCoordinates(communityId, log);
-  if (!coords) return { available: false };
+  const found = await communityPlace(communityId, log);
+  if (!found) return { available: false };
 
-  return weatherForCommunity(communityId, coords, source, log);
+  return weatherForCommunity(communityId, found, source, log, found.place);
 }

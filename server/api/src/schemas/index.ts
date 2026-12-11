@@ -178,9 +178,11 @@ export const bulkInvitationsSchema = z.object({
 });
 
 export const geographySchema = z.object({
-  municipality: z.string().max(30).nullable().optional(),
-  department: z.string().max(15).nullable().optional(),
-  country: z.string().max(60).nullable().optional(),
+  // Los límites siguen a las columnas (varchar 120): los nombres de municipio y
+  // departamento que devuelve el mapa al ubicar la comunidad entran completos.
+  municipality: z.string().max(120).nullable().optional(),
+  department: z.string().max(120).nullable().optional(),
+  country: z.string().max(120).nullable().optional(),
 });
 
 export const createOrganizationSchema = z.object({
