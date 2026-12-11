@@ -466,7 +466,7 @@ export function SectionsPage() {
             </div>
           ) : (
             <>
-              <div className="overflow-x-auto">
+              <div className="panel overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -474,8 +474,8 @@ export function SectionsPage() {
                       <TableHead>Código</TableHead>
                       <TableHead>Tipo</TableHead>
                       <TableHead>Comunidad</TableHead>
-                      <TableHead>Niveles</TableHead>
-                      <TableHead>Unidades</TableHead>
+                      <TableHead className="text-right">Niveles</TableHead>
+                      <TableHead className="text-right">Unidades</TableHead>
                       <TableHead>Estado</TableHead>
                       <TableHead>Acciones</TableHead>
                     </TableRow>
@@ -491,15 +491,21 @@ export function SectionsPage() {
                     {sections.map((section) => (
                       <TableRow key={section.id}>
                         <TableCell className="font-medium">{section.name}</TableCell>
-                        <TableCell className="font-mono text-xs">{section.code ?? '—'}</TableCell>
+                        <TableCell className="font-mono text-xs">
+                          {section.code ?? <span className="text-muted-foreground/60">—</span>}
+                        </TableCell>
                         <TableCell>
                           {sectionTypeLabel(section.sectionType, section.sectionTypeLabel)}
                         </TableCell>
                         <TableCell>{section.communityName}</TableCell>
-                        <TableCell>{section.levelCount}</TableCell>
-                        <TableCell>{section.unitCount}</TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {section.levelCount}
+                        </TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          {section.unitCount}
+                        </TableCell>
                         <TableCell>
-                          <Badge variant={section.status === 'active' ? 'secondary' : 'outline'}>
+                          <Badge variant={section.status === 'active' ? 'success' : 'secondary'}>
                             {statusLabel(section.status)}
                           </Badge>
                         </TableCell>

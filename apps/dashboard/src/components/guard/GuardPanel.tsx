@@ -606,7 +606,7 @@ function GuardSelfPanel() {
             ) : isGuard && current?.shift ? (
               <>
                 <div className="flex flex-wrap items-center gap-3 text-sm">
-                  <Badge variant="default">Abierto</Badge>
+                  <Badge variant="success">Abierto</Badge>
                   <span>
                     Acceso: <strong>{current.accessPoint?.name ?? '—'}</strong>
                   </span>
@@ -808,7 +808,7 @@ function GuardSelfPanel() {
                           {lastSegment?.accessPointName ?? lastSegment?.accessPointId ?? '—'}
                         </TableCell>
                         <TableCell>
-                          <Badge variant={shift.status === 'open' ? 'default' : 'secondary'}>
+                          <Badge variant={shift.status === 'open' ? 'success' : 'secondary'}>
                             {shift.status === 'open' ? 'Abierto' : 'Cerrado'}
                           </Badge>
                         </TableCell>

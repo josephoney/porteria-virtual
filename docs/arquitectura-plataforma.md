@@ -32,11 +32,11 @@ la plataforma Munily.
 
 ## Mapa de fases
 
-| Fase | Alcance | Cambios OpenSpec principales |
-|------|---------|------------------------------|
-| **Fase 1 — Núcleo de acceso** | Fundación de dominio, eventos confiables, notificaciones, motor de acceso, QR, biometría, abstracción de dispositivos | `establish-domain-foundation`, `add-reliable-event-outbox`, `add-notification-service`, `add-access-control-engine`, `add-qr-access-passes`, `add-biometric-access`, `add-device-abstraction` |
-| **Fase 2 — MVP comunidad** | Citofonía virtual, app residente, visitas, paquetería, operación de seguridad, pánico, comunicaciones, reservas, tickets, documentos | `add-virtual-intercom-routing`, `add-resident-app`, `add-visitor-management`, `add-package-management`, `add-guard-operations`, `add-panic-alerts`, `add-communications`, `add-reservations`, `add-tickets-pqrs`, `add-documents` |
-| **Fase 3 — Finanzas y escala** | Cartera/alícuotas, pasarela de pagos, informes financieros, analítica, IA, offline/API pública | `add-billing`, `add-payment-gateway`, `add-financial-reports`, `add-analytics-dashboard`, `add-ai-assistant`, `add-offline-mode`, `add-public-api-webhooks`, `add-observability-and-retention` |
+| Fase                           | Alcance                                                                                                                              | Cambios OpenSpec principales                                                                                                                                                                                                      |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Fase 1 — Núcleo de acceso**  | Fundación de dominio, eventos confiables, notificaciones, motor de acceso, QR, biometría, abstracción de dispositivos                | `establish-domain-foundation`, `add-reliable-event-outbox`, `add-notification-service`, `add-access-control-engine`, `add-qr-access-passes`, `add-biometric-access`, `add-device-abstraction`                                     |
+| **Fase 2 — MVP comunidad**     | Citofonía virtual, app residente, visitas, paquetería, operación de seguridad, pánico, comunicaciones, reservas, tickets, documentos | `add-virtual-intercom-routing`, `add-resident-app`, `add-visitor-management`, `add-package-management`, `add-guard-operations`, `add-panic-alerts`, `add-communications`, `add-reservations`, `add-tickets-pqrs`, `add-documents` |
+| **Fase 3 — Finanzas y escala** | Cartera/alícuotas, pasarela de pagos, informes financieros, analítica, IA, offline/API pública                                       | `add-billing`, `add-payment-gateway`, `add-financial-reports`, `add-analytics-dashboard`, `add-ai-assistant`, `add-offline-mode`, `add-public-api-webhooks`, `add-observability-and-retention`                                    |
 
 ---
 
@@ -243,19 +243,19 @@ flowchart LR
 
 ## 7. Trazabilidad de requerimientos
 
-| Requerimiento | Cambio OpenSpec |
-|---------------|-----------------|
-| Control de acceso biométrico | `add-biometric-access` + `add-device-abstraction` |
-| Generación de códigos QR | `add-qr-access-passes` |
-| Botón de pánico en app | `add-panic-alerts` + `add-notification-service` |
-| Citofonía | `add-virtual-intercom-routing` + `add-resident-app` |
-| Gestión de visitas/paquetería | `add-visitor-management` / `add-package-management` |
-| Bitácora/rondas/novedades | `add-guard-operations` |
-| Comunicados/chat | `add-communications` |
-| Reservas / PQRS | `add-reservations` / `add-tickets-pqrs` |
-| Cartera/alícuotas | `add-billing` |
-| Pasarela de pagos | `add-payment-gateway` (Fase 3) |
-| Multi-comunidad / multi-tenant | `establish-domain-foundation` |
+| Requerimiento                  | Cambio OpenSpec                                     |
+| ------------------------------ | --------------------------------------------------- |
+| Control de acceso biométrico   | `add-biometric-access` + `add-device-abstraction`   |
+| Generación de códigos QR       | `add-qr-access-passes`                              |
+| Botón de pánico en app         | `add-panic-alerts` + `add-notification-service`     |
+| Citofonía                      | `add-virtual-intercom-routing` + `add-resident-app` |
+| Gestión de visitas/paquetería  | `add-visitor-management` / `add-package-management` |
+| Bitácora/rondas/novedades      | `add-guard-operations`                              |
+| Comunicados/chat               | `add-communications`                                |
+| Reservas / PQRS                | `add-reservations` / `add-tickets-pqrs`             |
+| Cartera/alícuotas              | `add-billing`                                       |
+| Pasarela de pagos              | `add-payment-gateway` (Fase 3)                      |
+| Multi-comunidad / multi-tenant | `establish-domain-foundation`                       |
 
 ## 8. Integración externa: clima del Inicio
 
@@ -264,8 +264,10 @@ comunidad sin pedir permiso de ubicación y sin exponer coordenadas al dispositi
 
 - `GET /api/weather/current` resuelve la comunidad desde la sesión y consulta
   Open-Meteo (`WEATHER_BASE_URL`) con `communities.latitude` y `longitude`.
-- La respuesta es `{ available: true, temperatureC, condition, code, isDay, updatedAt }`
-  o `{ available: false }`; nunca incluye coordenadas.
+- La respuesta es `{ available: true, temperatureC, condition, code, isDay, location, updatedAt }`
+  o `{ available: false }`; `location` es la ciudad/zona del perfil
+  (`municipio, departamento`), completada desde el mapa al editar la comunidad, y
+  la respuesta nunca incluye coordenadas.
 - La API cachea por comunidad durante `WEATHER_CACHE_TTL_MS` (10 minutos por defecto) y
   corta la consulta con `WEATHER_TIMEOUT_MS`. Los fallos no se cachean.
 - Una comunidad sin coordenadas muestra sólo día y hora; el dashboard lo explica en el

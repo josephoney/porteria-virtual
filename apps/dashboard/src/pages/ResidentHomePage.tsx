@@ -191,7 +191,7 @@ export function ResidentHomePage() {
                       {formatRange(pass.validFrom, pass.validUntil)}
                     </p>
                   </div>
-                  <Badge variant="secondary">
+                  <Badge variant="outline">
                     {pass.destination?.kind === 'common_area' ? 'Zona común' : 'Vivienda'}
                   </Badge>
                 </li>

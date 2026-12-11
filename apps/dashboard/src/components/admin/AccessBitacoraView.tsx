@@ -315,9 +315,9 @@ function ResultIcon({ result }: { result: BitacoraResultValue }) {
 /** Acción del registro para el badge de la columna Observación. */
 function actionBadge(
   type: string,
-): { label: string; variant: 'success' | 'info' | 'destructive' } | null {
+): { label: string; variant: 'success' | 'secondary' | 'destructive' } | null {
   if (type === 'pass_entry') return { label: 'Ingresó', variant: 'success' };
-  if (type === 'pass_exit') return { label: 'Salió', variant: 'info' };
+  if (type === 'pass_exit') return { label: 'Salió', variant: 'secondary' };
   if (type === 'pass_rejected' || type === 'scan_denied') {
     return { label: 'Rechazado', variant: 'destructive' };
   }

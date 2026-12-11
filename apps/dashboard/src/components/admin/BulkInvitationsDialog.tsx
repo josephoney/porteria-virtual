@@ -15,14 +15,7 @@ import {
 } from '../ui/dialog';
 import { Label } from '../ui/label';
 import { NativeSelect } from '../ui/native-select';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '../ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 
 export interface BulkInvitationCommunity {
   id: string;
@@ -158,8 +151,8 @@ function statusLabel(row: BulkRowResult): string {
   return 'Fallida';
 }
 
-function statusVariant(row: BulkRowResult): 'default' | 'secondary' | 'destructive' | 'outline' {
-  if (row.status === 'valid' || row.status === 'created') return 'default';
+function statusVariant(row: BulkRowResult): 'success' | 'secondary' | 'destructive' {
+  if (row.status === 'valid' || row.status === 'created') return 'success';
   if (row.status === 'skipped') return 'secondary';
   return 'destructive';
 }
@@ -441,21 +434,27 @@ export function BulkInvitationsDialog({
             </span>
             {result ? (
               <>
-                <Badge>{summary.created} creadas</Badge>
-                {summary.skipped > 0 && <Badge variant="secondary">{summary.skipped} omitidas</Badge>}
-                {summary.failed > 0 && <Badge variant="destructive">{summary.failed} fallidas</Badge>}
+                <Badge variant="success">{summary.created} creadas</Badge>
+                {summary.skipped > 0 && (
+                  <Badge variant="secondary">{summary.skipped} omitidas</Badge>
+                )}
+                {summary.failed > 0 && (
+                  <Badge variant="destructive">{summary.failed} fallidas</Badge>
+                )}
               </>
             ) : (
               <>
-                <Badge>{summary.valid} válidas</Badge>
-                {summary.failed > 0 && <Badge variant="destructive">{summary.failed} con problemas</Badge>}
+                <Badge variant="success">{summary.valid} válidas</Badge>
+                {summary.failed > 0 && (
+                  <Badge variant="destructive">{summary.failed} con problemas</Badge>
+                )}
               </>
             )}
           </div>
         )}
 
         {rows.length > 0 && (
-          <div className="max-h-80 overflow-auto rounded-lg border border-border">
+          <div className="panel max-h-80 overflow-auto">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -485,9 +484,7 @@ export function BulkInvitationsDialog({
                     <TableCell className="max-w-64 text-xs text-muted-foreground">
                       {row.reason ? (REASON_LABELS[row.reason] ?? row.reason) : '—'}
                       {row.candidates && row.candidates.length > 0 && (
-                        <span className="mt-1 block">
-                          Candidatas: {row.candidates.join(' · ')}
-                        </span>
+                        <span className="mt-1 block">Candidatas: {row.candidates.join(' · ')}</span>
                       )}
                     </TableCell>
                   </TableRow>
@@ -519,7 +516,11 @@ export function BulkInvitationsDialog({
             >
               Volver
             </Button>
-            <Button type="button" onClick={() => void send(parsed?.rows ?? [], false)} disabled={!canSend}>
+            <Button
+              type="button"
+              onClick={() => void send(parsed?.rows ?? [], false)}
+              disabled={!canSend}
+            >
               {sending ? 'Enviando…' : `Enviar ${validCount} invitaciones`}
             </Button>
           </DialogFooter>
@@ -528,11 +529,7 @@ export function BulkInvitationsDialog({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancelar
             </Button>
-            <Button
-              type="button"
-              onClick={() => void review()}
-              disabled={reviewing || !canReview}
-            >
+            <Button type="button" onClick={() => void review()} disabled={reviewing || !canReview}>
               {reviewing ? 'Revisando…' : 'Revisar lote'}
             </Button>
           </DialogFooter>

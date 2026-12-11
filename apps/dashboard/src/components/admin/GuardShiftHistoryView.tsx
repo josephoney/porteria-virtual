@@ -119,7 +119,13 @@ export function GuardShiftHistoryView() {
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1">
           <Label>Acceso</Label>
-          <Select value={accessPointId} onValueChange={(value) => { setAccessPointId(value); setPage(1); }}>
+          <Select
+            value={accessPointId}
+            onValueChange={(value) => {
+              setAccessPointId(value);
+              setPage(1);
+            }}
+          >
             <SelectTrigger className="w-56">
               <SelectValue />
             </SelectTrigger>
@@ -135,15 +141,35 @@ export function GuardShiftHistoryView() {
         </div>
         <div className="space-y-1">
           <Label>Desde</Label>
-          <Input type="date" value={from} onChange={(event) => { setFrom(event.target.value); setPage(1); }} />
+          <Input
+            type="date"
+            value={from}
+            onChange={(event) => {
+              setFrom(event.target.value);
+              setPage(1);
+            }}
+          />
         </div>
         <div className="space-y-1">
           <Label>Hasta</Label>
-          <Input type="date" value={to} onChange={(event) => { setTo(event.target.value); setPage(1); }} />
+          <Input
+            type="date"
+            value={to}
+            onChange={(event) => {
+              setTo(event.target.value);
+              setPage(1);
+            }}
+          />
         </div>
         <div className="space-y-1">
           <Label>Estado</Label>
-          <Select value={status} onValueChange={(value) => { setStatus(value); setPage(1); }}>
+          <Select
+            value={status}
+            onValueChange={(value) => {
+              setStatus(value);
+              setPage(1);
+            }}
+          >
             <SelectTrigger className="w-40">
               <SelectValue />
             </SelectTrigger>
@@ -154,10 +180,18 @@ export function GuardShiftHistoryView() {
             </SelectContent>
           </Select>
         </div>
-        <Button variant="outline" onClick={() => void exportAs('csv')} disabled={exporting !== null}>
+        <Button
+          variant="outline"
+          onClick={() => void exportAs('csv')}
+          disabled={exporting !== null}
+        >
           {exporting === 'csv' ? 'Exportando…' : 'CSV'}
         </Button>
-        <Button variant="outline" onClick={() => void exportAs('pdf')} disabled={exporting !== null}>
+        <Button
+          variant="outline"
+          onClick={() => void exportAs('pdf')}
+          disabled={exporting !== null}
+        >
           {exporting === 'pdf' ? 'Exportando…' : 'PDF'}
         </Button>
       </div>
@@ -191,7 +225,7 @@ export function GuardShiftHistoryView() {
                 <TableCell>{item.endedAt ? formatDateTime(item.endedAt) : 'En curso'}</TableCell>
                 <TableCell>{Math.round(item.durationSeconds / 60)} min</TableCell>
                 <TableCell>
-                  <Badge variant={item.status === 'open' ? 'warning' : 'secondary'}>
+                  <Badge variant={item.status === 'open' ? 'success' : 'secondary'}>
                     {item.status === 'open' ? 'En curso' : 'Cerrado'}
                   </Badge>
                 </TableCell>
@@ -212,10 +246,20 @@ export function GuardShiftHistoryView() {
           Página {page} de {totalPages} · {total} turnos
         </span>
         <div className="flex gap-2">
-          <Button variant="outline" size="icon-sm" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>
+          <Button
+            variant="outline"
+            size="icon-sm"
+            disabled={page <= 1}
+            onClick={() => setPage((value) => Math.max(1, value - 1))}
+          >
             ←
           </Button>
-          <Button variant="outline" size="icon-sm" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)}>
+          <Button
+            variant="outline"
+            size="icon-sm"
+            disabled={page >= totalPages}
+            onClick={() => setPage((value) => value + 1)}
+          >
             →
           </Button>
         </div>

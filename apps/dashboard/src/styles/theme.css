@@ -1,39 +1,50 @@
-:root {
+/*
+ * La pantalla de acceso es siempre clara, así que comparte el bloque de tokens
+ * claros: con el tema oscuro activo, la tarjeta y los campos (fijos en blanco)
+ * heredaban texto casi blanco. `color-scheme: light` evita además que el navegador
+ * pinte los campos con el color de sistema oscuro (Chrome móvil en modo oscuro).
+ */
+:root,
+.auth-shell {
   color-scheme: light;
-  --background: oklch(0.9755 0.0045 258.3245);
-  --foreground: oklch(0.2558 0.0433 268.0662);
-  --card: oklch(0.9341 0.0132 251.5628);
-  --card-foreground: oklch(0.2558 0.0433 268.0662);
-  --popover: oklch(0.9855 0.0045 258.3245);
-  --popover-foreground: oklch(0.2558 0.0433 268.0662);
-  --primary: oklch(0.4815 0.1178 263.3758);
-  --primary-foreground: oklch(0.9856 0.0278 98.054);
-  --secondary: oklch(0.8567 0.1164 81.0092);
-  --secondary-foreground: oklch(0.2558 0.0433 268.0662);
-  --muted: oklch(0.9202 0.008 106.5563);
-  --muted-foreground: oklch(0.4815 0.1178 263.3758);
-  --accent: oklch(0.6896 0.0714 234.0387);
-  --accent-foreground: oklch(0.2558 0.0433 268.0662);
-  --destructive: oklch(0.2611 0.0376 322.5267);
-  --border: oklch(0.7791 0.0156 251.1926);
-  --input: oklch(0.6896 0.0714 234.0387);
-  --input-autofill: oklch(0.955 0.025 250);
-  --input-autofill-foreground: oklch(0.2558 0.0433 268.0662);
-  --ring: oklch(0.4815 0.1178 263.3758);
-  --chart-1: oklch(0.4815 0.1178 263.3758);
-  --chart-2: oklch(0.8567 0.1164 81.0092);
-  --chart-3: oklch(0.6896 0.0714 234.0387);
-  --chart-4: oklch(0.7791 0.0156 251.1926);
-  --chart-5: oklch(0.2611 0.0376 322.5267);
-  --sidebar: oklch(0.9341 0.0132 251.5628);
-  --sidebar-foreground: oklch(0.2558 0.0433 268.0662);
-  --sidebar-primary: oklch(0.4815 0.1178 263.3758);
-  --sidebar-primary-foreground: oklch(0.9856 0.0278 98.054);
-  --sidebar-accent: oklch(0.8567 0.1164 81.0092);
-  --sidebar-accent-foreground: oklch(0.2558 0.0433 268.0662);
-  --sidebar-border: oklch(0.7791 0.0156 251.1926);
-  --sidebar-ring: oklch(0.8567 0.1164 81.0092);
-  --radius: 0.25rem;
+  /*
+   * Corporate Contrast: canvas blanco, tarjetas blancas separadas por borde y
+   * banda propia en los encabezados de tabla; acentos azul corporativo.
+   */
+  --background: #ffffff;
+  --foreground: #142b59;
+  --card: #ffffff;
+  --card-foreground: #142b59;
+  --popover: #ffffff;
+  --popover-foreground: #142b59;
+  --primary: #3157a4;
+  --primary-foreground: #ffffff;
+  --secondary: #dfe9f8;
+  --secondary-foreground: #142b59;
+  --muted: #e3ebf6;
+  --muted-foreground: #55657d;
+  --accent: #d3e3f9;
+  --accent-foreground: #123a7a;
+  --destructive: #c62828;
+  --border: #cfdbe9;
+  --input: #c3d2e4;
+  --input-autofill: #e8f1fe;
+  --input-autofill-foreground: #142b59;
+  --ring: #3478b9;
+  --chart-1: #142b59;
+  --chart-2: #3157a4;
+  --chart-3: #3478b9;
+  --chart-4: #0e8f9e;
+  --chart-5: #6d5bd0;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #142b59;
+  --sidebar-primary: #3157a4;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #dce8fa;
+  --sidebar-accent-foreground: #123a7a;
+  --sidebar-border: #cfdbe9;
+  --sidebar-ring: #3478b9;
+  --radius: 0.5rem;
   --font-sans:
     ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
@@ -42,15 +53,29 @@
   --font-mono:
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New',
     monospace;
-  --destructive-foreground: oklch(1 0 0);
-  --warning: oklch(0.795 0.17 85);
-  --warning-foreground: oklch(0.286 0.066 53.813);
-  --warning-bg: oklch(0.97 0.05 85);
-  --success: oklch(0.52 0.16 152);
-  --success-foreground: oklch(1 0 0);
-  --font-ui: 'Geist Variable', sans-serif;
-  --font-heading-font: 'Geist Variable', sans-serif;
-  --font-code: 'Geist Mono Variable', monospace;
+  --destructive-foreground: #ffffff;
+  --warning: #d97706;
+  --warning-foreground: #92400e;
+  --warning-bg: #fef3c7;
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  /* Estados con fondo teñido: badges y avisos sin sumar grises. */
+  --state-info-bg: #e1edfd;
+  --state-info-fg: #1c4f8f;
+  --state-success-bg: #dcfce7;
+  --state-success-fg: #166534;
+  --state-warning-bg: #fef3c7;
+  --state-warning-fg: #92400e;
+  --state-danger-bg: #fde8e8;
+  --state-danger-fg: #991b1b;
+  --state-neutral-bg: #e6edf7;
+  --state-neutral-fg: #3f5069;
+  /* Encabezados de tabla: banda azul clara sobre el canvas blanco, legible sobre ella. */
+  --table-head: #dfe9f5;
+  --table-head-foreground: #34485f;
+  --font-ui: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-heading-font: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-code: 'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-sans: var(--font-ui);
   --font-heading: var(--font-heading-font);
   --font-mono: var(--font-code);
@@ -58,40 +83,40 @@
 
 .dark {
   color-scheme: dark;
-  --background: oklch(0.2204 0.0198 275.8439);
-  --foreground: oklch(0.9366 0.0129 266.6974);
-  --card: oklch(0.2703 0.0407 281.3036);
-  --card-foreground: oklch(0.9366 0.0129 266.6974);
-  --popover: oklch(0.2703 0.0407 281.3036);
-  --popover-foreground: oklch(0.9097 0.144 95.112);
-  --primary: oklch(0.4815 0.1178 263.3758);
-  --primary-foreground: oklch(0.9097 0.144 95.112);
-  --secondary: oklch(0.9097 0.144 95.112);
-  --secondary-foreground: oklch(0.2703 0.0407 281.3036);
-  --muted: oklch(0.2424 0.0324 281.089);
-  --muted-foreground: oklch(0.66 0.041 262);
-  --accent: oklch(0.8469 0.0524 264.7751);
-  --accent-foreground: oklch(0.2204 0.0198 275.8439);
-  --destructive: oklch(0.7 0.13 20);
-  --border: oklch(0.3072 0.0287 281.7681);
-  --input: oklch(0.4815 0.1178 263.3758);
-  --input-autofill: oklch(0.32 0.04 265);
-  --input-autofill-foreground: oklch(0.9366 0.0129 266.6974);
-  --ring: oklch(0.9097 0.144 95.112);
-  --chart-1: oklch(0.4815 0.1178 263.3758);
-  --chart-2: oklch(0.9097 0.144 95.112);
-  --chart-3: oklch(0.6896 0.0714 234.0387);
-  --chart-4: oklch(0.6243 0.0412 262.0375);
-  --chart-5: oklch(0.528 0.12 357.113);
-  --sidebar: oklch(0.2703 0.0407 281.3036);
-  --sidebar-foreground: oklch(0.9366 0.0129 266.6974);
-  --sidebar-primary: oklch(0.4815 0.1178 263.3758);
-  --sidebar-primary-foreground: oklch(0.9097 0.144 95.112);
-  --sidebar-accent: oklch(0.9097 0.144 95.112);
-  --sidebar-accent-foreground: oklch(0.2703 0.0407 281.3036);
-  --sidebar-border: oklch(0.3072 0.0287 281.7681);
-  --sidebar-ring: oklch(0.9097 0.144 95.112);
-  --radius: 0.25rem;
+  --background: #081222;
+  --foreground: #e9eefb;
+  --card: #101f36;
+  --card-foreground: #e9eefb;
+  --popover: #101f36;
+  --popover-foreground: #e9eefb;
+  --primary: #6f9bf0;
+  --primary-foreground: #061020;
+  --secondary: #17283f;
+  --secondary-foreground: #dbe6fa;
+  --muted: #16243c;
+  --muted-foreground: #9fb0c8;
+  --accent: #1c3252;
+  --accent-foreground: #cfe0fb;
+  --destructive: #f87171;
+  --border: #263a58;
+  --input: #32496b;
+  --input-autofill: #17283f;
+  --input-autofill-foreground: #e9eefb;
+  --ring: #6f9bf0;
+  --chart-1: #7ea6ff;
+  --chart-2: #6f9bf0;
+  --chart-3: #5eb1f0;
+  --chart-4: #2dd4bf;
+  --chart-5: #a78bfa;
+  --sidebar: #0c1a30;
+  --sidebar-foreground: #e9eefb;
+  --sidebar-primary: #6f9bf0;
+  --sidebar-primary-foreground: #061020;
+  --sidebar-accent: #1c3252;
+  --sidebar-accent-foreground: #e9eefb;
+  --sidebar-border: #263a58;
+  --sidebar-ring: #6f9bf0;
+  --radius: 0.5rem;
   --font-sans:
     ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
@@ -100,12 +125,25 @@
   --font-mono:
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New',
     monospace;
-  --destructive-foreground: oklch(0.18 0.02 27);
-  --warning: oklch(0.828 0.189 84.429);
-  --warning-foreground: oklch(0.92 0.08 85);
-  --warning-bg: oklch(0.286 0.066 53.813 / 0.25);
-  --success: oklch(0.74 0.18 152);
-  --success-foreground: oklch(0.17 0.03 150);
+  --destructive-foreground: #1a0606;
+  --warning: #f59e0b;
+  --warning-foreground: #fcd34d;
+  --warning-bg: #3a2c10;
+  --success: #22c55e;
+  --success-foreground: #052e16;
+  --state-info-bg: #122c4d;
+  --state-info-fg: #9dc4ff;
+  --state-success-bg: #0e3324;
+  --state-success-fg: #6ee7a0;
+  --state-warning-bg: #3a2c10;
+  --state-warning-fg: #fcd34d;
+  --state-danger-bg: #3a1618;
+  --state-danger-fg: #fca5a5;
+  --state-neutral-bg: #1a2a44;
+  --state-neutral-fg: #c3cfdf;
+  /* Encabezados de tabla: banda azul más profunda que el canvas, legible sobre ella. */
+  --table-head: #142c4a;
+  --table-head-foreground: #c6d5e9;
 }
 /* Paleta de marca para superficies oscuras (sidebar, menú de cuenta y login). */
 :root {

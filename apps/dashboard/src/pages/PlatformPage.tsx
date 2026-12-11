@@ -36,9 +36,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../components/ui/dialog';
-import { DetailField, DetailGrid } from '../components/ui/detail-field';
+import { DetailField, DetailGrid, DetailSection } from '../components/ui/detail-field';
 import { expandableRowProps, useExpandedRow } from '../lib/use-expanded-row';
-import { invitationStatusLabel } from '../lib/invitation-status';
+import { invitationStatusLabel, invitationStatusVariant } from '../lib/invitation-status';
 import { queryKeys } from '../lib/query-keys';
 import { BulkInvitationsDialog } from '../components/admin/BulkInvitationsDialog';
 import { InvitationUnitChips } from '../components/admin/InvitationUnitChips';
@@ -225,6 +225,11 @@ function EmptyRow({ colSpan, children }: { colSpan: number; children: string }) 
       </TableCell>
     </TableRow>
   );
+}
+
+/** Celda de sólo lectura: el vacío queda atenuado para no competir con los datos. */
+function MutedDash({ value }: { value: string }) {
+  return value ? <>{value}</> : <span className="text-muted-foreground/60">—</span>;
 }
 
 const sectionLoadingLabel: Record<string, string> = {
@@ -1055,196 +1060,203 @@ export function PlatformPage() {
                 placeholder="Buscar organización…"
                 actions={<Button onClick={openOrganizationCreate}>Crear organización</Button>}
               />
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Nombre</TableHead>
-                    <TableHead>Slug</TableHead>
-                    <TableHead>Acciones</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredOrganizations.length === 0 && (
-                    <EmptyRow colSpan={3}>No hay organizaciones para mostrar</EmptyRow>
-                  )}
-                  {filteredOrganizations.map((o) => {
-                    const isExpanded = organizationRow.isExpanded(o.id);
-                    return (
-                      <Fragment key={o.id}>
-                        <TableRow
-                          className="cursor-pointer hover:bg-muted/40"
-                          {...expandableRowProps(o.id, isExpanded, toggleOrganizationOverview)}
-                        >
-                          <TableCell className="font-medium">{o.name}</TableCell>
-                          <TableCell className="font-mono text-xs">{o.slug}</TableCell>
-                          <TableCell>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                openOrganizationEdit(o);
-                              }}
-                            >
-                              Editar
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                        {isExpanded && (
-                          <TableRow>
-                            <TableCell colSpan={3} className="bg-muted/30">
-                              {overviewLoading ? (
-                                <Skeleton className="h-24 w-full" />
-                              ) : organizationOverview ? (
-                                <div className="space-y-6 py-2">
-                                  <DetailGrid>
-                                    <DetailField
-                                      label="Nombre"
-                                      value={organizationOverview.organization.name}
-                                      valueClassName="text-base font-bold"
-                                    />
-                                    <DetailField
-                                      label="Slug"
-                                      value={organizationOverview.organization.slug}
-                                      valueClassName="font-mono text-sm font-normal"
-                                    />
-                                    <DetailField
-                                      label="NIT"
-                                      value={organizationOverview.organization.nit}
-                                    />
-                                    <DetailField
-                                      label="Teléfono"
-                                      value={organizationOverview.organization.phone}
-                                    />
-                                    <DetailField
-                                      label="Dirección"
-                                      value={organizationOverview.organization.address}
-                                      span="full"
-                                    />
-                                    <DetailField
-                                      label="Municipio"
-                                      value={organizationOverview.organization.municipality}
-                                    />
-                                    <DetailField
-                                      label="Departamento"
-                                      value={organizationOverview.organization.department}
-                                    />
-                                    <DetailField
-                                      label="País"
-                                      value={organizationOverview.organization.country}
-                                    />
-                                    <DetailField
-                                      label="Mensaje de bienvenida"
-                                      value={organizationOverview.organization.welcomeMessage}
-                                      span="full"
-                                      valueClassName="font-normal"
-                                    />
-                                  </DetailGrid>
-
-                                  <section className="space-y-3">
-                                    <h3 className="text-sm font-semibold">Representante legal</h3>
-                                    {organizationOverview.legalRepresentative ? (
+              <div className="panel overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Nombre</TableHead>
+                      <TableHead>Slug</TableHead>
+                      <TableHead>Acciones</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredOrganizations.length === 0 && (
+                      <EmptyRow colSpan={3}>No hay organizaciones para mostrar</EmptyRow>
+                    )}
+                    {filteredOrganizations.map((o) => {
+                      const isExpanded = organizationRow.isExpanded(o.id);
+                      return (
+                        <Fragment key={o.id}>
+                          <TableRow
+                            className="cursor-pointer"
+                            {...expandableRowProps(o.id, isExpanded, toggleOrganizationOverview)}
+                          >
+                            <TableCell className="font-medium">{o.name}</TableCell>
+                            <TableCell className="font-mono text-xs">{o.slug}</TableCell>
+                            <TableCell>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  openOrganizationEdit(o);
+                                }}
+                              >
+                                Editar
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                          {isExpanded && (
+                            <TableRow className="hover:bg-transparent">
+                              <TableCell colSpan={3} className="bg-muted/60">
+                                {overviewLoading ? (
+                                  <Skeleton className="h-24 w-full" />
+                                ) : organizationOverview ? (
+                                  <div className="my-1 space-y-6 rounded-xl border border-border bg-card p-5 shadow-sm">
+                                    <DetailSection title="Datos de la organización">
                                       <DetailGrid>
                                         <DetailField
                                           label="Nombre"
-                                          value={`${organizationOverview.legalRepresentative.firstName} ${organizationOverview.legalRepresentative.lastName}`.trim()}
+                                          value={organizationOverview.organization.name}
+                                          valueClassName="text-base font-bold"
                                         />
                                         <DetailField
-                                          label="Documento"
-                                          value={[
-                                            organizationOverview.legalRepresentative.documentType,
-                                            organizationOverview.legalRepresentative.documentNumber,
-                                          ]
-                                            .filter(Boolean)
-                                            .join(' ')}
+                                          label="Slug"
+                                          value={organizationOverview.organization.slug}
+                                          valueClassName="font-mono text-sm font-normal"
+                                        />
+                                        <DetailField
+                                          label="NIT"
+                                          value={organizationOverview.organization.nit}
                                         />
                                         <DetailField
                                           label="Teléfono"
-                                          value={organizationOverview.legalRepresentative.phone}
+                                          value={organizationOverview.organization.phone}
                                         />
                                         <DetailField
-                                          label="Correo"
-                                          value={
-                                            organizationOverview.legalRepresentative.contactEmail
-                                          }
+                                          label="Dirección"
+                                          value={organizationOverview.organization.address}
+                                          span="full"
+                                        />
+                                        <DetailField
+                                          label="Municipio"
+                                          value={organizationOverview.organization.municipality}
+                                        />
+                                        <DetailField
+                                          label="Departamento"
+                                          value={organizationOverview.organization.department}
+                                        />
+                                        <DetailField
+                                          label="País"
+                                          value={organizationOverview.organization.country}
+                                        />
+                                        <DetailField
+                                          label="Mensaje de bienvenida"
+                                          value={organizationOverview.organization.welcomeMessage}
+                                          span="full"
+                                          valueClassName="font-normal"
                                         />
                                       </DetailGrid>
-                                    ) : (
-                                      <p className="text-sm text-muted-foreground">Sin completar</p>
-                                    )}
-                                  </section>
+                                    </DetailSection>
 
-                                  <section className="space-y-3">
-                                    <h3 className="text-sm font-semibold">Administrador</h3>
-                                    {organizationOverview.administrator ? (
-                                      <DetailGrid>
-                                        <DetailField
-                                          label="Nombre"
-                                          value={organizationOverview.administrator.name}
-                                        />
-                                        <DetailField
-                                          label="Correo"
-                                          value={organizationOverview.administrator.email}
-                                        />
-                                        <DetailField
-                                          label="Estado"
-                                          value={organizationOverview.administrator.status}
-                                        />
-                                      </DetailGrid>
-                                    ) : organizationOverview.pendingAdministrator ? (
-                                      <DetailGrid>
-                                        <DetailField
-                                          label="Correo invitado"
-                                          value={organizationOverview.pendingAdministrator.email}
-                                        />
-                                        <DetailField label="Estado" value="Invitación pendiente" />
-                                      </DetailGrid>
-                                    ) : (
-                                      <p className="text-sm text-muted-foreground">
-                                        Sin administrador
-                                      </p>
-                                    )}
-                                  </section>
+                                    <DetailSection title="Representante legal">
+                                      {organizationOverview.legalRepresentative ? (
+                                        <DetailGrid>
+                                          <DetailField
+                                            label="Nombre"
+                                            value={`${organizationOverview.legalRepresentative.firstName} ${organizationOverview.legalRepresentative.lastName}`.trim()}
+                                          />
+                                          <DetailField
+                                            label="Documento"
+                                            value={[
+                                              organizationOverview.legalRepresentative.documentType,
+                                              organizationOverview.legalRepresentative
+                                                .documentNumber,
+                                            ]
+                                              .filter(Boolean)
+                                              .join(' ')}
+                                          />
+                                          <DetailField
+                                            label="Teléfono"
+                                            value={organizationOverview.legalRepresentative.phone}
+                                          />
+                                          <DetailField
+                                            label="Correo"
+                                            value={
+                                              organizationOverview.legalRepresentative.contactEmail
+                                            }
+                                          />
+                                        </DetailGrid>
+                                      ) : (
+                                        <p className="text-sm text-muted-foreground">
+                                          Sin completar
+                                        </p>
+                                      )}
+                                    </DetailSection>
 
-                                  <section className="space-y-3">
-                                    <h3 className="text-sm font-semibold">
-                                      Comunidades ({organizationOverview.communities.length})
-                                    </h3>
-                                    {organizationOverview.communities.length === 0 ? (
-                                      <p className="text-sm text-muted-foreground">
-                                        Sin comunidades.
-                                      </p>
-                                    ) : (
-                                      <ul className="space-y-1">
-                                        {organizationOverview.communities.map((community) => (
-                                          <li
-                                            key={community.id}
-                                            className="flex flex-wrap items-baseline gap-x-2 text-sm"
-                                          >
-                                            <span className="font-medium">{community.name}</span>
-                                            <span className="text-xs text-muted-foreground">
-                                              {community.sectionCount} secciones ·{' '}
-                                              {community.unitCount} unidades
-                                            </span>
-                                          </li>
-                                        ))}
-                                      </ul>
-                                    )}
-                                  </section>
-                                </div>
-                              ) : (
-                                <p className="py-3 text-sm text-muted-foreground">
-                                  No se pudo cargar el detalle.
-                                </p>
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        )}
-                      </Fragment>
-                    );
-                  })}
-                </TableBody>
-              </Table>
+                                    <DetailSection title="Administrador">
+                                      {organizationOverview.administrator ? (
+                                        <DetailGrid>
+                                          <DetailField
+                                            label="Nombre"
+                                            value={organizationOverview.administrator.name}
+                                          />
+                                          <DetailField
+                                            label="Correo"
+                                            value={organizationOverview.administrator.email}
+                                          />
+                                          <DetailField
+                                            label="Estado"
+                                            value={organizationOverview.administrator.status}
+                                          />
+                                        </DetailGrid>
+                                      ) : organizationOverview.pendingAdministrator ? (
+                                        <DetailGrid>
+                                          <DetailField
+                                            label="Correo invitado"
+                                            value={organizationOverview.pendingAdministrator.email}
+                                          />
+                                          <DetailField
+                                            label="Estado"
+                                            value="Invitación pendiente"
+                                          />
+                                        </DetailGrid>
+                                      ) : (
+                                        <p className="text-sm text-muted-foreground">
+                                          Sin administrador
+                                        </p>
+                                      )}
+                                    </DetailSection>
+
+                                    <DetailSection
+                                      title={`Comunidades (${organizationOverview.communities.length})`}
+                                    >
+                                      {organizationOverview.communities.length === 0 ? (
+                                        <p className="text-sm text-muted-foreground">
+                                          Sin comunidades.
+                                        </p>
+                                      ) : (
+                                        <ul className="space-y-1">
+                                          {organizationOverview.communities.map((community) => (
+                                            <li
+                                              key={community.id}
+                                              className="flex flex-wrap items-baseline gap-x-2 text-sm"
+                                            >
+                                              <span className="font-medium">{community.name}</span>
+                                              <span className="text-xs text-muted-foreground">
+                                                {community.sectionCount} secciones ·{' '}
+                                                {community.unitCount} unidades
+                                              </span>
+                                            </li>
+                                          ))}
+                                        </ul>
+                                      )}
+                                    </DetailSection>
+                                  </div>
+                                ) : (
+                                  <p className="py-3 text-sm text-muted-foreground">
+                                    No se pudo cargar el detalle.
+                                  </p>
+                                )}
+                              </TableCell>
+                            </TableRow>
+                          )}
+                        </Fragment>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
             </TabsContent>
 
             <TabsContent value="communities" className="space-y-4">
@@ -1390,37 +1402,45 @@ export function PlatformPage() {
                   ))}
                 </NativeSelect>
               </ListToolbar>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Nombre</TableHead>
-                    <TableHead>Slug</TableHead>
-                    <TableHead>Organización</TableHead>
-                    <TableHead>Estado</TableHead>
-                    <TableHead>Acciones</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredCommunities.length === 0 && (
-                    <EmptyRow colSpan={5}>No hay comunidades para mostrar</EmptyRow>
-                  )}
-                  {filteredCommunities.map((c) => (
-                    <TableRow key={c.id}>
-                      <TableCell>{c.name}</TableCell>
-                      <TableCell className="font-mono text-xs">{c.slug}</TableCell>
-                      <TableCell>{c.organizationName}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline">{c.status}</Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Button variant="outline" size="sm" onClick={() => openCommunityInvite(c)}>
-                          Invitar administrador
-                        </Button>
-                      </TableCell>
+              <div className="panel overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Nombre</TableHead>
+                      <TableHead>Slug</TableHead>
+                      <TableHead>Organización</TableHead>
+                      <TableHead>Estado</TableHead>
+                      <TableHead>Acciones</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredCommunities.length === 0 && (
+                      <EmptyRow colSpan={5}>No hay comunidades para mostrar</EmptyRow>
+                    )}
+                    {filteredCommunities.map((c) => (
+                      <TableRow key={c.id}>
+                        <TableCell>{c.name}</TableCell>
+                        <TableCell className="font-mono text-xs">{c.slug}</TableCell>
+                        <TableCell>{c.organizationName}</TableCell>
+                        <TableCell>
+                          <Badge variant={c.status === 'active' ? 'success' : 'secondary'}>
+                            {c.status === 'active' ? 'Activa' : 'Inactiva'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => openCommunityInvite(c)}
+                          >
+                            Invitar administrador
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             </TabsContent>
 
             <TabsContent value="users" className="space-y-4">
@@ -1429,58 +1449,64 @@ export function PlatformPage() {
                 onSearchChange={setUserSearch}
                 placeholder="Buscar por email, persona, organización o comunidad…"
               />
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Nombre</TableHead>
-                    <TableHead>Organización</TableHead>
-                    <TableHead>Comunidad / unidad</TableHead>
-                    <TableHead>Rol</TableHead>
-                    <TableHead>Estado</TableHead>
-                    <TableHead>Platform admin</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredPlatformUsers.length === 0 && (
-                    <EmptyRow colSpan={7}>No hay usuarios para mostrar</EmptyRow>
-                  )}
-                  {filteredPlatformUsers.map((u) => (
-                    <TableRow key={u.id}>
-                      <TableCell>{u.email}</TableCell>
-                      <TableCell>{u.name}</TableCell>
-                      <TableCell className="text-xs">
-                        {[
-                          ...new Set(u.memberships.map((m) => m.organizationName).filter(Boolean)),
-                        ].join(', ') || '—'}
-                      </TableCell>
-                      <TableCell className="text-xs">
-                        {u.memberships
-                          .map((m) =>
-                            [m.communityName, m.locationUnitName ?? m.locationUnitCode]
-                              .filter(Boolean)
-                              .join(' · '),
-                          )
-                          .filter(Boolean)
-                          .join(', ') || '—'}
-                      </TableCell>
-                      <TableCell className="text-xs">
-                        {u.memberships.map((m) => m.role).join(', ') || '—'}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={u.active ? 'default' : 'outline'}>
-                          {u.active ? 'Activo' : 'Inactivo'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={u.isPlatformAdmin ? 'default' : 'outline'}>
-                          {u.isPlatformAdmin ? 'Sí' : 'No'}
-                        </Badge>
-                      </TableCell>
+              <div className="panel overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Nombre</TableHead>
+                      <TableHead>Organización</TableHead>
+                      <TableHead>Comunidad / unidad</TableHead>
+                      <TableHead>Rol</TableHead>
+                      <TableHead>Estado</TableHead>
+                      <TableHead>Platform admin</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredPlatformUsers.length === 0 && (
+                      <EmptyRow colSpan={7}>No hay usuarios para mostrar</EmptyRow>
+                    )}
+                    {filteredPlatformUsers.map((u) => (
+                      <TableRow key={u.id}>
+                        <TableCell>{u.email}</TableCell>
+                        <TableCell>{u.name}</TableCell>
+                        <TableCell className="text-xs">
+                          <MutedDash
+                            value={[
+                              ...new Set(
+                                u.memberships.map((m) => m.organizationName).filter(Boolean),
+                              ),
+                            ].join(', ')}
+                          />
+                        </TableCell>
+                        <TableCell className="text-xs">
+                          <MutedDash
+                            value={u.memberships
+                              .map((m) =>
+                                [m.communityName, m.locationUnitName ?? m.locationUnitCode]
+                                  .filter(Boolean)
+                                  .join(' · '),
+                              )
+                              .filter(Boolean)
+                              .join(', ')}
+                          />
+                        </TableCell>
+                        <TableCell className="text-xs">
+                          <MutedDash value={u.memberships.map((m) => m.role).join(', ')} />
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={u.active ? 'success' : 'secondary'}>
+                            {u.active ? 'Activo' : 'Inactivo'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{u.isPlatformAdmin ? 'Sí' : 'No'}</Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             </TabsContent>
 
             <TabsContent value="invitations" className="space-y-4">
@@ -1637,54 +1663,62 @@ export function PlatformPage() {
                 </div>
               )}
 
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Rol</TableHead>
-                    <TableHead>Unidades</TableHead>
-                    <TableHead>Estado</TableHead>
-                    <TableHead>Expira</TableHead>
-                    <TableHead>Acciones</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {invitations.length === 0 && (
-                    <EmptyRow colSpan={6}>No hay invitaciones para mostrar</EmptyRow>
-                  )}
-                  {invitations.map((i) => (
-                    <TableRow key={i.id}>
-                      <TableCell>{i.email}</TableCell>
-                      <TableCell>{i.role}</TableCell>
-                      <TableCell>
-                        <InvitationUnitChips units={i.units ?? []} />
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline">{invitationStatusLabel(i.status)}</Badge>
-                      </TableCell>
-                      <TableCell className="text-xs">
-                        {new Date(i.expiresAt).toLocaleDateString()}
-                      </TableCell>
-                      <TableCell className="space-x-2">
-                        {i.status === 'pending' && (
-                          <>
-                            <Button size="sm" variant="outline" onClick={() => resendInvitation(i)}>
-                              Reenviar
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => void revokeInvitation(i)}
-                            >
-                              Cancelar / archivar
-                            </Button>
-                          </>
-                        )}
-                      </TableCell>
+              <div className="panel overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Rol</TableHead>
+                      <TableHead>Unidades</TableHead>
+                      <TableHead>Estado</TableHead>
+                      <TableHead>Expira</TableHead>
+                      <TableHead>Acciones</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {invitations.length === 0 && (
+                      <EmptyRow colSpan={6}>No hay invitaciones para mostrar</EmptyRow>
+                    )}
+                    {invitations.map((i) => (
+                      <TableRow key={i.id}>
+                        <TableCell>{i.email}</TableCell>
+                        <TableCell>{i.role}</TableCell>
+                        <TableCell>
+                          <InvitationUnitChips units={i.units ?? []} />
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={invitationStatusVariant(i.status)}>
+                            {invitationStatusLabel(i.status)}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-xs">
+                          {new Date(i.expiresAt).toLocaleDateString()}
+                        </TableCell>
+                        <TableCell className="space-x-2">
+                          {i.status === 'pending' && (
+                            <>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => resendInvitation(i)}
+                              >
+                                Reenviar
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => void revokeInvitation(i)}
+                              >
+                                Cancelar / archivar
+                              </Button>
+                            </>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             </TabsContent>
           </Tabs>
         </>

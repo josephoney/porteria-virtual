@@ -46,6 +46,15 @@ and SHALL hide that block without any notice when they are not.
   nublado", "Lluvia", …) y un ícono acorde
 - **THEN** el ícono distingue día de noche cuando la fuente lo informa
 
+#### Scenario: Ciudad de la comunidad
+
+- **WHEN** el perfil de la comunidad tiene municipio o departamento registrados
+- **THEN** la tarjeta muestra esa ciudad o zona junto al clima ("Bogotá, Cundinamarca"),
+  tomada del mapa al editar la comunidad y no de la fuente del clima
+- **THEN** sin municipio ni departamento, pero con país, muestra el país; sin ninguno de
+  los tres, no agrega la línea
+- **THEN** la ciudad entra en la frase que lee el lector de pantalla
+
 #### Scenario: Sin coordenadas o integración apagada
 
 - **WHEN** la comunidad no tiene coordenadas o la integración está desactivada
@@ -80,7 +89,8 @@ and timeout, and SHALL never expose the community coordinates.
 
 - **WHEN** un usuario con membresía activa consulta `GET /api/weather/current`
 - **THEN** la respuesta es `200` con `available: true`, temperatura, condición, código, indicador de
-  día y la marca de actualización
+  día, ciudad/zona de la comunidad y la marca de actualización
+- **THEN** la ciudad/zona sale del perfil de la comunidad, no de la fuente del clima
 - **THEN** la respuesta no incluye latitud ni longitud
 
 #### Scenario: Comunidad sin coordenadas

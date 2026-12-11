@@ -288,7 +288,7 @@ export function AccessPointsPanel() {
           Todavía no hay accesos. Crea el primero para poder iniciar turnos.
         </div>
       ) : (
-        <div className="panel">
+        <div className="panel overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
@@ -309,7 +309,7 @@ export function AccessPointsPanel() {
                   <TableCell>{directionLabels[item.direction] ?? item.direction}</TableCell>
                   <TableCell>{item.gpioPin ?? '—'}</TableCell>
                   <TableCell>
-                    <Badge variant={item.active ? 'default' : 'secondary'}>
+                    <Badge variant={item.active ? 'success' : 'secondary'}>
                       {item.active ? 'Activo' : 'Inactivo'}
                     </Badge>
                   </TableCell>

@@ -163,7 +163,7 @@ export function AccessPointGuardsDialog({
                     <p className="text-sm font-medium">{guard.personName}</p>
                     {guard.email && <p className="text-xs text-muted-foreground">{guard.email}</p>}
                   </div>
-                  <Badge variant={guard.onShift ? 'default' : 'secondary'}>
+                  <Badge variant={guard.onShift ? 'success' : 'secondary'}>
                     {guard.onShift ? 'En turno' : 'Fuera de turno'}
                   </Badge>
                 </li>

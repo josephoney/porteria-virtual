@@ -342,7 +342,7 @@ export function UnitsPage() {
         </div>
       ) : (
         <>
-          <div className="overflow-x-auto">
+          <div className="panel overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -398,7 +398,9 @@ export function UnitsPage() {
                           />
                         </TableCell>
                       )}
-                      <TableCell className="font-mono text-xs">{unit.code ?? '—'}</TableCell>
+                      <TableCell className="font-mono text-xs">
+                        {unit.code ?? <span className="text-muted-foreground/60">—</span>}
+                      </TableCell>
                       <TableCell>
                         <div className="font-medium">{unit.name}</div>
                         {unit.sectionName && (
@@ -407,9 +409,16 @@ export function UnitsPage() {
                       </TableCell>
                       <TableCell>{unit.communityName}</TableCell>
                       <TableCell>{unitTypeLabel(unit.metadata?.legacyType)}</TableCell>
-                      <TableCell>{unitFloorLabel(unit.metadata?.legacyFloor)}</TableCell>
                       <TableCell>
-                        <Badge variant={unit.status === 'active' ? 'secondary' : 'outline'}>
+                        {unit.metadata?.legacyFloor === null ||
+                        unit.metadata?.legacyFloor === undefined ? (
+                          <span className="text-muted-foreground/60">—</span>
+                        ) : (
+                          unitFloorLabel(unit.metadata.legacyFloor)
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={unit.status === 'active' ? 'success' : 'secondary'}>
                           {statusLabel(unit.status)}
                         </Badge>
                       </TableCell>
@@ -453,7 +462,9 @@ export function UnitsPage() {
                                 className="text-destructive hover:text-destructive"
                                 aria-label={`Eliminar ${unit.name}`}
                                 title={`Eliminar ${unit.name}`}
-                                onClick={() => setDeleteTarget({ id: unit.id, name: unit.name, path: unit.path })}
+                                onClick={() =>
+                                  setDeleteTarget({ id: unit.id, name: unit.name, path: unit.path })
+                                }
                               >
                                 <RiDeleteBinLine className="size-4" />
                               </Button>

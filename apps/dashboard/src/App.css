@@ -181,7 +181,20 @@
   border-color: var(--auth-input-border);
   border-radius: 8px;
   background-color: var(--brand-white);
+  /* El color del texto no se deja al `fieldtext` del sistema: en modo oscuro el
+     navegador lo pinta blanco sobre el campo blanco y no se lee lo que se escribe. */
+  color: var(--auth-text);
+  caret-color: var(--auth-text);
   box-shadow: var(--auth-shadow-input);
+}
+
+.auth-panel [data-slot='input']::placeholder {
+  color: var(--auth-muted);
+  opacity: 1;
+}
+
+.auth-panel [data-slot='field-label'] {
+  color: var(--auth-text);
 }
 
 .auth-panel [data-slot='input']:focus-visible {

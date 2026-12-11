@@ -909,7 +909,7 @@ export function ResidentAuthorizationBulkPage() {
                               <p className="text-xs text-muted-foreground">{row.reason}</p>
                             </div>
                           ) : (
-                            <Badge>Válida</Badge>
+                            <Badge variant="success">Válida</Badge>
                           )}
                         </TableCell>
                       </TableRow>

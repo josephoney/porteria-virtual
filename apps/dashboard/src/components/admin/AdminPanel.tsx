@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -38,16 +38,28 @@ import { UsersTable } from './UsersTable';
 import { CallHistoryTable } from './CallHistoryTable';
 import { BulkInvitationsDialog } from './BulkInvitationsDialog';
 import { InvitationUnitChips } from './InvitationUnitChips';
-import { DetailField, DetailGrid } from '../ui/detail-field';
+import { DetailField, DetailGrid, DetailSection } from '../ui/detail-field';
 import { LogoUpload } from '../ui/logo-upload';
 import { expandableRowProps, useExpandedRow } from '../../lib/use-expanded-row';
 import { COUNTRIES, DEFAULT_COUNTRY } from '../../lib/countries';
 import { sectionTypeLabel } from '../../lib/section-types';
-import { invitationStatusLabel } from '../../lib/invitation-status';
+import { invitationStatusLabel, invitationStatusVariant } from '../../lib/invitation-status';
 import { queryKeys } from '../../lib/query-keys';
 import { emailError, fieldA11y, hasErrors, requiredError } from '../../lib/form';
 import { useAuth } from '../../contexts/AuthContext';
 import { useWorkspace } from '../../contexts/WorkspaceContext';
+
+/* El motor del mapa pesa: se carga sólo al abrir el formulario de comunidad. */
+const LocationPicker = lazy(() =>
+  import('../ui/location-picker').then((module) => ({ default: module.LocationPicker })),
+);
+
+/* La vista previa del detalle comparte el motor, pero se carga al expandir la fila. */
+const LocationMapPreview = lazy(() =>
+  import('../ui/location-map-preview').then((module) => ({
+    default: module.LocationMapPreview,
+  })),
+);
 
 interface Community {
   id: string;
@@ -107,7 +119,10 @@ interface CommunityOverview {
 }
 
 function pluralize(word: string, count: number): string {
-  return count === 1 ? word.toLowerCase() : `${word.toLowerCase()}s`;
+  const lower = word.toLowerCase();
+  if (count === 1) return lower;
+  // Plural castellano: vocal → «s»; consonante → «es» (unidad → unidades).
+  return /[aeiouáéíóú]$/.test(lower) ? `${lower}s` : `${lower}es`;
 }
 
 function singularize(word: string): string {
@@ -1008,6 +1023,10 @@ export function AdminPanel() {
                       </NativeSelect>
                     </div>
                   </div>
+                  <p className="text-xs text-muted-foreground">
+                    Dirección, municipio, departamento y país se completan al elegir un punto en el
+                    mapa.
+                  </p>
                   <div className="space-y-1">
                     <Label htmlFor="admin-community-phone">Teléfono</Label>
                     <Input
@@ -1061,64 +1080,99 @@ export function AdminPanel() {
                       )}
                     </div>
                   )}
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="space-y-1">
-                      <LabelWithHelp
-                        htmlFor="admin-community-latitude"
-                        label="Latitud"
-                        help="Con latitud y longitud la app muestra el clima de la comunidad en el Inicio. Sin ellas, esa tarjeta queda sólo con día y hora."
-                      />
-                      <Input
-                        id="admin-community-latitude"
-                        type="number"
-                        step="0.000001"
-                        value={communityForm.latitude}
-                        onChange={(event) => {
+                  <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-3">
+                    <Suspense fallback={<Skeleton className="h-[210px] w-full" />}>
+                      <LocationPicker
+                        latitude={communityForm.latitude}
+                        longitude={communityForm.longitude}
+                        country={communityForm.country}
+                        onChange={(next) => {
                           setCommunityForm({
                             ...communityForm,
-                            latitude: event.target.value,
+                            latitude: next?.latitude ?? '',
+                            longitude: next?.longitude ?? '',
                           });
-                          setCommunityFieldErrors((prev) => ({ ...prev, latitude: '' }));
+                          setCommunityFieldErrors((prev) => ({
+                            ...prev,
+                            latitude: '',
+                            longitude: '',
+                          }));
                         }}
-                        placeholder="4.711"
-                        {...fieldA11y('admin-community-latitude', communityFieldErrors.latitude)}
-                      />
-                      {communityFieldErrors.latitude && (
-                        <p
-                          id="admin-community-latitude-error"
-                          role="alert"
-                          className="text-xs text-destructive"
-                        >
-                          {communityFieldErrors.latitude}
-                        </p>
-                      )}
-                    </div>
-                    <div className="space-y-1">
-                      <Label htmlFor="admin-community-longitude">Longitud</Label>
-                      <Input
-                        id="admin-community-longitude"
-                        type="number"
-                        step="0.000001"
-                        value={communityForm.longitude}
-                        onChange={(event) => {
-                          setCommunityForm({
-                            ...communityForm,
-                            longitude: event.target.value,
-                          });
-                          setCommunityFieldErrors((prev) => ({ ...prev, longitude: '' }));
+                        onAddressResolved={(address) => {
+                          // Dirección, municipio, departamento y país salen del punto elegido;
+                          // lo que el mapa no informa se deja como estaba.
+                          setCommunityForm((prev) => ({
+                            ...prev,
+                            address: address.address ?? prev.address,
+                            municipality: address.municipality ?? prev.municipality,
+                            department: address.department ?? prev.department,
+                            country: address.country ?? prev.country,
+                          }));
                         }}
-                        placeholder="-74.0721"
-                        {...fieldA11y('admin-community-longitude', communityFieldErrors.longitude)}
                       />
-                      {communityFieldErrors.longitude && (
-                        <p
-                          id="admin-community-longitude-error"
-                          role="alert"
-                          className="text-xs text-destructive"
-                        >
-                          {communityFieldErrors.longitude}
-                        </p>
-                      )}
+                    </Suspense>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="space-y-1">
+                        <LabelWithHelp
+                          htmlFor="admin-community-latitude"
+                          label="Latitud"
+                          help="Marcá la ubicación en el mapa o escribí las coordenadas. Con ellas la app muestra el clima en el Inicio; sin ellas, la tarjeta queda sólo con día y hora."
+                        />
+                        <Input
+                          id="admin-community-latitude"
+                          type="number"
+                          step="0.000001"
+                          value={communityForm.latitude}
+                          onChange={(event) => {
+                            setCommunityForm({
+                              ...communityForm,
+                              latitude: event.target.value,
+                            });
+                            setCommunityFieldErrors((prev) => ({ ...prev, latitude: '' }));
+                          }}
+                          placeholder="4.711"
+                          {...fieldA11y('admin-community-latitude', communityFieldErrors.latitude)}
+                        />
+                        {communityFieldErrors.latitude && (
+                          <p
+                            id="admin-community-latitude-error"
+                            role="alert"
+                            className="text-xs text-destructive"
+                          >
+                            {communityFieldErrors.latitude}
+                          </p>
+                        )}
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="admin-community-longitude">Longitud</Label>
+                        <Input
+                          id="admin-community-longitude"
+                          type="number"
+                          step="0.000001"
+                          value={communityForm.longitude}
+                          onChange={(event) => {
+                            setCommunityForm({
+                              ...communityForm,
+                              longitude: event.target.value,
+                            });
+                            setCommunityFieldErrors((prev) => ({ ...prev, longitude: '' }));
+                          }}
+                          placeholder="-74.0721"
+                          {...fieldA11y(
+                            'admin-community-longitude',
+                            communityFieldErrors.longitude,
+                          )}
+                        />
+                        {communityFieldErrors.longitude && (
+                          <p
+                            id="admin-community-longitude-error"
+                            role="alert"
+                            className="text-xs text-destructive"
+                          >
+                            {communityFieldErrors.longitude}
+                          </p>
+                        )}
+                      </div>
                     </div>
                   </div>
                   <div className="space-y-1">
@@ -1268,7 +1322,7 @@ export function AdminPanel() {
                   ) : undefined
                 }
               />
-              <div className="overflow-x-auto">
+              <div className="panel overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -1288,10 +1342,18 @@ export function AdminPanel() {
                     )}
                     {communitiesPage.items.map((community) => {
                       const isExpanded = communityRow.isExpanded(community.id);
+                      const overview = communityOverviews[community.id];
+                      const latitude = Number(overview?.community.latitude ?? '');
+                      const longitude = Number(overview?.community.longitude ?? '');
+                      const hasLocation =
+                        Boolean(overview?.community.latitude) &&
+                        Boolean(overview?.community.longitude) &&
+                        Number.isFinite(latitude) &&
+                        Number.isFinite(longitude);
                       return (
                         <Fragment key={community.id}>
                           <TableRow
-                            className="cursor-pointer hover:bg-muted/40"
+                            className="cursor-pointer"
                             {...expandableRowProps(
                               community.id,
                               isExpanded,
@@ -1310,7 +1372,11 @@ export function AdminPanel() {
                             </TableCell>
                             <TableCell>{community.address}</TableCell>
                             <TableCell>
-                              <Badge variant="outline">{community.status}</Badge>
+                              <Badge
+                                variant={community.status === 'active' ? 'success' : 'outline'}
+                              >
+                                {community.status === 'active' ? 'Activa' : 'Inactiva'}
+                              </Badge>
                             </TableCell>
                             <TableCell>
                               <div className="flex items-center gap-1">
@@ -1369,77 +1435,119 @@ export function AdminPanel() {
                             </TableCell>
                           </TableRow>
                           {isExpanded && (
-                            <TableRow>
-                              <TableCell colSpan={4} className="bg-muted/30">
-                                <div className="space-y-4 py-2">
-                                  <DetailGrid>
-                                    <DetailField
-                                      label="Nombre"
-                                      value={community.name}
-                                      valueClassName="text-base font-bold"
-                                    />
-                                    <DetailField
-                                      label="Tipo"
-                                      value={community.typeLabel || community.type}
-                                    />
-                                    <DetailField label="Teléfono" value={community.phone} />
-                                    <DetailField
-                                      label="Administrador"
-                                      value={community.administratorEmail}
-                                    />
-                                    <DetailField
-                                      label="Dirección"
-                                      value={community.address}
-                                      span="full"
-                                    />
-                                    <DetailField
-                                      label="Municipio"
-                                      value={
-                                        communityOverviews[community.id]?.community.municipality
-                                      }
-                                    />
-                                    <DetailField
-                                      label="Departamento"
-                                      value={communityOverviews[community.id]?.community.department}
-                                    />
-                                    <DetailField
-                                      label="País"
-                                      value={communityOverviews[community.id]?.community.country}
-                                    />
-                                    <DetailField
-                                      label="Mensaje de bienvenida"
-                                      value={community.welcomeMessage}
-                                      span="full"
-                                      valueClassName="font-normal"
-                                    />
-                                    <DetailField
-                                      label="Límite diario"
-                                      value={
-                                        community.passDailyLimitEnabled
-                                          ? `${community.passDailyLimit} por unidad`
-                                          : 'Sin límite'
-                                      }
-                                    />
-                                    <DetailField
-                                      label="QR dinámico"
-                                      value={
-                                        community.dynamicQrEnabled ? 'Habilitado' : 'Deshabilitado'
-                                      }
-                                    />
-                                  </DetailGrid>
-                                  <section className="space-y-1">
-                                    <h3 className="text-sm font-semibold">Estructura</h3>
+                            <TableRow className="hover:bg-transparent">
+                              <TableCell colSpan={4} className="bg-muted/60">
+                                <div className="my-1 space-y-6 rounded-xl border border-border bg-card p-5 shadow-sm">
+                                  <DetailSection title="General y ubicación">
+                                    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+                                      <DetailGrid>
+                                        <DetailField
+                                          label="Nombre"
+                                          value={community.name}
+                                          valueClassName="text-base font-bold"
+                                        />
+                                        <DetailField
+                                          label="Tipo"
+                                          value={community.typeLabel || community.type}
+                                        />
+                                        <DetailField
+                                          label="Dirección"
+                                          value={community.address}
+                                          span="full"
+                                        />
+                                        <DetailField
+                                          label="Municipio"
+                                          value={overview?.community.municipality}
+                                        />
+                                        <DetailField
+                                          label="Departamento"
+                                          value={overview?.community.department}
+                                        />
+                                        <DetailField
+                                          label="País"
+                                          value={overview?.community.country}
+                                        />
+                                        <DetailField label="Teléfono" value={community.phone} />
+                                        <DetailField
+                                          label="Mensaje de bienvenida"
+                                          value={community.welcomeMessage}
+                                          span="full"
+                                          valueClassName="font-normal"
+                                        />
+                                      </DetailGrid>
+                                      <div>
+                                        {hasLocation ? (
+                                          <Suspense
+                                            fallback={
+                                              <Skeleton className="h-64 w-full rounded-lg" />
+                                            }
+                                          >
+                                            <LocationMapPreview
+                                              latitude={latitude}
+                                              longitude={longitude}
+                                              label={`Ubicación de ${community.name}: ${latitude.toFixed(6)}, ${longitude.toFixed(6)}`}
+                                              className="h-64 w-full"
+                                            />
+                                          </Suspense>
+                                        ) : overviewLoadingId === community.id ? (
+                                          <Skeleton className="h-64 w-full rounded-lg" />
+                                        ) : (
+                                          <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/40 p-3 text-center">
+                                            <p className="text-xs text-muted-foreground">
+                                              Todavía no tiene ubicación en el mapa.
+                                            </p>
+                                            <Button
+                                              variant="link"
+                                              size="sm"
+                                              className="h-auto px-0"
+                                              onClick={(event) => {
+                                                event.stopPropagation();
+                                                void openCommunityEdit(community);
+                                              }}
+                                            >
+                                              Ubicar en el mapa
+                                            </Button>
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </DetailSection>
+                                  <DetailSection title="Administración y acceso">
+                                    <DetailGrid>
+                                      <DetailField
+                                        label="Administrador"
+                                        value={community.administratorEmail}
+                                        span="full"
+                                      />
+                                      <DetailField
+                                        label="Límite diario"
+                                        value={
+                                          community.passDailyLimitEnabled
+                                            ? `${community.passDailyLimit} por unidad`
+                                            : 'Sin límite'
+                                        }
+                                      />
+                                      <DetailField
+                                        label="QR dinámico"
+                                        value={
+                                          community.dynamicQrEnabled
+                                            ? 'Habilitado'
+                                            : 'Deshabilitado'
+                                        }
+                                      />
+                                    </DetailGrid>
+                                  </DetailSection>
+                                  <DetailSection title="Estructura" className="space-y-3">
                                     {overviewLoadingId === community.id ? (
                                       <Skeleton className="h-4 w-64" />
                                     ) : (
                                       <div className="flex flex-wrap items-center gap-1">
                                         <p className="text-sm text-muted-foreground">
                                           {formatStructureSummary(
-                                            communityOverviews[community.id]?.structureSummary ??
-                                              null,
+                                            overview?.structureSummary ?? null,
                                           )}
                                         </p>
-                                        {!communityOverviews[community.id]?.structureSummary && (
+                                        {!overview?.structureSummary && (
                                           <Button
                                             variant="link"
                                             size="sm"
@@ -1476,11 +1584,13 @@ export function AdminPanel() {
                                           ))}
                                       </div>
                                     )}
-                                  </section>
-                                  <CommunityLogoField
-                                    community={community}
-                                    onSelect={(file) => uploadCommunityLogo(community, file)}
-                                  />
+                                  </DetailSection>
+                                  <div className="border-t border-border pt-5">
+                                    <CommunityLogoField
+                                      community={community}
+                                      onSelect={(file) => uploadCommunityLogo(community, file)}
+                                    />
+                                  </div>
                                 </div>
                               </TableCell>
                             </TableRow>
@@ -1523,7 +1633,7 @@ export function AdminPanel() {
                   Carga masiva
                 </Button>
               </ListToolbar>
-              <div className="overflow-x-auto">
+              <div className="panel overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -1551,7 +1661,7 @@ export function AdminPanel() {
                           <InvitationUnitChips units={invitation.units ?? []} />
                         </TableCell>
                         <TableCell>
-                          <Badge variant="outline">
+                          <Badge variant={invitationStatusVariant(invitation.status)}>
                             {invitationStatusLabel(invitation.status)}
                           </Badge>
                         </TableCell>

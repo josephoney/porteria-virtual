@@ -355,8 +355,11 @@ Endpoint agregado (no rompe los existentes):
 | ------ | ---------------------- | ------------------- | -------------------------------------------------------------- |
 | GET    | `/api/weather/current` | cualquier membresía | clima de la comunidad de la sesión; nunca devuelve coordenadas |
 
-Respuesta (`200`): `{ available: true, temperatureC, condition, code, isDay, updatedAt }`
-o `{ available: false }`. `available: false` es una respuesta normal: comunidad sin
+Respuesta (`200`): `{ available: true, temperatureC, condition, code, isDay, location, updatedAt }`
+o `{ available: false }`. `location` es la ciudad/zona del perfil de la comunidad
+(`municipio, departamento`, o el país si no hay municipio), la misma que se completa al
+elegir el punto en el mapa; nunca incluye coordenadas. `available: false` es una
+respuesta normal: comunidad sin
 latitud/longitud, `WEATHER_ENABLED=false` o fuente caída. La API cachea por comunidad
 (`WEATHER_CACHE_TTL_MS`, 10 minutos) y corta la consulta con `WEATHER_TIMEOUT_MS`; los
 fallos no se cachean.

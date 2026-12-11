@@ -35,11 +35,15 @@
 - [x] 2.6 `src/screens/guard-home.tsx`: la tarjeta entra entre "¡Bienvenido, …!" y el estado del
       turno.
 - [x] 2.7 `src/screens/resident-home.tsx`: la tarjeta es el primer bloque del cuerpo.
+- [x] 2.8 La tarjeta muestra la ciudad/zona del perfil de la comunidad (`location` del DTO)
+      junto a la condición, y la incluye en la frase accesible.
 
 ## 3. Dashboard
 
 - [x] 3.1 Ayuda en latitud y longitud del formulario de comunidad (`AdminPanel.tsx`) explicando que
       habilitan el clima del Inicio; el guardado no las exige.
+- [x] 3.2 `weather.service.ts` arma `location` con municipio y departamento de la comunidad
+      (o el país), sin consultar a la fuente ni exponer coordenadas.
 
 ## 4. Documentación
 
