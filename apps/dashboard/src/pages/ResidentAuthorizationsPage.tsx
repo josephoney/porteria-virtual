@@ -110,13 +110,13 @@ const STATUS_LABELS: Record<DisplayStatus, string> = {
   paused: 'Pausada',
 };
 
-const STATUS_VARIANTS: Record<DisplayStatus, 'success' | 'default' | 'secondary' | 'destructive' | 'outline'> =
+const STATUS_VARIANTS: Record<DisplayStatus, 'success' | 'warning' | 'secondary' | 'destructive'> =
   {
     active: 'success',
     used: 'secondary',
-    revoked: 'destructive',
-    expired: 'outline',
-    paused: 'destructive',
+    revoked: 'secondary',
+    expired: 'secondary',
+    paused: 'warning',
   };
 
 const dateFormat = new Intl.DateTimeFormat('es-CO', {
@@ -802,11 +802,7 @@ export function ResidentAuthorizationsPage() {
                           </TableCell>
                           <TableCell>
                             <div className="flex flex-col gap-1">
-                              <Badge
-                                variant={
-                                  pass.destination?.kind === 'common_area' ? 'secondary' : 'outline'
-                                }
-                              >
+                              <Badge variant="outline">
                                 {pass.destination?.kind === 'common_area'
                                   ? 'Zona común'
                                   : 'Vivienda'}
@@ -834,23 +830,14 @@ export function ResidentAuthorizationsPage() {
                             </span>
                           </TableCell>
                           <TableCell>
-                            <Badge
-                            variant={STATUS_VARIANTS[state]}
-                            className={
-                              state === 'paused'
-                                ? 'border border-red-500/40 bg-red-500/10 text-red-600 dark:text-red-400'
-                                : undefined
-                            }
-                          >
-                            {STATUS_LABELS[state]}
-                          </Badge>
+                            <Badge variant={STATUS_VARIANTS[state]}>{STATUS_LABELS[state]}</Badge>
                             {usesPerDay ? (
-                              <Badge variant="secondary">
+                              <Badge variant="outline">
                                 {pass.maxUses ?? 1}{' '}
                                 {(pass.maxUses ?? 1) === 1 ? 'uso por día' : 'usos por día'}
                               </Badge>
                             ) : (pass.maxUses ?? 1) > 1 ? (
-                              <Badge variant="secondary">
+                              <Badge variant="outline">
                                 {Math.max(0, (pass.maxUses ?? 1) - (pass.exitCount ?? 0))} de{' '}
                                 {pass.maxUses} usos
                               </Badge>
@@ -1038,7 +1025,9 @@ export function ResidentAuthorizationsPage() {
                 <Button
                   type="button"
                   className="w-full"
-                  onClick={() => { if (qrPass) void resumePass(qrPass); }}
+                  onClick={() => {
+                    if (qrPass) void resumePass(qrPass);
+                  }}
                   disabled={resuming}
                 >
                   {resuming ? 'Reactivando…' : 'Reactivar QR'}

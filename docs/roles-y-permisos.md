@@ -104,6 +104,28 @@ flowchart TD
   ROLE -->|"owner · tenant · resident"| APP["/app-required"]
 ```
 
+### Cuenta activa, inactiva y sin activar
+
+El badge «Activo / Inactivo» de **Admin → Usuarios** es `accounts.active`, el
+interruptor de entrada al sistema de esa cuenta. No es un rol ni una asignación.
+
+- **Inactiva**: `authenticate()` devuelve `null`, así que el login responde 401
+  «Invalid email or password», igual que una contraseña mala (no revela el estado).
+  `refreshToken()` también la rechaza, por lo que la sesión abierta no sobrevive más
+  allá de su access token (15 min). El interruptor del dashboard no revoca los
+  refresh tokens ya emitidos; el endpoint de personas sí lo hace al desactivar desde
+  la ficha, pero el próximo refresco falla igual.
+- **No borra nada**: persona, membresías, pases, escaneos e historial quedan
+  intactos; solo se bloquea el ingreso al dashboard y a la app. La diferencia con
+  «Eliminar usuario» es que borrar la cuenta tampoco le quita el historial, pero sí
+  la cuenta y sus asignaciones.
+- **Activación pendiente** es otro estado: la cuenta está activa pero nunca eligió
+  contraseña (`activatedAt` nulo). Se resuelve reenviando la activación.
+- **«Inactiva» junto al rol** habla de la membresía (`m.status !== 'active'`), o sea
+  de la asignación a esa comunidad, no de la cuenta.
+- Un usuario inactivo puede seguir siendo destinatario de pases: la validación en
+  portería mira el pase y la persona, no la cuenta.
+
 ## 3. Matriz de capacidades del dashboard
 
 Leyenda: ✅ puede escribir · 👁 solo lectura · ⚠️ parcial · ❌ no puede

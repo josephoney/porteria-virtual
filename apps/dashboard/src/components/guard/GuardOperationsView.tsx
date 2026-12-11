@@ -287,9 +287,9 @@ export function GuardOperationsView() {
                     <span
                       className={`size-2.5 shrink-0 rounded-full ${
                         item.atThisAccess
-                          ? 'guard-breathe bg-emerald-500'
+                          ? 'guard-breathe bg-success'
                           : item.onShift
-                            ? 'bg-amber-500'
+                            ? 'bg-warning'
                             : 'bg-muted-foreground/40'
                       }`}
                     />

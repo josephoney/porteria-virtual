@@ -119,8 +119,8 @@ const EMPTY_FILTERS: Filters = {
 
 function eventBadgeVariant(
   eventType: string,
-): 'default' | 'secondary' | 'warning' | 'outline' | 'destructive' {
-  if (eventType === 'pass.entry' || eventType === 'access.granted') return 'default';
+): 'success' | 'secondary' | 'warning' | 'outline' | 'destructive' {
+  if (eventType === 'pass.entry' || eventType === 'access.granted') return 'success';
   if (eventType === 'pass.exit') return 'secondary';
   if (eventType === 'pass.rejected' || eventType === 'access.denied') return 'destructive';
   if (eventType.startsWith('call.') || eventType === 'kiosk.offline') return 'warning';
@@ -418,7 +418,7 @@ export function EventHistoryView() {
         </div>
       ) : (
         <>
-          <div className="overflow-x-auto">
+          <div className="panel overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>

@@ -18,9 +18,9 @@ interface CallData {
   accessPointName: string | null;
 }
 
-const statusBadgeVariant: Record<string, 'default' | 'secondary' | 'outline' | 'warning'> = {
-  pending: 'outline',
-  active: 'default',
+const statusBadgeVariant: Record<string, 'success' | 'secondary' | 'warning'> = {
+  pending: 'warning',
+  active: 'success',
   ended: 'secondary',
   missed: 'warning',
 };
@@ -140,56 +140,66 @@ export function CallHistoryTable() {
       {initialLoading ? (
         <LoadingState label="Cargando llamadas…" />
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Estado</TableHead>
-              <TableHead>Kiosk</TableHead>
-              <TableHead>Operador</TableHead>
-              <TableHead>Acceso</TableHead>
-              <TableHead>Inicio</TableHead>
-              <TableHead>Duración</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {error && (
+        <div className="panel overflow-x-auto">
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={6} className="py-8 text-center">
-                  <p className="text-sm text-destructive" role="alert">
-                    {error}
-                  </p>
-                  <Button variant="outline" size="sm" className="mt-3" onClick={fetchCalls}>
-                    Reintentar
-                  </Button>
-                </TableCell>
+                <TableHead>Estado</TableHead>
+                <TableHead>Kiosk</TableHead>
+                <TableHead>Operador</TableHead>
+                <TableHead>Acceso</TableHead>
+                <TableHead>Inicio</TableHead>
+                <TableHead className="text-right">Duración</TableHead>
               </TableRow>
-            )}
-
-            {!error && calls.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
-                  No hay llamadas registradas
-                </TableCell>
-              </TableRow>
-            )}
-
-            {!error &&
-              calls.map((call) => (
-                <TableRow key={call.id}>
-                  <TableCell>
-                    <Badge variant={statusBadgeVariant[call.status] || 'outline'}>
-                      {statusLabel[call.status] || call.status}
-                    </Badge>
+            </TableHeader>
+            <TableBody>
+              {error && (
+                <TableRow>
+                  <TableCell colSpan={6} className="py-8 text-center">
+                    <p className="text-sm text-destructive" role="alert">
+                      {error}
+                    </p>
+                    <Button variant="outline" size="sm" className="mt-3" onClick={fetchCalls}>
+                      Reintentar
+                    </Button>
                   </TableCell>
-                  <TableCell>{call.kioskName || '--'}</TableCell>
-                  <TableCell>{call.operatorName || '--'}</TableCell>
-                  <TableCell>{call.accessPointName || '--'}</TableCell>
-                  <TableCell className="font-mono">{formatTime(call.startedAt)}</TableCell>
-                  <TableCell className="font-mono">{formatDuration(call.duration)}</TableCell>
                 </TableRow>
-              ))}
-          </TableBody>
-        </Table>
+              )}
+
+              {!error && calls.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
+                    No hay llamadas registradas
+                  </TableCell>
+                </TableRow>
+              )}
+
+              {!error &&
+                calls.map((call) => (
+                  <TableRow key={call.id}>
+                    <TableCell>
+                      <Badge variant={statusBadgeVariant[call.status] || 'secondary'}>
+                        {statusLabel[call.status] || call.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      {call.kioskName || <span className="text-muted-foreground/60">—</span>}
+                    </TableCell>
+                    <TableCell>
+                      {call.operatorName || <span className="text-muted-foreground/60">—</span>}
+                    </TableCell>
+                    <TableCell>
+                      {call.accessPointName || <span className="text-muted-foreground/60">—</span>}
+                    </TableCell>
+                    <TableCell className="font-mono">{formatTime(call.startedAt)}</TableCell>
+                    <TableCell className="text-right font-mono tabular-nums">
+                      {formatDuration(call.duration)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+            </TableBody>
+          </Table>
+        </div>
       )}
 
       {totalPages > 1 && (

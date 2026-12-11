@@ -248,7 +248,10 @@ export function LocationTreeTable({
             {hasChildren ? (
               <span
                 aria-hidden={!showChildCount}
-                className={'text-xs text-muted-foreground' + (showChildCount ? '' : ' invisible')}
+                className={
+                  'text-xs text-muted-foreground tabular-nums' +
+                  (showChildCount ? '' : ' invisible')
+                }
               >
                 {pluralizeCount(childLevelName ?? 'nivel', children.length)}
               </span>
@@ -259,12 +262,16 @@ export function LocationTreeTable({
             )}
           </div>
         </TableCell>
-        <TableCell className="truncate font-mono text-xs">{node.code ?? '—'}</TableCell>
+        <TableCell className="truncate font-mono text-xs">
+          {node.code ?? <span className="text-muted-foreground/60">—</span>}
+        </TableCell>
         <TableCell>
           <div className="flex flex-wrap items-center gap-1">
-            <Badge variant="outline">{node.status}</Badge>
+            <Badge variant={node.status === 'active' ? 'success' : 'secondary'}>
+              {node.status}
+            </Badge>
             {(node.nodeType ?? node.sectionType) && (
-              <Badge variant="secondary">
+              <Badge variant="outline">
                 {sectionTypeLabel(
                   node.nodeType ?? node.sectionType,
                   node.nodeTypeLabel ?? node.sectionTypeLabel,
@@ -417,7 +424,7 @@ export function LocationTreeTable({
           </label>
         </div>
       )}
-      <div className="overflow-x-auto">
+      <div className="panel overflow-x-auto">
         <Table className="table-fixed">
           <TableHeader>
             <TableRow>

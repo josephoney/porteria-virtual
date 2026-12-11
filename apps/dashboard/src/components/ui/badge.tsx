@@ -9,15 +9,13 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default: 'bg-primary text-primary-foreground [a]:hover:bg-primary/80',
-        secondary: 'bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80',
-        success:
-      'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 [a]:hover:bg-emerald-500/20',
-        info: 'bg-sky-500/10 text-sky-700 dark:text-sky-400 [a]:hover:bg-sky-500/20',
-    destructive:
-          'bg-red-500/10 text-red-600 dark:text-red-400 [a]:hover:bg-red-500/20',
+        secondary: 'bg-state-neutral-bg text-state-neutral-fg [a]:hover:bg-state-neutral-bg/80',
+        success: 'bg-state-success-bg text-state-success-fg [a]:hover:bg-state-success-bg/80',
+        info: 'bg-state-info-bg text-state-info-fg [a]:hover:bg-state-info-bg/80',
+        destructive: 'bg-state-danger-bg text-state-danger-fg [a]:hover:bg-state-danger-bg/80',
         outline: 'border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground',
         warning:
-          'bg-warning-bg text-warning-foreground focus-visible:ring-warning/20 dark:focus-visible:ring-warning/40 [a]:hover:bg-warning-bg/80',
+          'bg-state-warning-bg text-state-warning-fg focus-visible:ring-warning/20 [a]:hover:bg-state-warning-bg/80',
         ghost: 'hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50',
         link: 'text-primary underline-offset-4 hover:underline',
       },

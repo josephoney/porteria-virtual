@@ -9,6 +9,9 @@ import './index.css';
 
 applyTheme(getInitialTheme());
 
+// Resto del selector de paletas temporal: ya nadie lee la clave.
+localStorage.removeItem('porteria-palette');
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>

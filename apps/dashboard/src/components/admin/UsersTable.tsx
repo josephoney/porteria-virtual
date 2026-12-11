@@ -22,7 +22,6 @@ import {
   RiMapPinLine,
   RiDeleteBinLine,
 } from '@remixicon/react';
-import { cn } from '@/lib/utils';
 import { emailError, fieldA11y, hasErrors, minLengthError, requiredError } from '../../lib/form';
 import { ConfirmDialog } from '../ui/confirm-dialog';
 import { WorkstationDialog, type WorkstationTarget } from './WorkstationDialog';
@@ -963,332 +962,346 @@ export function UsersTable() {
       {initialLoading ? (
         <LoadingState label="Cargando usuarios…" />
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Cuenta</TableHead>
-              <TableHead>Persona</TableHead>
-              <TableHead>Documento</TableHead>
-              <TableHead>Comunidad</TableHead>
-              <TableHead>
-                <div className="flex items-center gap-1.5">
-                  <span>Membresía</span>
-                  <HelpHint label="Membresía" side="bottom">
-                    El selector de rol cambia el rol sin tocar la asignación: para ascender a
-                    alguien busca «Admin comunidad» o «Admin organización». «Quitar asignación»
-                    borra solo esa membresía y la persona sigue en la lista sin rol.
-                  </HelpHint>
-                </div>
-              </TableHead>
-              <TableHead>
-                <div className="flex items-center gap-1.5">
-                  <span>Acciones</span>
-                  <HelpHint label="Acciones" mode="popover" side="bottom">
-                    <span className="block space-y-1 text-sm">
-                      <span className="block">
-                        Agregar asignación: crea una membresía nueva en una comunidad.
-                      </span>
-                      <span className="block">
-                        Inactivar: suspende la asignación sin borrarla. La persona deja de entrar
-                        con ese rol, pero el rol, la comunidad, la unidad y el puesto quedan
-                        guardados para reactivarla después.
-                      </span>
-                      <span className="block">
-                        Quitar asignación: borra solo esa membresía. La cuenta se conserva y la
-                        persona queda en la lista sin rol hasta que le asignes uno.
-                      </span>
-                      <span className="block">
-                        Eliminar usuario: borra la cuenta completa y todas sus asignaciones. No se
-                        puede deshacer.
-                      </span>
-                    </span>
-                  </HelpHint>
-                </div>
-              </TableHead>
-              <TableHead>Estado</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {fetchError && (
+        <div className="panel overflow-x-auto">
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={7} className="py-8 text-center">
-                  <p className="text-sm text-destructive" role="alert">
-                    {fetchError}
-                  </p>
-                  <Button variant="outline" size="sm" className="mt-3" onClick={fetchUsers}>
-                    Reintentar
-                  </Button>
-                </TableCell>
+                <TableHead>Cuenta</TableHead>
+                <TableHead>Persona</TableHead>
+                <TableHead>Documento</TableHead>
+                <TableHead>Comunidad</TableHead>
+                <TableHead>
+                  <div className="flex items-center gap-1.5">
+                    <span>Membresía</span>
+                    <HelpHint label="Membresía" side="bottom">
+                      El selector de rol cambia el rol sin tocar la asignación: para ascender a
+                      alguien busca «Admin comunidad» o «Admin organización». «Quitar asignación»
+                      borra solo esa membresía y la persona sigue en la lista sin rol.
+                    </HelpHint>
+                  </div>
+                </TableHead>
+                <TableHead>
+                  <div className="flex items-center gap-1.5">
+                    <span>Acciones</span>
+                    <HelpHint label="Acciones" mode="popover" side="bottom">
+                      <span className="block space-y-1 text-sm">
+                        <span className="block">
+                          Agregar asignación: crea una membresía nueva en una comunidad.
+                        </span>
+                        <span className="block">
+                          Inactivar: suspende la asignación sin borrarla. La persona deja de entrar
+                          con ese rol, pero el rol, la comunidad, la unidad y el puesto quedan
+                          guardados para reactivarla después.
+                        </span>
+                        <span className="block">
+                          Quitar asignación: borra solo esa membresía. La cuenta se conserva y la
+                          persona queda en la lista sin rol hasta que le asignes uno.
+                        </span>
+                        <span className="block">
+                          Eliminar usuario: borra la cuenta completa y todas sus asignaciones. No se
+                          puede deshacer.
+                        </span>
+                      </span>
+                    </HelpHint>
+                  </div>
+                </TableHead>
+                <TableHead>Estado</TableHead>
               </TableRow>
-            )}
+            </TableHeader>
+            <TableBody>
+              {fetchError && (
+                <TableRow>
+                  <TableCell colSpan={7} className="py-8 text-center">
+                    <p className="text-sm text-destructive" role="alert">
+                      {fetchError}
+                    </p>
+                    <Button variant="outline" size="sm" className="mt-3" onClick={fetchUsers}>
+                      Reintentar
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              )}
 
-            {!fetchError && users.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
-                  No hay usuarios para mostrar
-                </TableCell>
-              </TableRow>
-            )}
+              {!fetchError && users.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
+                    No hay usuarios para mostrar
+                  </TableCell>
+                </TableRow>
+              )}
 
-            {!fetchError &&
-              users.map((u) => {
-                const memberships: (MembershipView | null)[] =
-                  u.memberships.length > 0 ? u.memberships : [null];
+              {!fetchError &&
+                users.map((u) => {
+                  const memberships: (MembershipView | null)[] =
+                    u.memberships.length > 0 ? u.memberships : [null];
 
-                return memberships.map((m, index) => {
-                  const rowSpan = memberships.length;
-                  const canManageMembership = Boolean(m && assignableRoles.includes(m.role));
+                  return memberships.map((m, index) => {
+                    const rowSpan = memberships.length;
+                    const canManageMembership = Boolean(m && assignableRoles.includes(m.role));
 
-                  return (
-                    <TableRow key={`${u.id}-${m?.id ?? 'none'}`} className="h-10">
-                      {index === 0 && (
-                        <>
-                          <TableCell rowSpan={rowSpan} className="py-2 align-top font-medium">
-                            <div className="flex flex-wrap items-center gap-1">
-                              <span>{u.email}</span>
-                              {u.mustChangePassword && u.active && (
-                                <Badge variant="warning" className="text-[10px]">
-                                  cambio pendiente
-                                </Badge>
+                    return (
+                      <TableRow key={`${u.id}-${m?.id ?? 'none'}`} className="h-10">
+                        {index === 0 && (
+                          <>
+                            <TableCell rowSpan={rowSpan} className="py-2 align-top font-medium">
+                              <div className="flex flex-wrap items-center gap-1">
+                                <span>{u.email}</span>
+                                {u.mustChangePassword && u.active && (
+                                  <Badge variant="warning" className="text-[10px]">
+                                    cambio pendiente
+                                  </Badge>
+                                )}
+                                {u.pendingActivation && u.active && (
+                                  <Badge variant="warning" className="text-[10px]">
+                                    activación pendiente
+                                  </Badge>
+                                )}
+                              </div>
+                            </TableCell>
+                            <TableCell rowSpan={rowSpan} className="py-2 align-top">
+                              <div className="flex flex-col">
+                                <span>{u.personName ?? u.name}</span>
+                                {u.personPhone && (
+                                  <span className="text-[11px] text-muted-foreground">
+                                    {u.personPhone}
+                                  </span>
+                                )}
+                              </div>
+                            </TableCell>
+                            <TableCell rowSpan={rowSpan} className="py-2 align-top">
+                              {u.personDocumentNumber ?? (
+                                <span className="text-muted-foreground/60">—</span>
                               )}
-                              {u.pendingActivation && u.active && (
-                                <Badge variant="secondary" className="text-[10px]">
-                                  activación pendiente
-                                </Badge>
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell rowSpan={rowSpan} className="py-2 align-top">
-                            <div className="flex flex-col">
-                              <span>{u.personName ?? u.name}</span>
-                              {u.personPhone && (
-                                <span className="text-[11px] text-muted-foreground">
-                                  {u.personPhone}
-                                </span>
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell rowSpan={rowSpan} className="py-2 align-top">
-                            {u.personDocumentNumber ?? '—'}
-                          </TableCell>
-                        </>
-                      )}
-
-                      <TableCell className="py-2 align-top">{m?.communityName ?? '—'}</TableCell>
-
-                      <TableCell className="py-2 align-top">
-                        {u.isPlatformAdmin ? (
-                          <Badge variant="secondary" className="text-[10px]">
-                            platform admin
-                          </Badge>
-                        ) : m ? (
-                          <div className="flex items-center gap-1.5">
-                            {canManageMembership ? (
-                              <Select
-                                value={m.role}
-                                onValueChange={(value) => handleRoleChange(m.id, value)}
-                              >
-                                <SelectTrigger
-                                  className="h-8 w-36 text-xs"
-                                  aria-label={`Rol de ${u.email} en ${m.communityName ?? 'la comunidad'}`}
-                                >
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {assignableRoles.map((role) => (
-                                    <SelectItem key={role} value={role}>
-                                      {ROLE_LABELS[role] ?? role}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            ) : (
-                              <Badge
-                                variant="outline"
-                                title="Tu rol no permite cambiar este rol: necesita un administrador de la organización."
-                              >
-                                {ROLE_LABELS[m.role] ?? m.role}
-                              </Badge>
-                            )}
-                            {m.status !== 'active' && (
-                              <Badge variant="outline" className="text-[10px]">
-                                Inactiva
-                              </Badge>
-                            )}
-                            {m.role === 'guard' && (
-                              <Badge variant="secondary" className="text-[10px]">
-                                {m.defaultAccessPointName ?? 'Sin puesto'}
-                              </Badge>
-                            )}
-                          </div>
-                        ) : (
-                          <span
-                            className="text-xs text-muted-foreground"
-                            title="La cuenta está en el registro de la organización pero todavía no tiene una asignación."
-                          >
-                            Sin rol
-                          </span>
+                            </TableCell>
+                          </>
                         )}
-                      </TableCell>
 
-                      <TableCell className="py-2 align-top">
-                        {/* Asignaciones → credenciales → borrar la cuenta: de lo reversible a lo definitivo. */}
-                        <div className="flex flex-nowrap items-center gap-1">
-                          {index === 0 && !u.isPlatformAdmin && assignableRoles.length > 0 && (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="icon-xs"
-                              title="Agregar asignación"
-                              aria-label={`Agregar asignación a ${u.email}`}
-                              onClick={() => openAssignment(u)}
+                        <TableCell className="py-2 align-top">
+                          {m?.communityName ?? <span className="text-muted-foreground/60">—</span>}
+                        </TableCell>
+
+                        <TableCell className="py-2 align-top">
+                          {u.isPlatformAdmin ? (
+                            <Badge variant="outline" className="text-[10px]">
+                              platform admin
+                            </Badge>
+                          ) : m ? (
+                            <div className="flex items-center gap-1.5">
+                              {canManageMembership ? (
+                                <Select
+                                  value={m.role}
+                                  onValueChange={(value) => handleRoleChange(m.id, value)}
+                                >
+                                  <SelectTrigger
+                                    className="h-8 w-36 text-xs"
+                                    aria-label={`Rol de ${u.email} en ${m.communityName ?? 'la comunidad'}`}
+                                  >
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {assignableRoles.map((role) => (
+                                      <SelectItem key={role} value={role}>
+                                        {ROLE_LABELS[role] ?? role}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              ) : (
+                                <Badge
+                                  variant="outline"
+                                  title="Tu rol no permite cambiar este rol: necesita un administrador de la organización."
+                                >
+                                  {ROLE_LABELS[m.role] ?? m.role}
+                                </Badge>
+                              )}
+                              {m.status !== 'active' && (
+                                <Badge variant="secondary" className="text-[10px]">
+                                  Inactiva
+                                </Badge>
+                              )}
+                              {m.role === 'guard' && (
+                                <Badge variant="outline" className="text-[10px]">
+                                  {m.defaultAccessPointName ?? 'Sin puesto'}
+                                </Badge>
+                              )}
+                            </div>
+                          ) : (
+                            <span
+                              className="text-xs text-muted-foreground"
+                              title="La cuenta está en el registro de la organización pero todavía no tiene una asignación."
                             >
-                              <RiUserAddLine />
-                            </Button>
+                              Sin rol
+                            </span>
                           )}
-                          {m &&
-                            canManageMembership &&
-                            m.role === 'guard' &&
-                            !user?.isPlatformAdmin && (
+                        </TableCell>
+
+                        <TableCell className="py-2 align-top">
+                          {/* Asignaciones → credenciales → borrar la cuenta: de lo reversible a lo definitivo. */}
+                          <div className="flex flex-nowrap items-center gap-1">
+                            {index === 0 && !u.isPlatformAdmin && assignableRoles.length > 0 && (
                               <Button
                                 type="button"
                                 variant="outline"
                                 size="icon-xs"
-                                title="Puesto por defecto"
-                                aria-label={`Puesto por defecto de ${u.email} en ${m.communityName ?? 'la comunidad'}`}
-                                onClick={() =>
-                                  setWorkstationTarget({
-                                    email: u.email,
-                                    target: {
-                                      membershipId: m.id,
-                                      communityId: m.communityId,
-                                      communityName: m.communityName ?? null,
-                                      accessPointId: m.defaultAccessPointId ?? null,
-                                    },
-                                  })
-                                }
+                                title="Agregar asignación"
+                                aria-label={`Agregar asignación a ${u.email}`}
+                                onClick={() => openAssignment(u)}
                               >
-                                <RiMapPinLine />
+                                <RiUserAddLine />
                               </Button>
                             )}
-                          {m && canManageMembership && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon-xs"
-                              title={
-                                m.status === 'active'
-                                  ? 'Inactivar asignación'
-                                  : 'Reactivar asignación'
-                              }
-                              aria-label={
-                                m.status === 'active'
-                                  ? `Inactivar asignación de ${u.email} en ${m.communityName ?? 'la comunidad'}`
-                                  : `Reactivar asignación de ${u.email} en ${m.communityName ?? 'la comunidad'}`
-                              }
-                              onClick={() =>
-                                handleMembershipStatus(
-                                  m,
-                                  m.status === 'active' ? 'inactive' : 'active',
-                                )
-                              }
-                            >
-                              {m.status === 'active' ? (
-                                <RiUserUnfollowLine />
-                              ) : (
-                                <RiUserFollowLine />
+                            {m &&
+                              canManageMembership &&
+                              m.role === 'guard' &&
+                              !user?.isPlatformAdmin && (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon-xs"
+                                  title="Puesto por defecto"
+                                  aria-label={`Puesto por defecto de ${u.email} en ${m.communityName ?? 'la comunidad'}`}
+                                  onClick={() =>
+                                    setWorkstationTarget({
+                                      email: u.email,
+                                      target: {
+                                        membershipId: m.id,
+                                        communityId: m.communityId,
+                                        communityName: m.communityName ?? null,
+                                        accessPointId: m.defaultAccessPointId ?? null,
+                                      },
+                                    })
+                                  }
+                                >
+                                  <RiMapPinLine />
+                                </Button>
                               )}
-                            </Button>
-                          )}
-                          {m && canManageMembership && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon-xs"
-                              className="text-destructive hover:text-destructive"
-                              title="Quitar asignación"
-                              aria-label={`Quitar la asignación de ${u.email} en ${m.communityName ?? 'la organización'}; la cuenta se conserva sin rol`}
-                              onClick={() => setDeleteTarget({ user: u, membership: m })}
-                            >
-                              <RiUserMinusLine />
-                            </Button>
-                          )}
-                          {index === 0 && canResendActivation(u) && (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="icon-xs"
-                              title="Reenviar activación"
-                              aria-label={`Reenviar activación de ${u.email}`}
-                              onClick={() => {
-                                setActionError('');
-                                setActivationTarget(u);
-                              }}
-                            >
-                              <RiMailSendLine />
-                            </Button>
-                          )}
-                          {index === 0 && canResetUser(u) && (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="icon-xs"
-                              title="Cambiar contraseña"
-                              aria-label={`Cambiar contraseña de ${u.email}`}
-                              onClick={() => openResetDialog(u)}
-                            >
-                              <RiLockPasswordLine />
-                            </Button>
-                          )}
-                          {index === 0 && canDeleteUser(u) && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon-xs"
-                              className="text-destructive hover:text-destructive"
-                              title="Eliminar usuario"
-                              aria-label={`Eliminar la cuenta de ${u.email}`}
-                              onClick={() => {
-                                setActionError('');
-                                setActionNotice(null);
-                                setDeleteUserEmail('');
-                                setDeleteUserTarget(u);
-                              }}
-                            >
-                              <RiDeleteBinLine />
-                            </Button>
-                          )}
-                          {!m && (u.isPlatformAdmin || assignableRoles.length === 0) && (
-                            <span className="text-xs text-muted-foreground">—</span>
-                          )}
-                        </div>
-                      </TableCell>
-
-                      {index === 0 && (
-                        <TableCell rowSpan={rowSpan} className="py-2 align-top">
-                          <button
-                            type="button"
-                            role="switch"
-                            aria-checked={u.active}
-                            aria-label={`${u.active ? 'Desactivar' : 'Activar'} usuario ${u.email}`}
-                            onClick={() => handleToggleActive(u)}
-                            className={cn(
-                              'inline-flex h-6 items-center rounded-full px-2.5 text-xs font-medium transition-colors',
-                              u.active
-                                ? 'bg-success text-success-foreground'
-                                : 'bg-destructive text-destructive-foreground',
+                            {m && canManageMembership && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon-xs"
+                                title={
+                                  m.status === 'active'
+                                    ? 'Inactivar asignación'
+                                    : 'Reactivar asignación'
+                                }
+                                aria-label={
+                                  m.status === 'active'
+                                    ? `Inactivar asignación de ${u.email} en ${m.communityName ?? 'la comunidad'}`
+                                    : `Reactivar asignación de ${u.email} en ${m.communityName ?? 'la comunidad'}`
+                                }
+                                onClick={() =>
+                                  handleMembershipStatus(
+                                    m,
+                                    m.status === 'active' ? 'inactive' : 'active',
+                                  )
+                                }
+                              >
+                                {m.status === 'active' ? (
+                                  <RiUserUnfollowLine />
+                                ) : (
+                                  <RiUserFollowLine />
+                                )}
+                              </Button>
                             )}
-                          >
-                            {u.active ? 'Activo' : 'Inactivo'}
-                          </button>
+                            {m && canManageMembership && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon-xs"
+                                className="text-destructive hover:text-destructive"
+                                title="Quitar asignación"
+                                aria-label={`Quitar la asignación de ${u.email} en ${m.communityName ?? 'la organización'}; la cuenta se conserva sin rol`}
+                                onClick={() => setDeleteTarget({ user: u, membership: m })}
+                              >
+                                <RiUserMinusLine />
+                              </Button>
+                            )}
+                            {index === 0 && canResendActivation(u) && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon-xs"
+                                title="Reenviar activación"
+                                aria-label={`Reenviar activación de ${u.email}`}
+                                onClick={() => {
+                                  setActionError('');
+                                  setActivationTarget(u);
+                                }}
+                              >
+                                <RiMailSendLine />
+                              </Button>
+                            )}
+                            {index === 0 && canResetUser(u) && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon-xs"
+                                title="Cambiar contraseña"
+                                aria-label={`Cambiar contraseña de ${u.email}`}
+                                onClick={() => openResetDialog(u)}
+                              >
+                                <RiLockPasswordLine />
+                              </Button>
+                            )}
+                            {index === 0 && canDeleteUser(u) && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon-xs"
+                                className="text-destructive hover:text-destructive"
+                                title="Eliminar usuario"
+                                aria-label={`Eliminar la cuenta de ${u.email}`}
+                                onClick={() => {
+                                  setActionError('');
+                                  setActionNotice(null);
+                                  setDeleteUserEmail('');
+                                  setDeleteUserTarget(u);
+                                }}
+                              >
+                                <RiDeleteBinLine />
+                              </Button>
+                            )}
+                            {!m && (u.isPlatformAdmin || assignableRoles.length === 0) && (
+                              <span className="text-xs text-muted-foreground">—</span>
+                            )}
+                          </div>
                         </TableCell>
-                      )}
-                    </TableRow>
-                  );
-                });
-              })}
-          </TableBody>
-        </Table>
+
+                        {index === 0 && (
+                          <TableCell rowSpan={rowSpan} className="py-2 align-top">
+                            <Badge asChild variant={u.active ? 'success' : 'secondary'}>
+                              <button
+                                type="button"
+                                role="switch"
+                                aria-checked={u.active}
+                                aria-label={`${u.active ? 'Desactivar' : 'Activar'} usuario ${u.email}`}
+                                title={
+                                  u.active
+                                    ? `${u.email} está activo. Pulsa para desactivarlo.`
+                                    : `${u.email} está inactivo. Pulsa para activarlo.`
+                                }
+                                onClick={() => handleToggleActive(u)}
+                                className="relative cursor-pointer hover:brightness-95"
+                              >
+                                {/* La etiqueta más larga reserva el ancho: al pasar a inactivo la columna no se mueve. */}
+                                <span className="invisible" aria-hidden="true">
+                                  Inactivo
+                                </span>
+                                <span className="absolute inset-0 flex items-center justify-center">
+                                  {u.active ? 'Activo' : 'Inactivo'}
+                                </span>
+                              </button>
+                            </Badge>
+                          </TableCell>
+                        )}
+                      </TableRow>
+                    );
+                  });
+                })}
+            </TableBody>
+          </Table>
+        </div>
       )}
 
       <ConfirmDialog

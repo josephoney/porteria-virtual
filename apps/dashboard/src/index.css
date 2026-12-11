@@ -1,3 +1,4 @@
+@import '@fontsource-variable/inter';
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/geist-mono';
 @import 'tailwindcss';
@@ -32,6 +33,18 @@
   --color-warning-bg: var(--warning-bg);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
+  --color-state-info-bg: var(--state-info-bg);
+  --color-state-info-fg: var(--state-info-fg);
+  --color-state-success-bg: var(--state-success-bg);
+  --color-state-success-fg: var(--state-success-fg);
+  --color-state-warning-bg: var(--state-warning-bg);
+  --color-state-warning-fg: var(--state-warning-fg);
+  --color-state-danger-bg: var(--state-danger-bg);
+  --color-state-danger-fg: var(--state-danger-fg);
+  --color-state-neutral-bg: var(--state-neutral-bg);
+  --color-state-neutral-fg: var(--state-neutral-fg);
+  --color-table-head: var(--table-head);
+  --color-table-head-foreground: var(--table-head-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -138,10 +151,21 @@
   animation: skeleton-reveal 0s linear 250ms both;
 }
 @keyframes guard-breathe {
-  0%, 100% { box-shadow: 0 0 0 0 var(--guard-active); opacity: 1; }
-  50% { box-shadow: 0 0 0 6px var(--guard-active-off); opacity: 0.72; }
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--guard-active);
+    opacity: 1;
+  }
+  50% {
+    box-shadow: 0 0 0 6px var(--guard-active-off);
+    opacity: 0.72;
+  }
 }
-.guard-breathe { animation: guard-breathe 2.4s ease-in-out infinite; }
+.guard-breathe {
+  animation: guard-breathe 2.4s ease-in-out infinite;
+}
 @media (prefers-reduced-motion: reduce) {
-  .guard-breathe { animation: none; }
+  .guard-breathe {
+    animation: none;
+  }
 }

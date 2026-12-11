@@ -1,9 +1,9 @@
 import { useSocket } from '../../contexts/SocketContext';
 import { Badge } from '../ui/badge';
 
-const typeVariant: Record<string, 'warning' | 'default' | 'secondary' | 'outline'> = {
+const typeVariant: Record<string, 'warning' | 'success' | 'secondary' | 'outline'> = {
   CALL: 'warning',
-  DOOR: 'default',
+  DOOR: 'success',
   SYS: 'secondary',
   END: 'outline',
 };

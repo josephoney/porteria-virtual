@@ -17,7 +17,7 @@ export function InvitationUnitChips({ units }: InvitationUnitChipsProps) {
   return (
     <div className="flex max-w-72 flex-wrap gap-1">
       {units.map((unit) => (
-        <Badge key={unit.id} variant="secondary" title={unit.path}>
+        <Badge key={unit.id} variant="outline" title={unit.path}>
           {unit.code}
         </Badge>
       ))}

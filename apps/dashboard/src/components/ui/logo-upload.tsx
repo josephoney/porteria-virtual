@@ -1,4 +1,6 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { RiImageLine, RiUploadCloud2Line } from '@remixicon/react';
+import { cn } from '../../lib/utils';
 import { Button } from './button';
 import { LabelWithHelp } from './help-hint';
 
@@ -27,12 +29,9 @@ export function LogoUpload({
   const inputRef = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
 
-  function handleChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-
+  function acceptFile(file: File) {
     setValidationError(null);
 
     if (!ACCEPTED_TYPES.includes(file.type)) {
@@ -51,20 +50,59 @@ export function LogoUpload({
     onSelect(file);
   }
 
+  function handleChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (file) acceptFile(file);
+  }
+
+  function handleDragOver(event: DragEvent<HTMLDivElement>) {
+    if (disabled) return;
+    event.preventDefault();
+    setIsDragging(true);
+  }
+
+  function handleDragLeave() {
+    setIsDragging(false);
+  }
+
+  function handleDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setIsDragging(false);
+    if (disabled) return;
+    const file = event.dataTransfer.files?.[0];
+    if (file) acceptFile(file);
+  }
+
+  const message = validationError ?? error ?? null;
+
   return (
     <div className="space-y-2">
       <LabelWithHelp htmlFor={id} label={label} help={hint} />
-      <div className="flex items-center gap-4">
-        <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted/40 text-center">
+      <div
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        className={cn(
+          'flex items-start gap-4 rounded-xl border border-dashed bg-muted/40 p-3 transition-colors',
+          isDragging ? 'border-primary bg-primary/5' : 'border-border',
+          disabled && 'opacity-70',
+        )}
+      >
+        <div className="relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-card">
           {previewUrl ? (
             <img src={previewUrl} alt={label} className="size-full object-contain" />
           ) : (
-            <span className="px-1 text-xs leading-tight text-muted-foreground">
-              {hasLogo ? 'Logo cargado' : 'Sin logo'}
-            </span>
+            <RiImageLine aria-hidden className="text-muted-foreground/70" size={28} />
           )}
         </div>
-        <div className="min-w-0 space-y-1">
+
+        <div className="min-w-0 flex-1 space-y-2 pt-1">
+          <div>
+            <p className="text-sm font-medium">{hasLogo ? 'Logo cargado' : 'Sin logo'}</p>
+            <p className="text-xs text-muted-foreground">Arrastra una imagen o elige un archivo.</p>
+          </div>
+
           <input
             ref={inputRef}
             id={id}
@@ -74,19 +112,22 @@ export function LogoUpload({
             onChange={handleChange}
             disabled={disabled}
           />
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => inputRef.current?.click()}
-            disabled={disabled}
-          >
-            {disabled ? 'Subiendo…' : hasLogo ? 'Cambiar logo' : 'Elegir logo'}
-          </Button>
-          {fileName && <p className="truncate text-xs text-muted-foreground">{fileName}</p>}
-          {(validationError || error) && (
-            <p className="text-xs text-destructive">{validationError ?? error}</p>
-          )}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => inputRef.current?.click()}
+              disabled={disabled}
+            >
+              <RiUploadCloud2Line aria-hidden size={16} />
+              {disabled ? 'Subiendo…' : hasLogo ? 'Cambiar logo' : 'Elegir logo'}
+            </Button>
+            {fileName && <span className="truncate text-xs text-muted-foreground">{fileName}</span>}
+          </div>
+
+          {message && <p className="text-xs text-destructive">{message}</p>}
         </div>
       </div>
     </div>

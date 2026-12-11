@@ -63,10 +63,10 @@ sobrescribir `components/ui/*` y los iconos.
 | `b3Zheoix4U` | sera   | stone | emerald | cyan    | phosphor  | Oxanium   | Geist       | default | Probado solo tema |
 | `b23AN4K`    | nova   | taupe | neutral | neutral | lucide    | Manrope   | inherit     | default | Base anterior     |
 
-Tema actual: **Starry Night (tweakcn)**, aplicado desde
-`https://shadcnthemer.com/r/themes/4b37c294-9f6f-4979-b68d-715d34684e56.json` con
-`theme:apply`. Aporta colores y radios; la tipografía se resolvió aparte con
-**Geist Variable** + **Geist Mono Variable** vía Fontsource.
+Tema actual: **Corporate Contrast**, definido a mano en `theme.css` (no viene de un
+preset): fondo azul tinta, superficies blancas, texto navy y acentos azul corporativo,
+con radio base de 8 px. La tipografía se resolvió aparte con **Inter Variable** para
+UI/títulos y **Geist Mono Variable** para datos técnicos, ambas vía Fontsource.
 
 Para ver un preset antes de aplicarlo:
 
@@ -142,7 +142,7 @@ Después de aplicarlo:
    --font-heading: var(--font-heading-font);
    --font-mono: var(--font-code);
    ```
-   La app usa `Geist Variable` para UI/títulos y `Geist Mono Variable` para datos
+   La app usa `Inter Variable` para UI/títulos y `Geist Mono Variable` para datos
    técnicos, ambas instaladas con `@fontsource-variable/*`.
 5. Corré:
    ```bash

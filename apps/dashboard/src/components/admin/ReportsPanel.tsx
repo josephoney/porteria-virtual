@@ -598,7 +598,7 @@ function ShiftReportView({ report }: { report: ShiftReport }) {
                 <TableCell>{shift.guardName}</TableCell>
                 <TableCell>
                   {shift.status === 'open' ? (
-                    <Badge variant="warning">Abierto</Badge>
+                    <Badge variant="success">Abierto</Badge>
                   ) : (
                     <Badge variant="secondary">Cerrado</Badge>
                   )}
