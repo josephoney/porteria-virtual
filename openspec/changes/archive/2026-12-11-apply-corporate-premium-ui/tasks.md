@@ -47,8 +47,13 @@
 - [x] 3.1 Actualizar `docs/design-system.md` y `docs/theme-system.md` con la paleta
       y la tipografía.
 - [x] 3.2 Pasar `check:theme`, `tsc -b`, `build` y `eslint`.
-- [ ] 3.3 Capturar Usuarios y Comunidades en claro y oscuro y entregar el resumen
-      de archivos, componentes y decisiones.
+- [x] 3.3 Capturar Usuarios y Comunidades en claro y oscuro y entregar el resumen
+      de archivos, componentes y decisiones. Verificado en navegador con estilos
+      calculados: «Activo» y «Activa» idénticos (`rgb(220,252,231)` /
+      `rgb(22,101,52)`), neutros `#e6edf7`/`#3f5069` en claro y `#1a2a44`/`#c3cfdf`
+      en oscuro, identificadores en `outline`. También se midió el cambio
+      Activo↔Inactivo (botón y columna sin variación) y el login con tema oscuro
+      forzado (texto `#0a2350` sobre blanco, 15.34:1).
 - [x] 3.4 `openspec validate apply-corporate-premium-ui --strict`.
 - [x] 3.5 Probar paletas de canvas (azul claro, blanco, gris 90 %) con un selector
       temporal, fijar el **blanco** como definitivo y retirar el selector, sus
