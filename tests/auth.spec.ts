@@ -15,7 +15,9 @@ test.describe('Login', () => {
     await loginAs(page, DEMO_USERS.orgAdmin, 'not-the-password');
 
     await expect(page.locator('#login-error')).toBeVisible();
-    await expect(page.locator('#login-error')).toContainText('Invalid email or password');
+    // El mensaje crudo del API («Invalid email or password», contrato v1) se
+    // localiza en el cliente: la UI muestra la versión en español.
+    await expect(page.locator('#login-error')).toContainText('Email o contraseña incorrectos');
     await expect(page).toHaveURL(/\/login$/);
   });
 

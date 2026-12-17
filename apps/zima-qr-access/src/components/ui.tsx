@@ -175,29 +175,46 @@ export function Field({
   textContentType?: TextInputProps['textContentType'];
   importantForAutofill?: TextInputProps['importantForAutofill'];
 }) {
+  // Toggle mostrar/ocultar para campos de contraseña: sin él, un error al
+  // escribirla queda invisible.
+  const [revealed, setRevealed] = useState(false);
+  const isSecret = Boolean(secureTextEntry);
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={tone === 'auth' ? colors.authInputPlaceholder : colors.textMuted}
-        keyboardType={keyboardType}
-        secureTextEntry={secureTextEntry}
-        autoCapitalize={autoCapitalize}
-        multiline={multiline}
-        maxLength={maxLength}
-        onFocus={onFocus}
-        autoComplete={autoComplete}
-        textContentType={textContentType}
-        importantForAutofill={importantForAutofill}
-        style={[
-          styles.input,
-          tone === 'auth' && styles.inputAuth,
-          multiline && styles.inputMultiline,
-        ]}
-      />
+      <View>
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor={tone === 'auth' ? colors.authInputPlaceholder : colors.textMuted}
+          keyboardType={keyboardType}
+          secureTextEntry={isSecret && !revealed}
+          autoCapitalize={autoCapitalize}
+          multiline={multiline}
+          maxLength={maxLength}
+          onFocus={onFocus}
+          autoComplete={autoComplete}
+          textContentType={textContentType}
+          importantForAutofill={importantForAutofill}
+          style={[
+            styles.input,
+            tone === 'auth' && styles.inputAuth,
+            multiline && styles.inputMultiline,
+            isSecret && styles.inputSecret,
+          ]}
+        />
+        {isSecret && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={revealed ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            onPress={() => setRevealed((current) => !current)}
+            style={styles.inputToggle}
+          >
+            <Text style={styles.inputToggleText}>{revealed ? 'Ocultar' : 'Ver'}</Text>
+          </Pressable>
+        )}
+      </View>
     </View>
   );
 }
@@ -462,6 +479,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
   },
+  // Deja aire a la derecha para que el texto no se meta bajo el toggle.
+  inputSecret: {
+    paddingRight: 72,
+  },
+  inputToggle: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    minWidth: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inputToggleText: {
+    color: colors.textMuted,
+    fontSize: typography.small,
+    fontWeight: '700',
+  },
   inputAuth: {
     backgroundColor: colors.authInput,
     borderColor: colors.authInputBorder,
@@ -492,7 +527,9 @@ const styles = StyleSheet.create({
   },
   badgeLabel: {
     color: colors.textMuted,
-    fontSize: typography.tiny,
+    // Los badges cuentan estado relevante: 12 px era pequeño sobre fondo
+    // oscuro; `tiny` sigue libre para texto decorativo.
+    fontSize: 13,
     fontWeight: '700',
     textTransform: 'uppercase',
   },

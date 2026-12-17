@@ -1,5 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import type { RemixiconComponentType } from '@remixicon/react';
+import {
+  RiArrowDownLine,
+  RiArrowUpLine,
+  RiCheckDoubleLine,
+  RiCloseLine,
+  RiErrorWarningLine,
+  RiGroupLine,
+  RiLockLine,
+  RiLockUnlockLine,
+  RiDoorOpenLine,
+  RiTimerLine,
+  RiEyeLine,
+} from '@remixicon/react';
 import { ApiError, downloadFile, get } from '../../lib/apiClient';
 import { useAuth } from '../../contexts/AuthContext';
 import { ReportChart } from './ReportChart';
@@ -382,13 +396,21 @@ function AccessReportView({ report }: { report: AccessReport }) {
   return (
     <>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
-        <MetricCard label="Accesos" value={String(totals.total)} />
-        <MetricCard label="Autorizados" value={String(totals.authorized)} />
-        <MetricCard label="Denegados" value={String(totals.denied)} />
-        <MetricCard label="Fallas de código" value={String(totals.codeFailure)} />
-        <MetricCard label="Observaciones" value={String(totals.observation)} />
-        <MetricCard label="Ingresos" value={String(totals.entries)} />
-        <MetricCard label="Salidas" value={String(totals.exits)} />
+        <MetricCard label="Accesos" value={String(totals.total)} icon={RiDoorOpenLine} />
+        <MetricCard
+          label="Autorizados"
+          value={String(totals.authorized)}
+          icon={RiCheckDoubleLine}
+        />
+        <MetricCard label="Denegados" value={String(totals.denied)} icon={RiCloseLine} />
+        <MetricCard
+          label="Fallas de código"
+          value={String(totals.codeFailure)}
+          icon={RiErrorWarningLine}
+        />
+        <MetricCard label="Observaciones" value={String(totals.observation)} icon={RiEyeLine} />
+        <MetricCard label="Ingresos" value={String(totals.entries)} icon={RiArrowUpLine} />
+        <MetricCard label="Salidas" value={String(totals.exits)} icon={RiArrowDownLine} />
       </div>
 
       <Section
@@ -515,11 +537,19 @@ function ShiftReportView({ report }: { report: ShiftReport }) {
   return (
     <>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        <MetricCard label="Turnos" value={String(report.totals.shifts)} />
-        <MetricCard label="Abiertos" value={String(report.totals.openShifts)} />
-        <MetricCard label="Cerrados" value={String(report.totals.closedShifts)} />
-        <MetricCard label="Horas cumplidas" value={formatHours(report.totals.hours)} />
-        <MetricCard label="Accesos" value={String(report.totals.accesses)} />
+        <MetricCard label="Turnos" value={String(report.totals.shifts)} icon={RiGroupLine} />
+        <MetricCard
+          label="Abiertos"
+          value={String(report.totals.openShifts)}
+          icon={RiLockUnlockLine}
+        />
+        <MetricCard label="Cerrados" value={String(report.totals.closedShifts)} icon={RiLockLine} />
+        <MetricCard
+          label="Horas cumplidas"
+          value={formatHours(report.totals.hours)}
+          icon={RiTimerLine}
+        />
+        <MetricCard label="Accesos" value={String(report.totals.accesses)} icon={RiDoorOpenLine} />
       </div>
 
       <Section title="Turnos sin cerrar">
@@ -637,11 +667,20 @@ function EmptyNote({ children }: { children: ReactNode }) {
   return <p className="py-6 text-center text-sm text-muted-foreground">{children}</p>;
 }
 
-function MetricCard({ label, value }: { label: string; value: string }) {
+function MetricCard({
+  label,
+  value,
+  icon: Icon,
+}: {
+  label: string;
+  value: string;
+  icon?: RemixiconComponentType;
+}) {
   return (
     <Card>
       <CardHeader className="px-4 pb-1 pt-4">
-        <CardTitle className="min-h-8 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+        <CardTitle className="flex min-h-8 items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+          {Icon && <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />}
           {label}
         </CardTitle>
       </CardHeader>

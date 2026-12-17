@@ -766,12 +766,36 @@ export default function CreatePassScreen() {
         loading={submitting}
         disabled={!unitId}
       />
-      <Button label="Cancelar" variant="ghost" onPress={() => router.back()} />
+      {/* Cancelar como enlace de texto: el botón fantasma competía con el CTA.
+          El área táctil se mantiene en ~48 px con el padding. */}
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.back()}
+        style={({ pressed }) => [styles.cancelLink, pressed && styles.cancelLinkPressed]}
+      >
+        <Text style={styles.cancelLinkText}>Cancelar</Text>
+      </Pressable>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  cancelLink: {
+    alignItems: 'center',
+    minHeight: 48,
+    justifyContent: 'center',
+    alignSelf: 'center',
+    paddingHorizontal: spacing.lg,
+  },
+  cancelLinkPressed: {
+    opacity: 0.6,
+  },
+  cancelLinkText: {
+    color: colors.textMuted,
+    fontSize: typography.small,
+    fontWeight: '600',
+    textDecorationLine: 'underline',
+  },
   fieldLabel: {
     color: colors.textMuted,
     fontSize: typography.small,
@@ -822,6 +846,9 @@ const styles = StyleSheet.create({
   segment: {
     flexBasis: '48%',
     flexGrow: 1,
+    // Sin tope, el cuarto botón estiraba hasta ocupar la fila entera al hacer
+    // wrap en 390 px; así la rejilla queda siempre 2x2 pareja.
+    maxWidth: 170,
     alignItems: 'center',
     borderWidth: 1,
     borderColor: colors.border,

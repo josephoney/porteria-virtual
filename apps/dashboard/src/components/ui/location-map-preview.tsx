@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Map as MapLibreMap, Marker } from 'maplibre-gl';
+import { Map as MapLibreMap, Marker, NavigationControl } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 // Publica el worker de MapLibre antes de crear el mapa (ver el módulo).
 import '@/lib/maplibre-worker';
@@ -12,7 +12,7 @@ const PREVIEW_ZOOM = 15;
 type LocationMapPreviewProps = {
   latitude: number;
   longitude: number;
-  /** Texto accesible del contenedor, que no recibe interacción. */
+  /** Texto accesible del contenedor del mapa. */
   label?: string;
   className?: string;
 };
@@ -20,9 +20,10 @@ type LocationMapPreviewProps = {
 /**
  * Vista previa de la ubicación guardada de una comunidad.
  *
- * Reutiliza el motor y el estilo del selector de ubicación, pero es de sólo
- * lectura: un mapa arrastrable dentro de una fila expandible se movería por
- * accidente. Los mosaicos son claros en los dos temas: el estilo oscuro del
+ * Reutiliza el motor y el estilo del selector de ubicación, pero sin edición:
+ * se puede arrastrar y acercar. `cooperativeGestures` evita secuestrar la
+ * página: la rueda zooma solo con ctrl/meta y en táctil se arrastra con dos
+ * dedos. Los mosaicos son claros en los dos temas: el estilo oscuro del
  * proveedor no deja leer las calles a este tamaño. Si el motor no puede iniciarse,
  * quedan las coordenadas en texto.
  */
@@ -47,9 +48,16 @@ export function LocationMapPreview({
         style: STYLE_URL,
         center: [longitude, latitude],
         zoom: PREVIEW_ZOOM,
-        interactive: false,
+        cooperativeGestures: true,
+        dragRotate: false,
         attributionControl: { compact: true },
       });
+      // Sin brújula: `dragRotate` está apagado, no debe ofrecer un control que
+      // no hace nada.
+      map.addControl(
+        new NavigationControl({ showCompass: false, visualizePitch: false }),
+        'top-right',
+      );
     } catch {
       setFailed(true);
       return;
@@ -75,8 +83,9 @@ export function LocationMapPreview({
   return (
     <div
       ref={containerRef}
-      role="img"
-      aria-label={label ?? `Mapa con la ubicación ${latitude.toFixed(6)}, ${longitude.toFixed(6)}`}
+      aria-label={
+        label ?? `Mapa navegable con la ubicación ${latitude.toFixed(6)}, ${longitude.toFixed(6)}`
+      }
       className={cn('overflow-hidden rounded-lg border border-border bg-muted', className)}
     />
   );

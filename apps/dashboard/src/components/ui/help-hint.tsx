@@ -52,7 +52,9 @@ export function HelpHint({
       type="button"
       aria-label={`Ayuda: ${label}`}
       className={cn(
-        'inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+        // Fondo y borde siempre visibles: sin ellos el interrogante no insinúa
+        // que es interactivo hasta que el usuario pasa el cursor por encima.
+        'inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-border/70 bg-muted/60 text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
         className,
       )}
     >
@@ -75,7 +77,10 @@ export function HelpHint({
     <TooltipProvider delayDuration={500}>
       <Tooltip>
         <TooltipTrigger asChild>{trigger}</TooltipTrigger>
-        <TooltipContent side={side} className="max-w-xs text-xs leading-relaxed motion-reduce:animate-none">
+        <TooltipContent
+          side={side}
+          className="max-w-xs text-xs leading-relaxed motion-reduce:animate-none"
+        >
           {children}
         </TooltipContent>
       </Tooltip>

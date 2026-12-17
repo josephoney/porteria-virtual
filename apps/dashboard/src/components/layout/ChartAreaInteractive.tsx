@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { RiLineChartLine } from '@remixicon/react';
 import {
   Area,
   AreaChart,
@@ -14,6 +15,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Skeleton } from '../ui/skeleton';
 
 type Range = '7d' | '30d' | '90d';
+
+/** Empty state explícito: sin datos reales la gráfica sería solo un marco de ejes. */
+function EmptyState() {
+  return (
+    <div className="flex h-[250px] flex-col items-center justify-center gap-2 text-center">
+      <span className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        <RiLineChartLine className="size-5" aria-hidden="true" />
+      </span>
+      <p className="text-sm font-medium text-foreground">Sin actividad en este período</p>
+      <p className="text-xs text-muted-foreground">
+        Cuando haya llamadas o aperturas de puerta, verás aquí la tendencia por día.
+      </p>
+    </div>
+  );
+}
 
 interface EventBucket {
   time: string;
@@ -100,67 +116,70 @@ export function ChartAreaInteractive() {
             {error}
           </p>
         )}
-        {!loading && !error && data.length === 0 && (
-          <p className="py-16 text-center text-sm text-muted-foreground">
-            Sin actividad para el período seleccionado.
-          </p>
-        )}
-        {!loading && !error && data.length > 0 && (
-          <ResponsiveContainer width="100%" height={250}>
-            <AreaChart data={data} margin={{ top: 12, right: 8, left: 0, bottom: 0 }}>
-              <defs>
-                <linearGradient id="fill-calls" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="var(--color-primary)" stopOpacity={0.35} />
-                  <stop offset="95%" stopColor="var(--color-primary)" stopOpacity={0} />
-                </linearGradient>
-                <linearGradient id="fill-doors" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="var(--color-secondary)" stopOpacity={0.35} />
-                  <stop offset="95%" stopColor="var(--color-secondary)" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid vertical={false} stroke="var(--color-border)" />
-              <XAxis
-                dataKey="date"
-                tickLine={false}
-                axisLine={false}
-                tickMargin={8}
-                minTickGap={24}
-                stroke="var(--color-muted-foreground)"
-              />
-              <YAxis
-                allowDecimals={false}
-                tickLine={false}
-                axisLine={false}
-                width={32}
-                stroke="var(--color-muted-foreground)"
-              />
-              <Tooltip
-                contentStyle={{
-                  borderRadius: 12,
-                  border: '1px solid var(--color-border)',
-                  background: 'var(--color-popover)',
-                  color: 'var(--color-popover-foreground)',
-                }}
-              />
-              <Area
-                dataKey="puertas"
-                name="Puertas"
-                type="natural"
-                fill="url(#fill-doors)"
-                stroke="var(--color-secondary)"
-                stackId="a"
-              />
-              <Area
-                dataKey="llamadas"
-                name="Llamadas"
-                type="natural"
-                fill="url(#fill-calls)"
-                stroke="var(--color-primary)"
-                stackId="a"
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        )}
+        {!loading && !error && data.length === 0 && <EmptyState />}
+        {!loading &&
+          !error &&
+          data.length > 0 &&
+          !data.some((d) => d.llamadas > 0 || d.puertas > 0) && <EmptyState />}
+        {!loading &&
+          !error &&
+          data.length > 0 &&
+          data.some((d) => d.llamadas > 0 || d.puertas > 0) && (
+            <ResponsiveContainer width="100%" height={250}>
+              <AreaChart data={data} margin={{ top: 12, right: 8, left: 0, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="fill-calls" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="var(--color-primary)" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="var(--color-primary)" stopOpacity={0} />
+                  </linearGradient>
+                  <linearGradient id="fill-doors" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="var(--color-secondary)" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="var(--color-secondary)" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid vertical={false} stroke="var(--color-border)" />
+                <XAxis
+                  dataKey="date"
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={8}
+                  minTickGap={24}
+                  stroke="var(--color-muted-foreground)"
+                />
+                <YAxis
+                  allowDecimals={false}
+                  tickLine={false}
+                  axisLine={false}
+                  width={32}
+                  stroke="var(--color-muted-foreground)"
+                />
+                <Tooltip
+                  contentStyle={{
+                    borderRadius: 12,
+                    border: '1px solid var(--color-border)',
+                    background: 'var(--color-popover)',
+                    color: 'var(--color-popover-foreground)',
+                  }}
+                />
+                <Area
+                  dataKey="puertas"
+                  name="Puertas"
+                  type="natural"
+                  fill="url(#fill-doors)"
+                  stroke="var(--color-secondary)"
+                  stackId="a"
+                />
+                <Area
+                  dataKey="llamadas"
+                  name="Llamadas"
+                  type="natural"
+                  fill="url(#fill-calls)"
+                  stroke="var(--color-primary)"
+                  stackId="a"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          )}
       </CardContent>
     </Card>
   );

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAuth, type ActiveMembership } from '../contexts/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
+import { localizeApiMessage } from '@/lib/error-messages';
 import { Button } from './ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { Field, FieldDescription, FieldGroup, FieldLabel } from './ui/field';
@@ -59,7 +60,9 @@ export function LoginForm({
       }
       navigate('/', { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Email o contraseña inválidos');
+      setError(
+        err instanceof Error ? localizeApiMessage(err.message) : 'Email o contraseña inválidos',
+      );
     } finally {
       setLoading(false);
     }
@@ -84,7 +87,11 @@ export function LoginForm({
       await selectContext(membershipId, selection.selectionToken);
       navigate('/', { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo seleccionar el contexto');
+      setError(
+        err instanceof Error
+          ? localizeApiMessage(err.message)
+          : 'No se pudo seleccionar el contexto',
+      );
     } finally {
       setLoading(false);
     }

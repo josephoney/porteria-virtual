@@ -83,6 +83,18 @@ Permitiría publicar cambios de JavaScript sin recompilar el APK.
 
 ## Producto
 
+### Auditoría de diseño UI/UX pendiente de trabajar
+
+Hallazgos de la auditoría en vivo con navegador (2026-12-16, criterios de
+checklist.design) listados como checkboxes en
+`docs/auditoria-diseno-checklist.md`.
+
+- Dashboard: 2 críticos (error de login en inglés; aria-labels en acciones de
+  solo-icono), 5 mayores, 4 menores.
+- App Zima residente: 3 mayores, 3 menores.
+- Modo guardia: sin auditar — requiere teléfono real con APK; la pasada está
+  descrita en la sección 3 del documento.
+
 ### iOS
 
 El build de iOS funciona en EAS, pero instalar en un iPhone requiere Apple

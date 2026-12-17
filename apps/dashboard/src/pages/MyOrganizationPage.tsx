@@ -57,6 +57,11 @@ interface RetentionHold {
 /** Windows the platform accepts; the API rejects anything else. */
 const RETENTION_WINDOWS = [30, 60, 90] as const;
 
+/** Muestra los 9 dígitos del NIT agrupados (900.464.667) sin alterar lo que se guarda. */
+function formatNit(digits: string): string {
+  return digits.replace(/^(\d{3})(\d{1,3})(\d{1,3})/, '$1.$2.$3');
+}
+
 export function MyOrganizationPage() {
   const [organization, setOrganization] = useState<OrganizationProfile | null>(null);
   const [runs, setRuns] = useState<RetentionRun[]>([]);
@@ -360,15 +365,14 @@ export function MyOrganizationPage() {
                 <LabelWithHelp htmlFor="org-nit" label="NIT" help="Sin dígito de verificación." />
                 <Input
                   id="org-nit"
-                  value={form.nit}
+                  value={formatNit(form.nit)}
                   onChange={(event) =>
                     setForm({
                       ...form,
                       nit: event.target.value.replace(/\D/g, '').slice(0, 9),
                     })
                   }
-                  placeholder="9 dígitos"
-                  maxLength={9}
+                  placeholder="900.464.667"
                   inputMode="numeric"
                 />
               </div>

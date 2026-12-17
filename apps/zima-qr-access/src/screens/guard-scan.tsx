@@ -22,7 +22,16 @@ import { confirmScan, rejectScan, scanPass } from '@/api/access';
 import { listBitacora } from '@/api/bitacora';
 import { useAuth } from '@/auth/AuthContext';
 import { AppHeader } from '@/components/app-header';
-import { Badge, Button, Card, EmptyState, Field, TabScreen, ui } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  LoadingView,
+  TabScreen,
+  ui,
+} from '@/components/ui';
 import { DetailRow, DetailTable } from '@/components/detail-table';
 import { EvidenceCapture } from '@/components/evidence-capture';
 import { HelpHint } from '@/components/help-hint';
@@ -273,7 +282,7 @@ export function GuardScanScreen() {
       <AppHeader title="Accesos" />
       <TabScreen>
         {loading ? (
-          <Text style={ui.muted}>Cargando turno…</Text>
+          <LoadingView message="Cargando turno…" />
         ) : !activeShift ? (
           // Sin turno no hay dónde registrar: se explica y se lleva a Turno en
           // vez de mostrar un escáner que va a fallar.
@@ -407,7 +416,7 @@ export function GuardScanScreen() {
                               onPress={resetScan}
                               accessibilityRole="button"
                               accessibilityLabel="Cerrar"
-                              hitSlop={10}
+                              hitSlop={12}
                             >
                               <Text style={styles.modalCloseText}>X</Text>
                             </Pressable>
@@ -751,10 +760,10 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   modalClose: {
-    // 32 puntos visibles y `hitSlop` en el control: el área táctil sigue siendo
-    // cómoda sin gastar una franja de 44 en la hoja.
-    minWidth: 32,
-    minHeight: 32,
+    // 44x44: mínimo de área táctil reconocido por iOS/Android; `hitSlop` suma
+    // margen extra sin gastar una franja visible mayor en la hoja.
+    minWidth: 44,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -135,12 +135,13 @@
   --state-info-fg: #9dc4ff;
   --state-success-bg: #0e3324;
   --state-success-fg: #6ee7a0;
-  --state-warning-bg: #3a2c10;
+  --state-warning-bg: #453308;
   --state-warning-fg: #fcd34d;
   --state-danger-bg: #3a1618;
   --state-danger-fg: #fca5a5;
-  --state-neutral-bg: #1a2a44;
-  --state-neutral-fg: #c3cfdf;
+  /* Neutral casi gris en modo oscuro: se distingue con claridad del ambar de "Pendiente". */
+  --state-neutral-bg: #1c2536;
+  --state-neutral-fg: #aab6c8;
   /* Encabezados de tabla: banda azul más profunda que el canvas, legible sobre ella. */
   --table-head: #142c4a;
   --table-head-foreground: #c6d5e9;

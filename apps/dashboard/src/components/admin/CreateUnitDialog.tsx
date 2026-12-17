@@ -206,6 +206,9 @@ export function CreateUnitDialog({
             structure &&
             parentLevels.map((position) => {
               const options = optionsFor(position);
+              // Sin el nivel padre elegido, las opciones de este nivel no existen
+              // todavía: mejor bloquearlo que mostrar «Sin opciones», que confunde.
+              const waitingForParent = position > 1 && !selections[position - 1];
               return (
                 <div key={position} className="space-y-1">
                   <Label htmlFor={`unit-level-${position}`}>
@@ -214,9 +217,16 @@ export function CreateUnitDialog({
                   <Select
                     value={selections[position] ?? ''}
                     onValueChange={(value) => selectParent(position, value)}
+                    disabled={loading || waitingForParent}
                   >
                     <SelectTrigger id={`unit-level-${position}`} className="w-full">
-                      <SelectValue placeholder={`Elige ${levelName(structure, position)}`} />
+                      <SelectValue
+                        placeholder={
+                          waitingForParent
+                            ? `Primero elige ${levelName(structure, position - 1)}`
+                            : `Elige ${levelName(structure, position)}`
+                        }
+                      />
                     </SelectTrigger>
                     <SelectContent>
                       {options.length === 0 ? (

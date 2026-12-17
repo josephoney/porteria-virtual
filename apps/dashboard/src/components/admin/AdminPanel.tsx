@@ -894,30 +894,35 @@ export function AdminPanel() {
                     value: communities.length,
                     description: 'Dentro de tu alcance',
                     icon: RiBuilding2Line,
+                    href: '/admin/communities',
                   },
                   {
                     label: 'Agrupadores',
                     value: buildings.length,
                     description: 'Primer nivel de las estructuras',
                     icon: RiNodeTree,
+                    href: '/admin/sections',
                   },
                   {
                     label: 'Unidades',
                     value: units.length,
                     description: 'Espacios administrados',
                     icon: RiBox3Line,
+                    href: '/admin/units',
                   },
                   {
                     label: 'Invitaciones',
                     value: invitations.length,
                     description: 'Enviadas y pendientes',
                     icon: RiMailLine,
+                    href: '/admin/invitations',
                   },
                   {
                     label: 'Usuarios',
                     value: userTotal,
                     description: 'Membresías activas',
                     icon: RiGroupLine,
+                    href: '/admin/users',
                   },
                 ]}
               />
