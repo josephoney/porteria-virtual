@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, describe, it } from 'node:test';
-import bcrypt from 'bcryptjs';
+import { hash } from '@node-rs/bcrypt';
 import { and, eq, inArray } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 
@@ -495,7 +495,7 @@ describe('location node integration', () => {
     await db.insert(accounts).values({
       personId: loginAccountPersonId,
       email: loginAccountEmail,
-      passwordHash: await bcrypt.hash('porteria123', 10),
+      passwordHash: await hash('porteria123', { cost: 10 }),
     });
     // Login refuses users without an active membership; give the fixture one.
     await db.insert(memberships).values({

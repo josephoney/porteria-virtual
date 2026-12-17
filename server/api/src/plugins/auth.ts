@@ -99,13 +99,21 @@ export function registerMembershipGuard(app: FastifyInstance) {
       return;
     }
 
-    const [membership] = await db
-      .select()
+    // Una sola consulta: el estado de la membresía y el cambio de contraseña
+    // pendiente de la cuenta viajan en el mismo round-trip. Antes eran dos
+    // SELECT secuenciales en cada petición autenticada de tenant.
+    const [row] = await db
+      .select({
+        status: memberships.status,
+        personId: memberships.personId,
+        mustChange: accounts.mustChangePassword,
+      })
       .from(memberships)
+      .innerJoin(accounts, eq(accounts.id, payload.accountId))
       .where(eq(memberships.id, payload.membershipId))
       .limit(1);
 
-    if (!membership || membership.status !== 'active' || membership.personId !== payload.personId) {
+    if (!row || row.status !== 'active' || row.personId !== payload.personId) {
       return reply.status(401).send({
         statusCode: 401,
         error: 'Unauthorized',
@@ -116,13 +124,7 @@ export function registerMembershipGuard(app: FastifyInstance) {
     // Contraseña temporal pendiente de cambio: la sesión vive, pero sólo alcanza
     // para cambiarla. El resto de la API queda cerrado hasta que la reemplace,
     // porque una temporal la conoce quien la entregó.
-    const [account] = await db
-      .select({ mustChange: accounts.mustChangePassword })
-      .from(accounts)
-      .where(eq(accounts.id, payload.accountId))
-      .limit(1);
-
-    if (account?.mustChange) {
+    if (row.mustChange) {
       const allowed =
         path === '/api/me' ||
         path.startsWith('/api/me/') ||

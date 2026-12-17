@@ -1,7 +1,7 @@
 import dotenv from 'dotenv';
 import path from 'node:path';
 import { and, eq } from 'drizzle-orm';
-import bcrypt from 'bcryptjs';
+import { hash } from '@node-rs/bcrypt';
 import { slugify } from '@porteria/shared';
 import { createDb } from './connection.js';
 import { organizations } from './schema/organizations.js';
@@ -86,7 +86,7 @@ async function main() {
     console.log(`Community exists: ${community.name} (${community.id})`);
   }
 
-  const passwordHash = await bcrypt.hash(adminPassword, 12);
+  const passwordHash = await hash(adminPassword, { cost: 12 });
 
   const [existingAccount] = await db
     .select()

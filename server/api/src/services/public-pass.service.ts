@@ -1,4 +1,4 @@
-import bcrypt from 'bcryptjs';
+import { compare } from '@node-rs/bcrypt';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { createDb } from '@porteria/database';
 import { accessPasses, communities } from '@porteria/database/schema';
@@ -221,7 +221,7 @@ export async function bindPass(
     }
     if (!input.pin) return { ok: false, code: 'invalid_pin' };
 
-    const valid = found.pass.pinHash ? await bcrypt.compare(input.pin, found.pass.pinHash) : false;
+    const valid = found.pass.pinHash ? await compare(input.pin, found.pass.pinHash) : false;
 
     if (!valid) {
       const attempts = found.pass.pinFailedAttempts + 1;

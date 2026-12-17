@@ -1,4 +1,4 @@
-import bcrypt from 'bcryptjs';
+import { hash } from '@node-rs/bcrypt';
 import { and, asc, desc, eq, gte, ilike, inArray, lt, lte, or, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { createDb } from '@porteria/database';
@@ -24,7 +24,12 @@ import {
 import { isLeafAt } from '@porteria/shared';
 import config from '../config.js';
 import { maskDocument } from '../lib/mask-document.js';
-import { decryptLinkToken, encryptLinkToken, randomLinkToken, sha256Hex } from '../lib/pass-tokens.js';
+import {
+  decryptLinkToken,
+  encryptLinkToken,
+  randomLinkToken,
+  sha256Hex,
+} from '../lib/pass-tokens.js';
 import { buildLocationPath } from './location-path.service.js';
 import {
   isAuthorizableCommonArea,
@@ -227,7 +232,7 @@ export async function createPass(
   const linkExpiresAt = new Date(
     Math.min(Date.now() + config.passes.linkTtlMinutes * 60_000, validUntil.getTime()),
   );
-  const pinHash = input.pin ? await bcrypt.hash(input.pin, 10) : null;
+  const pinHash = input.pin ? await hash(input.pin, { cost: 10 }) : null;
 
   const [inserted] = await db
     .insert(accessPasses)

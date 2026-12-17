@@ -1,4 +1,4 @@
-﻿import bcrypt from 'bcryptjs';
+﻿import { hash } from '@node-rs/bcrypt';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { isRateLimited, rateLimitKey } from '../lib/rate-limit.js';
@@ -74,7 +74,7 @@ export async function passwordResetRoutes(app: FastifyInstance) {
       });
     }
 
-    const passwordHash = await bcrypt.hash(password, 10);
+    const passwordHash = await hash(password, { cost: 10 });
     const result = await resetPassword(token, passwordHash);
     if (!result.ok) {
       const message =

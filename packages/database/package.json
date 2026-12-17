@@ -20,15 +20,14 @@
     "clean": "rimraf dist"
   },
   "dependencies": {
+    "@node-rs/bcrypt": "^2.0.0",
     "@porteria/shared": "workspace:*",
     "drizzle-orm": "^0.36.0",
     "pg": "^8.13.0"
   },
   "devDependencies": {
-    "@types/bcryptjs": "^2.4.6",
     "@types/node": "^22.0.0",
     "@types/pg": "^8.11.0",
-    "bcryptjs": "^2.4.3",
     "dotenv": "^16.4.0",
     "drizzle-kit": "^0.28.0",
     "rimraf": "^6.0.0",

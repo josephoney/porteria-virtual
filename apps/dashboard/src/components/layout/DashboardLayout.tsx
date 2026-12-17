@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { SiteHeader } from './SiteHeader';
 import { AppSidebar } from './AppSidebar';
@@ -23,7 +24,20 @@ export function DashboardLayout() {
               <SiteHeader />
               <main className="flex-1 overflow-auto">
                 <ErrorBoundary resetKey={pathname}>
-                  <Outlet />
+                  {/* Las rutas pesadas son lazy: el fallback vive dentro del layout
+                      para que la barra lateral no parpadee mientras carga el chunk. */}
+                  <Suspense
+                    fallback={
+                      <div
+                        role="status"
+                        className="flex min-h-[50vh] items-center justify-center text-sm text-muted-foreground"
+                      >
+                        Cargando…
+                      </div>
+                    }
+                  >
+                    <Outlet />
+                  </Suspense>
                 </ErrorBoundary>
               </main>
             </SidebarInset>

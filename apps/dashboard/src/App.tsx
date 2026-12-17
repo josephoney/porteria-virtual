@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
-import { useEffect } from 'react';
+import { lazy, useEffect } from 'react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { SocketProvider } from './contexts/SocketContext';
 import { RequireAuth, RequireRole, RequirePlatformAdmin } from './components/RequireAuth';
@@ -9,23 +9,64 @@ import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { ChangePasswordPage } from './pages/ChangePasswordPage';
 import { CommunityEntryPage } from './pages/CommunityEntryPage';
 import { InvitePage } from './pages/InvitePage';
-import { PlatformPage } from './pages/PlatformPage';
-import { SectionsPage } from './pages/SectionsPage';
-import { UnitsPage } from './pages/UnitsPage';
-import { AnalysisPage } from './pages/AnalysisPage';
 import { DashboardLayout } from './components/layout/DashboardLayout';
-import { OperatorPanel } from './components/operator/OperatorPanel';
-import { AdminPanel } from './components/admin/AdminPanel';
-import { AccessPointsPanel } from './components/admin/AccessPointsPanel';
-import { MyOrganizationPage } from './pages/MyOrganizationPage';
-import { GuardPanel } from './components/guard/GuardPanel';
-import { ResidentHomePage } from './pages/ResidentHomePage';
-import { ResidentAuthorizationsPage } from './pages/ResidentAuthorizationsPage';
-import { ResidentAuthorizationNewPage } from './pages/ResidentAuthorizationNewPage';
-import { ResidentAuthorizationBulkPage } from './pages/ResidentAuthorizationBulkPage';
 import { ErrorBoundary } from './components/errors/ErrorBoundary';
 import { Button } from './components/ui/button';
 import './App.css';
+
+// Las pantallas pesadas (paneles, tablas, gráficas y MapLibre) se cargan al
+// entrar a su ruta: el login y la primera pintura no descargan todo el panel.
+const PlatformPage = lazy(() =>
+  import('./pages/PlatformPage').then((module) => ({ default: module.PlatformPage })),
+);
+const SectionsPage = lazy(() =>
+  import('./pages/SectionsPage').then((module) => ({ default: module.SectionsPage })),
+);
+const UnitsPage = lazy(() =>
+  import('./pages/UnitsPage').then((module) => ({ default: module.UnitsPage })),
+);
+const AnalysisPage = lazy(() =>
+  import('./pages/AnalysisPage').then((module) => ({ default: module.AnalysisPage })),
+);
+const AdminPanel = lazy(() =>
+  import('./components/admin/AdminPanel').then((module) => ({ default: module.AdminPanel })),
+);
+const AccessPointsPanel = lazy(() =>
+  import('./components/admin/AccessPointsPanel').then((module) => ({
+    default: module.AccessPointsPanel,
+  })),
+);
+const MyOrganizationPage = lazy(() =>
+  import('./pages/MyOrganizationPage').then((module) => ({
+    default: module.MyOrganizationPage,
+  })),
+);
+const GuardPanel = lazy(() =>
+  import('./components/guard/GuardPanel').then((module) => ({ default: module.GuardPanel })),
+);
+const OperatorPanel = lazy(() =>
+  import('./components/operator/OperatorPanel').then((module) => ({
+    default: module.OperatorPanel,
+  })),
+);
+const ResidentHomePage = lazy(() =>
+  import('./pages/ResidentHomePage').then((module) => ({ default: module.ResidentHomePage })),
+);
+const ResidentAuthorizationsPage = lazy(() =>
+  import('./pages/ResidentAuthorizationsPage').then((module) => ({
+    default: module.ResidentAuthorizationsPage,
+  })),
+);
+const ResidentAuthorizationNewPage = lazy(() =>
+  import('./pages/ResidentAuthorizationNewPage').then((module) => ({
+    default: module.ResidentAuthorizationNewPage,
+  })),
+);
+const ResidentAuthorizationBulkPage = lazy(() =>
+  import('./pages/ResidentAuthorizationBulkPage').then((module) => ({
+    default: module.ResidentAuthorizationBulkPage,
+  })),
+);
 
 function HomePage() {
   const { user, activeMembership } = useAuth();

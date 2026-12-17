@@ -334,25 +334,27 @@ export async function listUsers(
       ? and(...scopeConditions, ...filterConditions)
       : undefined;
 
-  const accountRows = await db
-    .selectDistinct({ id: accounts.id, createdAt: accounts.createdAt })
-    .from(accounts)
-    .innerJoin(people, eq(accounts.personId, people.id))
-    .where(whereClause)
-    .orderBy(accounts.createdAt, accounts.id)
-    .limit(pageSize)
-    .offset(offset);
-
-  const [totalRow] = await db
-    .select({ count: countDistinct(accounts.id) })
-    .from(accounts)
-    .innerJoin(people, eq(accounts.personId, people.id))
-    .where(whereClause);
-
-  const [scopeTotalRow] = await db
-    .select({ count: countDistinct(accounts.id) })
-    .from(accounts)
-    .where(scopeWhereClause);
+  // Página y conteos son independientes entre sí: se lanzan en paralelo para
+  // ahorrar dos round-trips secuenciales en la pantalla más pesada del panel.
+  const [accountRows, [totalRow], [scopeTotalRow]] = await Promise.all([
+    db
+      .selectDistinct({ id: accounts.id, createdAt: accounts.createdAt })
+      .from(accounts)
+      .innerJoin(people, eq(accounts.personId, people.id))
+      .where(whereClause)
+      .orderBy(accounts.createdAt, accounts.id)
+      .limit(pageSize)
+      .offset(offset),
+    db
+      .select({ count: countDistinct(accounts.id) })
+      .from(accounts)
+      .innerJoin(people, eq(accounts.personId, people.id))
+      .where(whereClause),
+    db
+      .select({ count: countDistinct(accounts.id) })
+      .from(accounts)
+      .where(scopeWhereClause),
+  ]);
 
   const ids = accountRows.map((row) => row.id);
   if (ids.length === 0) {

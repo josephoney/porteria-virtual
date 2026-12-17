@@ -1,4 +1,4 @@
-import bcrypt from 'bcryptjs';
+import { hash } from '@node-rs/bcrypt';
 import { and, eq } from 'drizzle-orm';
 
 import { createDb } from '@porteria/database';
@@ -45,7 +45,7 @@ export async function resetAccountPassword(
     const password = input.password ?? '';
     if (password.length < MIN_PASSWORD_LENGTH) return { ok: false, code: 'weak_password' };
 
-    const passwordHash = await bcrypt.hash(password, 10);
+    const passwordHash = await hash(password, { cost: 10 });
     await db
       .update(accounts)
       .set({

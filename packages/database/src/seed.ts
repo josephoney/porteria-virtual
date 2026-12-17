@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import { eq, and, inArray } from 'drizzle-orm';
-import bcrypt from 'bcryptjs';
+import { hash } from '@node-rs/bcrypt';
 import crypto from 'crypto';
 import { slugify } from '@porteria/shared';
 import { createDb } from './connection.js';
@@ -326,7 +326,7 @@ async function seedLocationHierarchy(
 }
 
 async function seed() {
-  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
+  const passwordHash = await hash(DEMO_PASSWORD, { cost: 10 });
   console.log('Seeding multi-tenant demo data...');
 
   const adminOrg = await getOrCreateOrganization('Administradora Demo');

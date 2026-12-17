@@ -1,4 +1,4 @@
-import bcrypt from 'bcryptjs';
+import { compare, hash } from '@node-rs/bcrypt';
 import { and, eq } from 'drizzle-orm';
 import { createDb } from '@porteria/database';
 import { accounts, refreshTokens } from '@porteria/database/schema';
@@ -50,7 +50,7 @@ export function assertPasswordPolicy(password: string): void {
 
 export async function hashPassword(password: string): Promise<string> {
   assertPasswordPolicy(password);
-  return bcrypt.hash(password, BCRYPT_ROUNDS);
+  return hash(password, { cost: BCRYPT_ROUNDS });
 }
 
 /**
@@ -64,7 +64,7 @@ export async function verifyPassword(
   if (!passwordHash) return false;
   if (password.length === 0) return false;
   if (Buffer.byteLength(password, 'utf8') > PASSWORD_MAX_BYTES) return false;
-  return bcrypt.compare(password, passwordHash);
+  return compare(password, passwordHash);
 }
 
 /**

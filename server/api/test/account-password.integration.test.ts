@@ -6,7 +6,7 @@ import type { FastifyInstance } from 'fastify';
 process.env.OUTBOX_WORKER_ENABLED = 'false';
 process.env.NODE_ENV = 'test';
 
-import bcrypt from 'bcryptjs';
+import { compare, hash } from '@node-rs/bcrypt';
 import { eq, inArray } from 'drizzle-orm';
 
 import { createDb } from '@porteria/database';
@@ -48,7 +48,7 @@ async function makeAccount(firstName: string, role: string, community: string | 
     .values({
       personId: person.id,
       email: `${role}-${suffix}@test.local`,
-      passwordHash: await bcrypt.hash('inicial-123', 10),
+      passwordHash: await hash('inicial-123', { cost: 10 }),
     })
     .returning();
   accountIds.push(account.id);
@@ -162,7 +162,7 @@ describe('cambio de contraseña por el administrador', () => {
       .from(accounts)
       .where(eq(accounts.id, operatorAccountId))
       .limit(1);
-    assert.equal(await bcrypt.compare('temporal-456', account.passwordHash), true);
+    assert.equal(await compare('temporal-456', account.passwordHash), true);
     assert.equal(account.mustChangePassword, true);
   });
 
@@ -208,7 +208,7 @@ describe('cambio de contraseña por el administrador', () => {
       .where(eq(accounts.id, operatorAccountId))
       .limit(1);
     assert.equal(account.mustChangePassword, false);
-    assert.equal(await bcrypt.compare('definitiva-789', account.passwordHash), true);
+    assert.equal(await compare('definitiva-789', account.passwordHash), true);
 
     const allowed = await app.inject({
       method: 'GET',

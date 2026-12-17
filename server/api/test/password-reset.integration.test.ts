@@ -6,7 +6,7 @@ import type { FastifyInstance } from 'fastify';
 process.env.OUTBOX_WORKER_ENABLED = 'false';
 process.env.NODE_ENV = 'test';
 
-import bcrypt from 'bcryptjs';
+import { compare, hash } from '@node-rs/bcrypt';
 import { eq } from 'drizzle-orm';
 
 import { createDb } from '@porteria/database';
@@ -54,7 +54,7 @@ describe('recuperación de contraseña', () => {
       .values({
         personId,
         email,
-        passwordHash: await bcrypt.hash('clave-vieja-123', 10),
+        passwordHash: await hash('clave-vieja-123', { cost: 10 }),
       })
       .returning();
     accountId = account.id;
@@ -112,13 +112,13 @@ describe('recuperación de contraseña', () => {
     const token = randomToken(32);
     await seedToken(token, new Date(Date.now() + RESET_TOKEN_MINUTES * 60_000));
 
-    const newHash = await bcrypt.hash('clave-nueva-456', 10);
+    const newHash = await hash('clave-nueva-456', { cost: 10 });
     const result = await resetPassword(token, newHash);
     assert.equal(result.ok, true);
 
     const [account] = await db.select().from(accounts).where(eq(accounts.id, accountId)).limit(1);
-    assert.equal(await bcrypt.compare('clave-nueva-456', account.passwordHash), true);
-    assert.equal(await bcrypt.compare('clave-vieja-123', account.passwordHash), false);
+    assert.equal(await compare('clave-nueva-456', account.passwordHash), true);
+    assert.equal(await compare('clave-vieja-123', account.passwordHash), false);
 
     const [session] = await db
       .select()
@@ -139,7 +139,7 @@ describe('recuperación de contraseña', () => {
     const token = randomToken(32);
     await seedToken(token, new Date(Date.now() + 60_000), new Date());
 
-    const result = await resetPassword(token, await bcrypt.hash('otra-clave-789', 10));
+    const result = await resetPassword(token, await hash('otra-clave-789', { cost: 10 }));
     assert.equal(result.ok, false);
     assert.equal(!result.ok && result.code, 'invalid_token');
   });
@@ -148,7 +148,7 @@ describe('recuperación de contraseña', () => {
     const token = randomToken(32);
     await seedToken(token, new Date(Date.now() - 60_000));
 
-    const result = await resetPassword(token, await bcrypt.hash('otra-clave-789', 10));
+    const result = await resetPassword(token, await hash('otra-clave-789', { cost: 10 }));
     assert.equal(result.ok, false);
     assert.equal(!result.ok && result.code, 'expired_token');
   });
