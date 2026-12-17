@@ -37,3 +37,9 @@ mqtt-msg.json
 # Empaquetado de brand-export/, el directorio de origen ya está versionado.
 /brand-export.zip
 apps/dashboard/vite-log.txt
+# Empaquetado de respaldo del VPS: contiene dumps con datos personales y secretos
+# del entorno. Nunca al repositorio.
+/vps-backup*.tar.gz
+# Capturas de la auditoría de diseño: evidencia local referenciada en
+# docs/auditoria-diseno-checklist.md, no se versionan.
+/audit-*.png
