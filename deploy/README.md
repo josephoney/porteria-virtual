@@ -85,10 +85,10 @@ bash deploy/backup.sh                       # prueba manual
 RETENTION_DAYS=30 bash deploy/backup.sh     # retención más larga
 ```
 
-Para que sea diario, agregalo al cron del usuario que despliega (`crontab -e`):
+Para que sea diario, agregalo al cron del usuario que despliega (`crontab -e`). Los scripts del repo no llevan bit de ejecución, así que se invocan con `bash` explícito:
 
 ```text
-15 3 * * * /home/ubuntu/porteria/deploy/backup.sh >> /home/ubuntu/backups/backup.log 2>&1
+15 3 * * * bash /home/ubuntu/porteria/deploy/backup.sh >> /home/ubuntu/backups/backup.log 2>&1
 ```
 
 Guarda N días de paquetes en `~/backups` (7 por defecto) y aborta si el volcado queda vacío o no empieza con `PGDMP`: es preferible un respaldo fallido visible que un `tar.gz` corrupto que reemplace al bueno del día anterior. Los certificados de Caddy no se respaldan porque se reemiten solos en cuanto el DNS apunta al servidor.
