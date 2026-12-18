@@ -3,7 +3,11 @@
 # reemplaza los contenedores. Pensado para correr en el servidor desde la raíz
 # del repo.
 #
-#   bash deploy/update.sh
+#   bash deploy/update.sh              # trae el último commit de master
+#   GIT_SHA=<sha> bash deploy/update.sh  # deja el repo en ese commit exacto
+#
+# Lo usa .github/workflows/deploy.yml con GIT_SHA para desplegar siempre el
+# commit que CI validó, y con un SHA anterior para volver atrás.
 #
 # Requiere que .env.staging exista en la raíz (no se versiona).
 
@@ -20,7 +24,17 @@ if [[ ! -f "$ENV_FILE" ]]; then
 fi
 
 echo "==> Trayendo cambios"
-git pull --ff-only
+if [[ -n "${GIT_SHA:-}" ]]; then
+	# El despliegue automático pasa el SHA exacto que ya pasó los gates de CI.
+	# `checkout -B` coloca la rama master local en ese commit: hacia adelante es
+	# un avance normal y hacia atrás sirve como rollback. Falla si hay cambios
+	# locales sin confirmar, así que nunca pisa trabajo hecho a mano en el server.
+	git fetch origin
+	echo "    dejando master en $GIT_SHA"
+	git checkout -B master "$GIT_SHA"
+else
+	git pull --ff-only
+fi
 
 echo "==> Construyendo y levantando"
 docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" up -d --build

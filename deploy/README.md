@@ -78,16 +78,43 @@ docker compose --env-file .env.production -f docker-compose.prod.yml \
 
 ## 4. Backups
 
-- Backup diario de Postgres:
+`deploy/backup.sh` arma un paquete diario con la base de datos, los assets subidos y el archivo de secretos. Corre `pg_dump` dentro del contenedor `db`, así que toma usuario y base del entorno que compose ya le inyectó en vez de hardcodearlos.
 
 ```bash
-docker compose --env-file .env.production -f docker-compose.prod.yml exec -T db \
-  pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc > "backup-$(date +%F).dump"
+bash deploy/backup.sh                       # prueba manual
+RETENTION_DAYS=30 bash deploy/backup.sh     # retención más larga
 ```
 
-- Guardá los backups fuera del servidor (S3, Backblaze, etc.).
+Para que sea diario, agregalo al cron del usuario que despliega (`crontab -e`):
+
+```text
+15 3 * * * /home/ubuntu/porteria/deploy/backup.sh >> /home/ubuntu/backups/backup.log 2>&1
+```
+
+Guarda N días de paquetes en `~/backups` (7 por defecto) y aborta si el volcado queda vacío o no empieza con `PGDMP`: es preferible un respaldo fallido visible que un `tar.gz` corrupto que reemplace al bueno del día anterior. Los certificados de Caddy no se respaldan porque se reemiten solos en cuanto el DNS apunta al servidor.
+
+Copiá los paquetes fuera del servidor: mientras el único ejemplar quede en el mismo VPS, una pérdida del proveedor se lleva la base y los assets juntos. Al menos una vez por semana, desde tu máquina:
+
+```powershell
+scp ubuntu@ip-del-vps:/home/ubuntu/backups/vps-backup-FECHA.tar.gz C:\Respaldos\Porteria\
+```
+
+Para restaurar, el orden que funciona es levantar la base vacía, esperar a que esté sana y recién ahí volcar:
+
+```bash
+tar xzf vps-backup-FECHA.tar.gz
+docker compose -f docker-compose.staging.yml --env-file .env.staging up -d db
+# `docker compose ps` debe mostrar db como (healthy) antes de continuar
+docker compose -f docker-compose.staging.yml --env-file .env.staging exec -T db \
+  sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' \
+  < vps-backup-FECHA/database.dump
+docker run --rm -v porteria_assets-data:/data -v "$(pwd)/vps-backup-FECHA":/backup:ro alpine \
+  tar xzf /backup/uploads.tar.gz -C /data
+docker compose -f docker-compose.staging.yml --env-file .env.staging up -d --build
+```
+
 - Probá una restauración al menos una vez por trimestre.
-- El volumen `uploads` contiene los assets locales; también debe respaldarse. Si usás S3 (`ASSET_STORAGE=s3`), el backup de assets lo maneja el proveedor.
+- El volumen `uploads` contiene los assets locales; también debe respaldarse. Si movés el almacenamiento a S3 (`ASSET_STORAGE=s3`), el proveedor maneja esa copia y el `tar` de assets deja de ser necesario.
 
 ## 5. Actualizaciones
 
@@ -98,6 +125,65 @@ docker compose --env-file .env.production -f docker-compose.prod.yml up -d --bui
 ```
 
 El servicio `migrate` corre antes que `api`. Si una migración falla, `api` no arranca.
+
+### 5.1 Despliegue automático desde GitHub Actions
+
+`.github/workflows/deploy.yml` se activa cuando el workflow **CI** termina verde
+en `master` y ejecuta `deploy/update.sh` en el servidor por SSH. No duplica los
+gates: si el commit no pasa typecheck, migraciones o tests, no se despliega.
+
+Se puede correr a mano desde **Actions → Deploy → Run workflow**. Con el campo
+`sha` vacío despliega el último commit probado; con un SHA anterior de `master`
+hace rollback (el script hace `git checkout -B master <sha>`).
+
+**Clave SSH de despliegue.** Generá un par sin passphrase y publicá la pública
+en `~/.ssh/authorized_keys` del servidor:
+
+```bash
+ssh-keygen -t ed25519 -f deploy_key -C "github-actions@porteria" -N ''
+```
+
+Opcional pero recomendado: recortar capacidades de la clave en
+`authorized_keys`. **No** uses `command="..."` forzado: SSH descarta el comando que
+envía el workflow, así que `GIT_SHA` no llegaría al servidor y el rollback por la
+variable `sha` dejaría de funcionar (desplegaría siempre la cabeza de `master`).
+
+```text
+no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty ssh-ed25519 AAAA... github-actions@porteria
+```
+
+La clave sólo debe poder ejecutar el despliegue: usá un usuario sin permisos
+globales si tu proveedor lo permite, o restrictiva en el `sudoers` para el
+comando de `docker compose`.
+
+**Configurar en GitHub** (Settings → Secrets and variables → Actions):
+
+| Nombre               | Tipo     | Valor                                                         |
+| -------------------- | -------- | ------------------------------------------------------------- |
+| `DEPLOY_SSH_KEY`     | Secret   | Clave **privada** completa (`deploy_key`).                    |
+| `DEPLOY_SSH_HOST`    | Variable | IP o hostname del VPS.                                        |
+| `DEPLOY_SSH_HOSTKEY` | Variable | Línea de `known_hosts` del host (fija la clave del servidor). |
+| `DEPLOY_HEALTH_URL`  | Variable | `https://app.<dominio>/health`.                               |
+| `DEPLOY_SSH_USER`    | Variable | `root` si se omite.                                           |
+| `DEPLOY_SSH_PORT`    | Variable | `22` si se omite.                                             |
+| `DEPLOY_REPO_PATH`   | Variable | `/root/porteria` si se omite.                                 |
+
+La clave del host se obtiene con `ssh-keyscan <host> -p 22`. Sin
+`DEPLOY_SSH_HOSTKEY`, el workflow la acepta por TOFU en la primera conexión y
+avisa con un warning.
+
+**Aprobación manual.** El job usa el environment `production`. Para que exija
+confirmación: Settings → Environments → `production` → **Required reviewers**.
+Hasta configurarlo, el despliegue es automático tras CI.
+
+**Qué despliega.** `deploy/update.sh` corre el stack de staging
+(`docker-compose.staging.yml` con `.env.staging`). Para el stack de producción de
+este directorio hay que pasarle `COMPOSE_FILE`/`ENV_FILE` o duplicar el workflow.
+
+**Limitaciones.** `workflow_run` sólo reconoce el archivo si ya existe en la rama
+por defecto: el push que lo agrega no se despliega a sí mismo, hay que lanzarlo
+una vez a mano. El runner necesita ver el puerto 443 del servidor para la
+verificación de salud; si el firewall lo restringe, quitar `DEPLOY_HEALTH_URL`.
 
 ## 6. App del residente (PWA)
 

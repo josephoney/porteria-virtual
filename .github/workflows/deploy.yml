@@ -1,0 +1,114 @@
+name: Deploy
+
+# Se dispara cuando el workflow CI termina verde en master, así que nunca
+# construye en el servidor un commit que no pasó typecheck, migraciones y
+# tests. También es manual: con el campo SHA vacío despliega el último commit
+# probado, y con un SHA anterior hace rollback.
+#
+# Requiere que este archivo exista en la rama por defecto para que
+# `workflow_run` lo reconozca.
+on:
+  workflow_run:
+    workflows: ['CI']
+    branches: [master]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: >-
+          SHA a desplegar. Vacío = el último commit probado. Para rollback,
+          pegar un SHA anterior de master.
+        required: false
+        default: ''
+
+# Un despliegue a la vez; si llega otro push mientras construye, hace cola en
+# lugar de cancelar (dos builds de compose pisándose dejan el stack a medias).
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Desplegar en el VPS
+    runs-on: ubuntu-latest
+    # El environment permite exigir aprobación manual en
+    # Settings → Environments → production → Required reviewers. Su URL es el
+    # enlace que aparece en la cabecera de la corrida.
+    environment:
+      name: production
+      url: ${{ vars.DEPLOY_HEALTH_URL }}
+    if: >-
+      github.event_name != 'workflow_run' ||
+      github.event.workflow_run.conclusion == 'success'
+    env:
+      # Los tres casos posibles: SHA escrito a mano, SHA de la corrida de CI que
+      # nos activó, o (dispatch sin datos) la cabeza de la rama.
+      DEPLOY_SHA_RAW: >-
+        ${{
+          github.event.inputs.sha
+          || (github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha)
+        }}
+      SSH_HOST: ${{ vars.DEPLOY_SSH_HOST }}
+      SSH_USER: ${{ vars.DEPLOY_SSH_USER }}
+      SSH_PORT: ${{ vars.DEPLOY_SSH_PORT }}
+      REPO_PATH: ${{ vars.DEPLOY_REPO_PATH }}
+      HEALTH_URL: ${{ vars.DEPLOY_HEALTH_URL }}
+    steps:
+      - name: Comprobar configuración
+        run: |
+          if [ -z "$SSH_HOST" ]; then
+            echo "::error::Falta la variable DEPLOY_SSH_HOST."
+            echo "Configurar en Settings → Secrets and variables → Actions → Variables."
+            exit 1
+          fi
+          # Defaults del stack actual: root en el VPS, repo en /root/porteria.
+          echo "SSH_USER=${SSH_USER:-root}" >> "$GITHUB_ENV"
+          echo "SSH_PORT=${SSH_PORT:-22}" >> "$GITHUB_ENV"
+          echo "REPO_PATH=${REPO_PATH:-/root/porteria}" >> "$GITHUB_ENV"
+          # El plegado de YAML deja saltos de línea alrededor del valor.
+          echo "DEPLOY_SHA=$(printf '%s' "$DEPLOY_SHA_RAW" | tr -d '[:space:]')" >> "$GITHUB_ENV"
+
+      - name: Autenticación SSH
+        env:
+          # Se pasa por variable de entorno en lugar de interpolar el secreto
+          # dentro del guion: una clave con comillas no puede romper el comando.
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SSH_HOSTKEY: ${{ vars.DEPLOY_SSH_HOSTKEY }}
+        run: |
+          if [ -z "$SSH_KEY" ]; then
+            echo "::error::Falta el secreto DEPLOY_SSH_KEY (clave privada sin passphrase)."
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+
+          # Con DEPLOY_SSH_HOSTKEY la verificación es fija; sin ella se acepta la
+          # clave que devuelte el host en esta corrida (TOFU).
+          if [ -n "$SSH_HOSTKEY" ]; then
+            printf '%s\n' "$SSH_HOSTKEY" >> ~/.ssh/known_hosts
+          else
+            echo "::warning::DEPLOY_SSH_HOSTKEY no está definido: primera conexión, confianza TOFU."
+            ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts
+          fi
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Desplegar
+        run: |
+          echo "Desplegando $DEPLOY_SHA en $SSH_USER@$SSH_HOST:$REPO_PATH"
+          ssh -i ~/.ssh/id_deploy -p "$SSH_PORT" \
+            -o StrictHostKeyChecking=yes \
+            -o BatchMode=yes \
+            "$SSH_USER@$SSH_HOST" \
+            "cd '$REPO_PATH' && GIT_SHA='$DEPLOY_SHA' bash deploy/update.sh"
+
+      - name: Verificar salud
+        run: |
+          if [ -z "$HEALTH_URL" ]; then
+            echo "::notice::Sin DEPLOY_HEALTH_URL: no se comprueba la salud tras el despliegue."
+            exit 0
+          fi
+          echo "GET $HEALTH_URL"
+          curl -fsS --max-time 20 "$HEALTH_URL"
+          echo
+          echo "OK: el stack responde después del despliegue."
